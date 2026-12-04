@@ -20,10 +20,19 @@
   const chars = s => [...s].length; // 絵文字も1字として数える
 
   // --- どのゲームについて（公開中のゲームのみ＋その他） ---
+  // 公開予約（releaseAt）の判定。時刻はサイトのサーバー時刻に合わせる（端末の時計がずれていても大丈夫）
+  let timeOffset = 0;
+  (async () => {
+    if (location.protocol === 'file:') return;
+    try {
+      const r = await fetch(location.href.split('#')[0], { method: 'HEAD', cache: 'no-store' });
+      const d = Date.parse(r.headers.get('Date'));
+      if (!isNaN(d)) { timeOffset = d - Date.now(); buildGames(); }
+    } catch {}
+  })();
   function released() {
     const list = (window.PLAYROOM_GAMES || { games: [] }).games;
-    const locked = window.PLAYROOM_IS_LOCKED || (g => !!g.releaseAt && Date.now() < Date.parse(g.releaseAt));
-    return list.filter(g => !locked(g));
+    return list.filter(g => !g.releaseAt || Date.now() + timeOffset >= Date.parse(g.releaseAt));
   }
   let builtKey = null;
   function buildGames() {
