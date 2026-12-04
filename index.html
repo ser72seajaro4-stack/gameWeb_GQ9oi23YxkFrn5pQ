@@ -1,4 +1,23 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><title>PLAYROOM — ゲームポータル</title><link rel="stylesheet" href="style.css?v=20261204b"></head><body><nav class="gnav"><div class="gnav-in"><a class="brand" href="index.html"><span class="brand-mark">P</span>PLAYROOM</a><div class="gnav-links"><a href="index.html#library">ゲーム一覧</a><a href="terms.html">ご利用について</a></div></div></nav><main>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><title>PLAYROOM — ゲームポータル</title><link rel="stylesheet" href="style.css?v=20261204c"></head><body><nav class="gnav"><div class="gnav-in"><a class="brand" href="index.html"><span class="brand-mark">P</span>PLAYROOM</a><div class="gnav-links"><a href="index.html#library">ゲーム一覧</a><a href="terms.html">ご利用について</a></div></div></nav><main>
 <section class="hero"><p class="kicker">PLAYROOM</p><h1>遊びたいゲームへ、<br><span class="grad">すぐアクセス。</span></h1><p class="lead">作ったゲームを、ひとつの場所に。<br>気になるゲームを見つけて、さっそく遊ぼう。</p><div class="cta"><a class="pill" href="#library">ゲーム一覧を見る</a><a class="pill ghost" href="terms.html">ご利用について</a></div><div class="hero-glow" aria-hidden="true"></div></section>
 <section class="library" id="library"><div class="section-head"><div><h2>ゲーム一覧 <span id="game-total">—</span></h2><p class="sub">すべてブラウザですぐに遊べます。</p></div><label class="sort">並び替え<select id="sort"><option value="default">おすすめ</option><option value="likes">いいねが多い順</option><option value="title">タイトル順</option></select></label></div><div id="grid" class="game-grid"></div><p id="status" class="status" aria-live="polite"></p></section>
-</main><footer class="gfoot"><div class="gfoot-in"><div class="gfoot-cols"><div><h4>PLAYROOM</h4><p>ひとつずつ、遊びのコレクション。</p></div><div><h4>サイト</h4><a href="index.html#library">ゲーム一覧</a><a href="terms.html">著作権・ご利用について</a></div></div><div class="legal">© 2026 ibuki_Sunsea All Rights Reserved.<br>本サイトおよび掲載ゲームの無断転載・複製・改変・再配布を禁止します。</div></div></footer><script src="games.js?v=20261204b"></script><script src="config.js"></script><script src="app.js?v=20261204b"></script></body></html>
+<section class="feedback" id="feedback"><div class="fb-head"><h2>意見箱</h2><p class="sub">ゲームやサイトへの感想・要望・不具合を<wbr>お寄せください。<wbr>送った内容は制作者だけが読みます。</p></div>
+<form id="fb-form" class="fb-form" novalidate>
+<label class="fb-field"><span class="fb-label">どのゲームについて</span><select id="fb-game" required></select></label>
+<fieldset class="fb-field"><legend class="fb-label">種類</legend><div class="fb-kinds">
+<label><input type="radio" name="fb-kind" value="不具合"><span>不具合</span></label>
+<label><input type="radio" name="fb-kind" value="要望・アイデア"><span>要望・<wbr>アイデア</span></label>
+<label><input type="radio" name="fb-kind" value="感想"><span>感想</span></label>
+<label><input type="radio" name="fb-kind" value="その他"><span>その他</span></label>
+</div></fieldset>
+<label class="fb-field"><span class="fb-label">意見<span id="fb-count" class="fb-count">0 / 200</span></span><textarea id="fb-msg" rows="5" placeholder="200字以内で入力してください"></textarea></label>
+<div class="fb-field"><span class="fb-label">画像の添付（任意）<span id="fb-imginfo" class="fb-count">0 / 5枚</span></span>
+<ul id="fb-thumbs" class="fb-thumbs"></ul>
+<label class="fb-add"><input id="fb-files" type="file" accept="image/*" multiple><span>＋ 画像を選ぶ</span></label>
+<p class="fb-hint">スクリーンショットなど5枚まで。<wbr>送る前に自動で縮小します。</p></div>
+<label class="fb-agree"><input id="fb-agree" type="checkbox"><span>名前・住所・顔写真などの個人情報や、<wbr>他の人が写った画像は送りません</span></label>
+<button id="fb-send" class="pill fb-send" type="submit" disabled>送信する</button>
+<p id="fb-note" class="fb-note" aria-live="polite"></p>
+<p class="fb-hint fb-rule">同じ方から送れるのは1日5件までです。<wbr><a href="terms.html#feedback-rule">意見箱について</a></p>
+</form></section>
+</main><footer class="gfoot"><div class="gfoot-in"><div class="gfoot-cols"><div><h4>PLAYROOM</h4><p>ひとつずつ、遊びのコレクション。</p></div><div><h4>サイト</h4><a href="index.html#library">ゲーム一覧</a><a href="index.html#feedback">意見箱</a><a href="terms.html">著作権・ご利用について</a></div></div><div class="legal">© 2026 ibuki_Sunsea All Rights Reserved.<br>本サイトおよび掲載ゲームの無断転載・複製・改変・再配布を禁止します。</div></div></footer><script src="games.js?v=20261204c"></script><script src="config.js"></script><script src="app.js?v=20261204c"></script><script src="feedback.js?v=20261204c"></script></body></html>
