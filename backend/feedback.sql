@@ -1,6 +1,7 @@
 -- PLAYROOM 意見箱（feedback）
 -- Supabase の SQL Editor でこのファイルを丸ごと1回実行する。何度実行しても壊れない。
 -- 届いた意見：Table Editor → feedback ／ 添付画像：Storage → feedback（意見IDのフォルダごと）
+-- Gmail通知：_docs/gas_意見箱メール通知.gs（Google Apps Script）が notified_at の空いた意見を1日1回（21時台）まとめて送る
 
 -- 1) 意見の表
 create table if not exists public.feedback(
@@ -18,6 +19,9 @@ create table if not exists public.feedback(
 );
 alter table public.feedback enable row level security;
 revoke all on public.feedback from anon, authenticated;   -- 訪問者は読めない・直接書けない
+-- Gmail通知用（Google Apps Script が送ったら日時を入れる）
+alter table public.feedback add column if not exists notified_at timestamptz;
+create index if not exists feedback_notify_idx on public.feedback(created_at) where notified_at is null;
 create index if not exists feedback_created_idx on public.feedback(created_at desc);
 create index if not exists feedback_client_idx on public.feedback(client_id, created_at);
 create index if not exists feedback_ip_idx on public.feedback(ip_hash, created_at);
@@ -59,9 +63,14 @@ revoke all on function public.submit_feedback(uuid,text,text,text,text,int) from
 grant execute on function public.submit_feedback(uuid,text,text,text,text,int) to anon, authenticated;
 
 -- 3) 画像の保存場所（非公開。JPEGのみ・1枚3MBまで。ブラウザ側で縮小してから送る）
-insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
-values ('feedback', 'feedback', false, 3145728, array['image/jpeg'])
-on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+-- （ここで失敗しても、上の意見の表と送信の仕組みは取り消されないようにしてある）
+do $$ begin
+  insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
+  values ('feedback', 'feedback', false, 3145728, array['image/jpeg'])
+  on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+exception when others then
+  raise warning '画像の保存場所（バケット）を作れませんでした: %。手順書の「うまくいかないとき」を見てください', sqlerrm;
+end $$;
 
 -- 送信して15分以内の意見に、予定した枚数までしか画像を置けないようにする
 create or replace function public.feedback_upload_allowed(p_name text)
@@ -77,8 +86,20 @@ end $$;
 revoke all on function public.feedback_upload_allowed(text) from public;
 grant execute on function public.feedback_upload_allowed(text) to anon, authenticated;
 
-drop policy if exists "playroom feedback upload" on storage.objects;
-create policy "playroom feedback upload" on storage.objects
-  for insert to anon, authenticated
-  with check (bucket_id = 'feedback' and public.feedback_upload_allowed(name));
+do $$ begin
+  drop policy if exists "playroom feedback upload" on storage.objects;
+  create policy "playroom feedback upload" on storage.objects
+    for insert to anon, authenticated
+    with check (bucket_id = 'feedback' and public.feedback_upload_allowed(name));
+exception when others then
+  raise warning '画像アップロードの許可（ポリシー）を作れませんでした: %。手順書の「うまくいかないとき」を見てください', sqlerrm;
+end $$;
 -- 読み取り・上書き・削除のポリシーは作らない（訪問者は画像を見られない）
+
+-- 4) 設定がすんだかの確認（Run のあと、下の Results に表示される。すべて「OK」なら完了）
+notify pgrst, 'reload schema';
+select '意見の表' as 項目, case when to_regclass('public.feedback') is not null then 'OK' else 'NG' end as 結果
+union all select '送信の受け取り口', case when to_regprocedure('public.submit_feedback(uuid,text,text,text,text,int)') is not null then 'OK' else 'NG' end
+union all select '画像の保存場所', case when exists(select 1 from storage.buckets where id = 'feedback') then 'OK' else 'NG' end
+union all select '画像アップロードの許可', case when exists(select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'playroom feedback upload') then 'OK' else 'NG' end
+union all select 'Gmail通知用の列', case when exists(select 1 from information_schema.columns where table_schema = 'public' and table_name = 'feedback' and column_name = 'notified_at') then 'OK' else 'NG' end;

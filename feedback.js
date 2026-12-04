@@ -97,13 +97,36 @@
   });
   fileIn.addEventListener('change', async () => { await addFiles(fileIn.files); fileIn.value = ''; });
 
-  // --- 入力チェック ---
+  // --- 入力チェック（送信を押したときに、不備のある場所を赤く表示する） ---
+  let tried = false;
   function kind() { const r = form.querySelector('input[name="fb-kind"]:checked'); return r ? r.value : ''; }
-  function validate() {
+  function problems() {
+    const list = [];
     const n = chars(msg.value.trim());
-    const ok = configured && !busy && gameSel.value && kind() && n > 0 && chars(msg.value) <= MAX_CHARS && agree.checked;
-    sendBtn.disabled = !ok;
-    return ok;
+    if (!gameSel.value) list.push(['game', gameSel, 'どのゲームについてか選んでください']);
+    if (!kind()) list.push(['kind', form.querySelector('input[name="fb-kind"]'), '種類を選んでください']);
+    if (n === 0) list.push(['msg', msg, '意見を入力してください']);
+    else if (chars(msg.value) > MAX_CHARS) list.push(['msg', msg, `意見が${chars(msg.value) - MAX_CHARS}字多いです（200字以内）`]);
+    if (!agree.checked) list.push(['agree', agree, '確認のチェックを入れてください']);
+    return list;
+  }
+  function showProblems(list) {
+    ['game', 'kind', 'msg', 'agree'].forEach(k => {
+      const p = list.find(x => x[0] === k);
+      const el = $('#fb-err-' + k);
+      el.textContent = p ? p[2] : '';
+      el.closest('.fb-field').classList.toggle('has-err', !!p);
+    });
+    const sum = $('#fb-summary');
+    if (list.length) {
+      sum.innerHTML = '<b>入力に不備があります</b><ul>' + list.map(p => `<li>${esc(p[2])}</li>`).join('') + '</ul>';
+      sum.hidden = false;
+    } else { sum.hidden = true; sum.innerHTML = ''; }
+  }
+  function validate() {
+    sendBtn.disabled = !configured || busy;
+    if (tried) showProblems(problems()); // 一度送信を押したあとは、直したそばから表示を消す
+    return configured && !busy && problems().length === 0;
   }
   function say(text, type = '') { note.textContent = text; note.className = 'fb-note' + (type ? ' ' + type : ''); }
 
@@ -114,7 +137,7 @@
       headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${cfg.supabaseAnonKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
-    if (!r.ok) throw new Error('rpc');
+    if (!r.ok) { const err = new Error('rpc'); err.status = r.status; try { err.code = (await r.json()).code; } catch {} throw err; }
     return r.json();
   }
   async function upload(path, blob) {
@@ -127,7 +150,11 @@
   }
   form.addEventListener('submit', async e => {
     e.preventDefault();
-    if (!validate()) return;
+    if (busy || !configured) return;
+    tried = true;
+    const list = problems();
+    showProblems(list);
+    if (list.length) { say(''); list[0][1].focus({ preventScroll: true }); list[0][1].closest('.fb-field').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     busy = true; validate(); sendBtn.textContent = '送信中…'; say('');
     const g = released().find(x => x.id === gameSel.value);
     try {
@@ -140,19 +167,22 @@
         p_image_count: images.length
       });
       if (!res.ok) {
-        say(res.reason === 'limit' ? '意見を送れるのは1日5件までです。また明日お願いします。' : '入力内容を確認してください。', 'warn');
+        const why = { limit: '意見を送れるのは1日5件までです。また明日お願いします。', message: '意見は1〜200字で入力してください。', kind: '種類を選び直してください。', images: '画像は5枚までです。' };
+        say(why[res.reason] || '入力内容を確認してください。', 'warn');
         return;
       }
       let failed = 0;
       for (let i = 0; i < images.length; i++) {
         try { await upload(res.paths[i], images[i].blob); } catch { failed++; }
       }
-      form.reset(); images.forEach(im => URL.revokeObjectURL(im.url)); images = []; drawThumbs(); builtKey = null; buildGames(); updateCount();
+      tried = false; showProblems([]); form.reset(); images.forEach(im => URL.revokeObjectURL(im.url)); images = []; drawThumbs(); builtKey = null; buildGames(); updateCount();
       const left = Math.max(0, Number(res.remaining) || 0);
       say((failed ? `意見は届きましたが、画像${failed}枚を送れませんでした。` : '届きました。ありがとうございます！') +
           `（今日はあと${left}件送れます）`, failed ? 'warn' : 'ok');
-    } catch {
-      say('送信できませんでした。通信状態を確かめて、もう一度お試しください。', 'warn');
+    } catch (err) {
+      if (err && (err.code === 'PGRST202' || err.code === 'PGRST205' || err.status === 404)) say('ただいま意見箱を準備中のため送信できません。時間をおいてお試しください。', 'warn');
+      else if (err && err.status) say(`送信できませんでした（エラー${err.status}）。時間をおいてもう一度お試しください。`, 'warn');
+      else say('送信できませんでした。通信状態を確かめて、もう一度お試しください。', 'warn');
     } finally {
       busy = false; sendBtn.textContent = '送信する'; validate();
     }

@@ -139,3 +139,13 @@ body{word-break:auto-phrase;line-break:strict}
 .fb-rule{text-align:center;margin-top:-10px}
 @media (max-width:600px){.feedback{padding:48px 12px 80px}.fb-form{border-radius:18px;padding:20px 16px 18px;gap:18px}.fb-kinds{grid-template-columns:repeat(2,minmax(0,1fr))}.fb-thumbs{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.fb-send{width:100%}}
 #feedback-rule,#library{scroll-margin-top:60px}
+/* 意見箱：不備の表示・チェックの案内 */
+.fb-err{display:block;font-size:13px;color:#ff6961;line-height:1.5;word-break:auto-phrase}
+.fb-err:empty{display:none}
+.fb-field.has-err select,.fb-field.has-err textarea,.fb-field.has-err .fb-kinds span{border-color:#ff6961}
+.fb-agree-box{background:var(--tile2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;gap:8px}
+.fb-agree-box.has-err{border-color:#ff6961}
+.fb-agree-lead{margin:0;font-size:12px;font-weight:600;color:var(--blue);word-break:auto-phrase}
+.fb-summary{background:rgba(255,105,97,.1);border:1px solid rgba(255,105,97,.5);border-radius:14px;padding:12px 16px;font-size:13px;color:#ffb3ae;line-height:1.7;word-break:auto-phrase}
+.fb-summary b{color:#ff6961}
+.fb-summary ul{margin:4px 0 0;padding-left:1.2em}
