@@ -19,9 +19,19 @@ create table if not exists public.feedback(
 );
 alter table public.feedback enable row level security;
 revoke all on public.feedback from anon, authenticated;   -- 訪問者は読めない・直接書けない
+-- 管理画面で読みやすいように、受付日時を日本時間で表示する列（created_at は世界標準時で表示されるため）
+alter table public.feedback add column if not exists received_jst timestamp(0)
+  generated always as (date_trunc('second', created_at at time zone 'Asia/Tokyo')) stored;
 -- Gmail通知用（Google Apps Script が送ったら日時を入れる）
 alter table public.feedback add column if not exists notified_at timestamptz;
 create index if not exists feedback_notify_idx on public.feedback(created_at) where notified_at is null;
+-- Gmail通知（Google Apps Script・Secret key＝service_role）だけが、意見を読み、送信済みの印（notified_at）を付けられる
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant select on public.feedback to service_role;
+    grant update (notified_at) on public.feedback to service_role;
+  end if;
+end $$;
 create index if not exists feedback_created_idx on public.feedback(created_at desc);
 create index if not exists feedback_client_idx on public.feedback(client_id, created_at);
 create index if not exists feedback_ip_idx on public.feedback(ip_hash, created_at);
@@ -102,4 +112,6 @@ select '意見の表' as 項目, case when to_regclass('public.feedback') is not
 union all select '送信の受け取り口', case when to_regprocedure('public.submit_feedback(uuid,text,text,text,text,int)') is not null then 'OK' else 'NG' end
 union all select '画像の保存場所', case when exists(select 1 from storage.buckets where id = 'feedback') then 'OK' else 'NG' end
 union all select '画像アップロードの許可', case when exists(select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'playroom feedback upload') then 'OK' else 'NG' end
+union all select '日本時間の列', case when exists(select 1 from information_schema.columns where table_schema = 'public' and table_name = 'feedback' and column_name = 'received_jst') then 'OK' else 'NG' end
+union all select 'Gmail通知の読み取り権限', case when not exists(select 1 from pg_roles where rolname = 'service_role') then 'NG' when has_table_privilege('service_role', 'public.feedback', 'SELECT') and has_column_privilege('service_role', 'public.feedback', 'notified_at', 'UPDATE') then 'OK' else 'NG' end
 union all select 'Gmail通知用の列', case when exists(select 1 from information_schema.columns where table_schema = 'public' and table_name = 'feedback' and column_name = 'notified_at') then 'OK' else 'NG' end;
