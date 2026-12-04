@@ -1,6 +1,7 @@
 // ゲーム一覧（index.html を直接開いても読み込めるように JavaScript で持つ）
 // ゲームを追加するときは、この games 配列に追加してください。
 // titleParts: 題名の改行してよい区切り（この区切りの間でしか改行しない）。長い題名は必ず入れる。
+// releaseAt: 公開日時（日本時間）。この時刻まではサムネに「COMING SOON」を出し、遊べないようにする（url の代わりに urlEnc＝URLをBase64にしたものを入れる）。
 // cover: 表紙画像（covers/ フォルダ、16:10 推奨）。ないときは color（テーマカラー）とタイトルの表紙になります。
 window.PLAYROOM_GAMES = {
   "games": [
@@ -20,7 +21,8 @@ window.PLAYROOM_GAMES = {
       "titleParts": ["初御籤", "2027"],
       "title": "初御籤2027",
       "description": "年越しのあいさつに添える、新年の初みくじ。筒を振って一本ひけば、百人一首ふうの札が出る。全7777種、裏面には願望・待人・学問などの運勢。2027年（丁未）の楽しみなイベント10件も季節ごとに紹介。",
-      "url": "https://claude.ai/artifact/5oAc5tzNoExAvs32QxFfLh",
+      "releaseAt": "2027-01-01T00:01:00+09:00",
+      "urlEnc": "aHR0cHM6Ly9jbGF1ZGUuYWkvYXJ0aWZhY3QvNW9BYzV0ek5vRXhBdnMzMlF4RmZMaA==",
       "category": "季節",
       "emoji": "⛩️",
       "cover": "covers/yorimichi-2027.jpg",
