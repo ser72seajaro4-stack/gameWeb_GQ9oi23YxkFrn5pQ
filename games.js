@@ -40,6 +40,17 @@ window.PLAYROOM_GAMES = {
       "color": "#3E8E41"
     },
     {
+      "id": "vege-link-app",
+      "titleParts": ["ベジリンク", " アプリ版"],
+      "title": "ベジリンク アプリ版",
+      "description": "ベジリンクをUnityで作り直したアプリ版。スマホのブラウザでも全画面で遊べる。記録・ガチャ・直売所・ランキングはWeb版と共通（引き継ぎコードで行き来できる）。",
+      "url": "games/vege-link-app/index.html",
+      "category": "パズル",
+      "emoji": "📱",
+      "cover": "covers/vege-link.jpg?v=2",
+      "color": "#2c6b2f"
+    },
+    {
       "id": "nobishiro-run",
       "titleParts": ["ノビシロ・", "ラン"],
       "title": "ノビシロ・ラン",

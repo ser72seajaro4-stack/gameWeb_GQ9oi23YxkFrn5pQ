@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#3E8E41">
+<title>ベジリンク（アプリ版）</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#cfe9a8;touch-action:none;-webkit-user-select:none;user-select:none}
+  body{background:linear-gradient(180deg,#c9f0ff,#eaf6d0 60%,#9fd27a);font-family:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c","Meiryo",sans-serif}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  #unity-canvas{display:block;background:#f4ecd4;box-shadow:0 10px 40px rgba(0,0,0,.25);border-radius:14px}
+  .mobile #unity-canvas{border-radius:0;box-shadow:none}
+  #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#2c6b2f;font-weight:800}
+  #load h1{margin:0;font-size:34px;letter-spacing:.08em;text-shadow:0 3px 0 #fff}
+  #load p{margin:0;font-size:14px;white-space:nowrap}
+  #bar{width:min(70vw,300px);height:14px;border-radius:9px;background:#fff;box-shadow:inset 0 2px 4px rgba(0,0,0,.15);overflow:hidden}
+  #fill{height:100%;width:0;background:linear-gradient(90deg,#5fb262,#f2c230);transition:width .2s}
+  #err{display:none;max-width:80vw;color:#b3361f;font-size:13px;text-align:center;word-break:keep-all}
+  #back{position:fixed;left:10px;top:10px;z-index:5;font-size:12px;font-weight:800;color:#2c6b2f;background:#fff;border-radius:999px;padding:6px 12px;text-decoration:none;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+  .mobile #back{display:none}
+</style>
+</head>
+<body>
+<a id="back" href="../../index.html">← PLAYROOM</a>
+<div id="wrap"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
+<div id="load"><h1>ベジリンク</h1><div id="bar"><div id="fill"></div></div><p id="msg">畑をたがやしています…</p><p id="err"></p></div>
+<script>
+  var canvas = document.querySelector("#unity-canvas");
+  var mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  if (mobile) document.body.classList.add("mobile");
+  // 縦長（9:16）のまま、画面いっぱいに収める。スマホは画面全体を使う
+  function fit() {
+    var w = window.innerWidth, h = window.innerHeight;
+    if (mobile) { canvas.style.width = w + "px"; canvas.style.height = h + "px"; return; }
+    var ch = Math.min(h - 24, (w - 24) * 16 / 9), cw = ch * 9 / 16;
+    canvas.style.width = Math.floor(cw) + "px"; canvas.style.height = Math.floor(ch) + "px";
+  }
+  window.addEventListener("resize", fit); fit();
+  var buildUrl = "Build";
+  var config = {
+    dataUrl: buildUrl + "/vege-link-app.data.unityweb",
+    frameworkUrl: buildUrl + "/vege-link-app.framework.js.unityweb",
+    codeUrl: buildUrl + "/vege-link-app.wasm.unityweb",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: "ibuki_Sunsea",
+    productName: "ベジリンク",
+    productVersion: "1.0",
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    showBanner: function (msg, type) { if (type == "error") { var e = document.querySelector("#err"); e.style.display = "block"; e.textContent = msg; } }
+  };
+  var script = document.createElement("script");
+  script.src = buildUrl + "/vege-link-app.loader.js";
+  script.onload = function () {
+    createUnityInstance(canvas, config, function (p) { document.querySelector("#fill").style.width = (100 * p) + "%"; if (p > .9) document.querySelector("#msg").textContent = "もうすぐ収穫です…"; })
+      .then(function () { document.querySelector("#load").style.display = "none"; })
+      .catch(function (m) { document.querySelector("#msg").textContent = "読み込めませんでした"; var e = document.querySelector("#err"); e.style.display = "block"; e.textContent = m; });
+  };
+  document.body.appendChild(script);
+</script>
+</body>
+</html>

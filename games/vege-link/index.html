@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#3E8E41">
+<title>ベジリンク｜VEGE LINK</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+<!-- スタート画面 -->
+<section id="sTitle" class="screen">
+  <div class="floaters" id="floaters"></div>
+  <div class="logo"><div class="a">ベジ<span class="b">リンク</span></div><div class="en">VEGE LINK</div></div>
+  <div class="tapStart">タップしてはじめる</div>
+  <button class="titleHow" id="bTitleHow">遊び方</button>
+  <div class="copy">© 2026 ibuki_Sunsea</div>
+</section>
+
+<!-- 遊び方 -->
+<section id="sHow" class="screen hidden">
+  <div class="topbar"><button class="back" id="howBack">← もどる</button><h2>遊び方</h2><div style="width:70px"></div></div>
+  <div class="scroll"><div class="howgrid" id="howGrid"></div>
+    <p class="note">野菜はガチャで集めて、図鑑で栄養・旬・原産地をチェックしよう。</p></div>
+</section>
+
+<!-- はじめての野菜 -->
+<section id="sStarter" class="screen hidden">
+  <div class="topbar"><h2>最初のパートナー野菜をえらぼう</h2></div>
+  <p class="note">えらんだ野菜が「マイ野菜」になります。ほかの野菜はガチャで集めよう！</p>
+  <div class="scroll"><div class="starterGrid" id="starterGrid"></div></div>
+  <div class="prepFoot"><button class="btn main" id="bStarterOk" disabled>この野菜にする</button></div>
+</section>
+
+<!-- ホーム -->
+<section id="sHome" class="screen hidden">
+  <div class="topbar">
+    <div class="lvbox">Lv<span id="hLv">1</span><div class="expbar"><i id="hExp"></i></div></div>
+    <div class="pill"><i class="ve"></i><span id="hVe">0</span></div>
+  </div>
+  <div class="myStage">
+    <div class="field"></div>
+    <img id="hMyImg" alt="">
+    <div class="myName" id="hMyName"></div>
+    <div class="mySkill" id="hMySkill"></div>
+    <div class="best">ハイスコア <b id="hBest">0</b></div>
+  </div>
+  <div class="homeBtns">
+    <button class="btn main play" id="bPlay">あそぶ</button>
+    <div class="menuGrid">
+      <button class="btn" data-go="sZukan">図鑑</button>
+      <button class="btn orange" data-go="sGacha">ガチャ</button>
+      <button class="btn" data-go="sMission">ミッション</button>
+      <button class="btn" data-go="sQuiz">栄養クイズ</button>
+      <button class="btn" data-go="sRank">ランキング</button>
+      <button class="btn shopBtn" data-go="sShop">直売所<span class="dot hidden" id="dotShop"></span></button>
+      <button class="btn" data-go="sFriend">フレンド<span class="dot hidden" id="dotFriend"></span></button>
+      <button class="btn" data-go="sSet">設定</button>
+    </div>
+  </div>
+  <div class="foot">
+    <button class="mini" id="bNews">お知らせ<span class="newsDot hidden" id="newsDot"></span></button>
+    <button class="mini" id="bHowto">あそびかた</button>
+    <button class="mini" id="bTitle">タイトルへ</button>
+  </div>
+</section>
+
+<!-- 図鑑 -->
+<section id="sZukan" class="screen hidden">
+  <div class="topbar"><button class="back" data-back>← もどる</button><h2>野菜図鑑</h2><div style="width:70px"></div></div>
+  <div class="zcount" id="zCount"></div>
+  <div class="tabs" id="zTabs"></div>
+  <div class="scroll"><div class="zgrid" id="zGrid"></div>
+    <p class="note">持っている野菜をタップすると、くわしい説明と栄養が見られます。<br>「マイ野菜にする」で、いっしょに遊ぶ野菜を変えられます。</p></div>
+</section>
+
+<!-- ガチャ -->
+<section id="sGacha" class="screen hidden">
+  <div class="topbar"><button class="back" data-back>← もどる</button><h2>ガチャ</h2><div class="pill"><i class="ve"></i><span id="gVe">0</span></div></div>
+  <div class="gTabs" id="gTabs"></div>
+  <div class="scroll">
+    <div class="gBanner" id="gBanner"></div>
+    <div class="gBtns"><button class="btn orange" id="bPull1"></button><button class="btn orange" id="bPull10"></button></div>
+    <details class="rates" id="gRates"></details>
+  </div>
+</section>
+
+<!-- ミッション -->
+<section id="sMission" class="screen hidden">
+  <div class="topbar"><button class="back" data-back>← もどる</button><h2 id="mTitle">ミッション</h2><div style="width:70px"></div></div>
+  <div class="scroll"><div class="mgrid" id="mGrid"></div>
+    <p class="note">1つクリアで <i class="ve"></i>200、9つ全部クリアで <i class="ve"></i>1,500 ＋ 次のカードへ<br>緑色のマスは「栄養ミッション」</p></div>
+</section>
+
+<!-- 栄養クイズ -->
+<section id="sQuiz" class="screen hidden">
+  <div class="topbar"><button class="back" data-back>← もどる</button><h2>栄養クイズ</h2><div class="pill"><i class="ve"></i><span id="qVe">0</span></div></div>
+  <div class="scroll"><div class="quiz" id="quizBox"></div></div>
+</section>
+
+<!-- ランキング -->
+<section id="sRank" class="screen hidden">
+  <div class="topbar"><button class="back" data-back>← もどる</button><h2>ランキング</h2><div style="width:70px"></div></div>
+  <div class="tabs" id="rTabs"></div>
+  <div class="tabs sub" id="rPer"></div>
+  <div class="rNote" id="rNote"></div>
+  <div class="scroll"><div class="rlist" id="rList"></div></div>
+</section>
+
+<!-- 設定 -->
+<section id="sSet" class="screen hidden">
+  <div class="topbar"><button class="back" data-back>← もどる</button><h2>設定</h2><div style="width:70px"></div></div>
+  <div class="scroll" style="padding-top:6px">
+    <div class="setRow">BGM<button class="toggle" id="tBgm"></button></div>
+    <div class="setRow">効果音<button class="toggle" id="tSe"></button></div>
+    <div class="setRow">ニックネーム<input id="iName" maxlength="10" placeholder="10文字まで"></div>
+    <p class="note">ニックネームはランキング・フレンド・直売所で表示されます。</p>
+    <div class="onlineBox" id="onlineBox"></div>
+    <div style="text-align:center;padding:14px"><button class="mini" id="bReset">データを初期化</button></div>
+    <p class="note">ベジリンク ver 1.0（第1段階）<br>© 2026 ibuki_Sunsea<br>BGM・効果音はプログラムで作成しています。</p>
+  </div>
+</section>
+
+<!-- 直売所 -->
+<section id="sShop" class="screen hidden">
+  <div class="topbar"><button class="back" data-back>← もどる</button><h2>直売所</h2><div class="pill"><i class="ve"></i><span id="sVe">0</span></div></div>
+  <div class="tabs" id="shTabs"></div>
+  <div class="scroll"><div id="shBox" class="shBox"></div></div>
+</section>
+
+<!-- フレンド -->
+<section id="sFriend" class="screen hidden">
+  <div class="topbar"><button class="back" data-back>← もどる</button><h2>フレンド</h2><div style="width:70px"></div></div>
+  <div class="scroll"><div id="frBox" class="shBox"></div></div>
+</section>
+
+<!-- アイテム選択 -->
+<section id="sPrep" class="screen hidden">
+  <div class="topbar"><button class="back" data-back>← もどる</button><h2>アイテムをえらぶ</h2><div class="pill"><i class="ve"></i><span id="pVe">0</span></div></div>
+  <div class="prepMy" id="prepMy"></div>
+  <div class="scroll"><div class="items" id="pItems"></div></div>
+  <div class="prepFoot">
+    <div class="note" style="padding:0">合計 <i class="ve"></i><b id="pCost">0</b></div>
+    <button class="btn main" id="bStart" style="font-size:24px;padding:14px">スタート！</button>
+  </div>
+</section>
+
+<!-- ゲーム -->
+<section id="sGame" class="screen hidden">
+  <div class="hud">
+    <div class="timer" id="gTime">60</div>
+    <div class="scoreBox"><div class="s" id="gScore">0</div><div class="c"><i class="ve"></i><span id="gVeNow">0</span></div></div>
+    <button class="pauseBtn" id="bPause">II</button>
+  </div>
+  <div id="board">
+    <canvas id="cv"></canvas>
+    <div class="combo" id="gCombo"></div>
+    <div class="tipBar" id="tipBar"></div>
+    <div class="banner" id="banner"></div>
+  </div>
+  <div class="bottom">
+    <button class="skillBtn" id="bSkill"><img id="gMyImg" alt=""><span class="lab" id="gSkillLab">0/0</span></button>
+    <div class="feverWrap"><div class="lb" id="gFevLab">フィーバーゲージ</div><div class="feverBar" id="gFevBar"><i id="gFev"></i></div></div>
+    <button class="windBtn" id="bWind" aria-label="かぜで並びを変える"><svg viewBox="0 0 40 40"><path d="M6 15h18a5 5 0 1 0-5-5M6 22h26a5 5 0 1 1-5 5M6 29h12" fill="none" stroke="#3E8E41" stroke-width="3.5" stroke-linecap="round"/></svg><span>かぜ</span></button>
+  </div>
+  <div class="overlay hidden" id="pauseOv">
+    <div class="panel">
+      <h3>ポーズ中</h3>
+      <button class="btn main" id="bResume">つづける</button>
+      <button class="btn" id="bQuit">やめる（ホームへ）</button>
+    </div>
+  </div>
+</section>
+
+<!-- リザルト -->
+<section id="sResult" class="screen hidden">
+  <div style="font-weight:900;font-size:20px;margin-top:6px">RESULT</div>
+  <div class="resScore" id="rScore">0</div>
+  <div id="rNew"></div>
+  <div class="resBox resBd" id="rBd"></div>
+  <div class="resBox resItems hidden" id="rItems"></div>
+  <div class="resGrid" id="rGrid"></div>
+  <div class="resBox" id="rMis"></div>
+  <div class="resBox" id="rTip"></div>
+  <div class="resBtns"><button class="btn" id="bHome2">ホーム</button><button class="btn main" id="bAgain">もう一回</button></div>
+</section>
+
+<div class="overlay hidden" id="modal"><div class="panel" id="modalBody"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="../../config.js"></script>
+<script src="vegetables.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
