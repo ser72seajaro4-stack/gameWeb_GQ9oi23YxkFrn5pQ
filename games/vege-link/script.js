@@ -36,7 +36,7 @@ const isCar = v => v.nut && v.nut.car >= 1500;
 
 /* ========== セーブ ========== */
 const DEF = { ve: 2000, level: 1, exp: 0, my: null, inv: {}, best: 0, totalCleared: 0, mTier: 1, mDone: [0, 0, 0, 0, 0, 0, 0, 0, 0], quizTier: 0,
-  plays: 0, bgm: true, se: true, name: '', scores: [], newsSeen: 0 };
+  plays: 0, bgm: true, se: true, name: '', scores: [], newsSeen: 0, newsRead: [] };
 let mem = null;
 // 旧データ（owned＝SL1〜6）を新しい形（inv＝{sl:0〜10, stock:在庫}）に。旧SLの分は在庫に戻す
 function migrate(s) { if (s.owned && !s.inv) { s.inv = {}; for (const k in s.owned) s.inv[k] = { sl: 0, stock: Math.max(0, s.owned[k] - 1) }; } delete s.owned; }
@@ -131,6 +131,11 @@ const SONGS = {
     { w: 'square', g: .035, n: P('C5:.5 G4:.5 E4:.5 G4:.5 A4:.5 G4:.5 E4:1 F4:.5 A4:.5 C5:.5 A4:.5 G4:2 E4:.5 G4:.5 C5:.5 E5:.5 D5:.5 C5:.5 A4:1 G4:.5 A4:.5 B4:.5 D5:.5 C5:2') },
     { w: 'triangle', g: .1, n: P('C3:.5 C4:.5 C3:.5 C4:.5 F2:.5 F3:.5 F2:.5 F3:.5 A2:.5 A3:.5 A2:.5 A3:.5 G2:.5 G3:.5 G2:.5 G3:.5') },
   ] },
+  // クイズ：考えごとの曲。はずむ短い音（st＝音の長さの割合）でドラムなし
+  quiz: { bpm: 112, v: [
+    { w: 'sine', g: .09, st: .45, n: P('E5:.5 C5:.5 G4:.5 C5:.5 D5:.5 B4:.5 G4:1 C5:.5 E5:.5 G5:.5 E5:.5 D5:2 E5:.5 C5:.5 G4:.5 C5:.5 F5:.5 E5:.5 D5:.5 C5:.5 B4:.5 G4:.5 A4:.5 B4:.5 C5:2') },
+    { w: 'triangle', g: .09, st: .6, n: P('C3:.5 -:.5 G2:.5 -:.5 C3:.5 -:.5 G2:.5 -:.5 F2:.5 -:.5 C3:.5 -:.5 G2:.5 -:.5 D3:.5 -:.5 C3:.5 -:.5 G2:.5 -:.5 F2:.5 -:.5 A2:.5 -:.5 G2:.5 -:.5 G2:.5 -:.5 C3:1 -:1') },
+  ] },
   fever: { bpm: 168, drums: true, tr: 2, v: [
     { w: 'square', g: .035, n: P('C5:.5 G4:.5 E4:.5 G4:.5 A4:.5 G4:.5 E4:1 F4:.5 A4:.5 C5:.5 A4:.5 G4:2 E4:.5 G4:.5 C5:.5 E5:.5 D5:.5 C5:.5 A4:1 G4:.5 A4:.5 B4:.5 D5:.5 C5:2') },
     { w: 'triangle', g: .1, n: P('C3:.5 C4:.5 C3:.5 C4:.5 F2:.5 F3:.5 F2:.5 F3:.5 A2:.5 A3:.5 A2:.5 A3:.5 G2:.5 G3:.5 G2:.5 G3:.5') },
@@ -147,13 +152,19 @@ function bgm(name) {
   BG.voices = s.v.map(v => ({ ...v, i: 0, t: t0 })); BG.drumT = t0; BG.drumI = 0; BG.sec = sec; BG.tr = s.tr || 0; BG.drums = s.drums;
   BG.timer = setInterval(tickBgm, 50); tickBgm();
 }
-function stopBgm() { clearInterval(BG.timer); BG.timer = null; BG.name = null; }
+// BGMは曲ごとの出口（BG.out）を通す。止めるときは出口ごと切るので、先に予約した音も残らず「ぴたり」と止まる
+function bgmOut() { const c = AU.ctx; if (!BG.out) { BG.out = c.createGain(); BG.out.connect(AU.bgm); } return BG.out; }
+function stopBgm() {
+  clearInterval(BG.timer); BG.timer = null; BG.name = null;
+  const c = AU.ctx; if (c && BG.out) { const o = BG.out, t = c.currentTime; try { o.gain.cancelScheduledValues(t); o.gain.setValueAtTime(o.gain.value, t); o.gain.linearRampToValueAtTime(0, t + .015); } catch (e) { } setTimeout(() => { try { o.disconnect(); } catch (e) { } }, 100); }
+  BG.out = null;
+}
 function tickBgm() {
   const c = AU.ctx; if (!c) return; const ahead = c.currentTime + .25;
   for (const v of BG.voices) {
     while (v.t < ahead) {
       const [n, b] = v.n[v.i]; const d = b * BG.sec;
-      if (n !== null) note(mf(n + BG.tr), v.t, d * .9, v.w, v.g);
+      if (n !== null) note(mf(n + BG.tr), v.t, d * (v.st || .9), v.w, v.g);
       v.t += d; v.i = (v.i + 1) % v.n.length;
     }
   }
@@ -165,12 +176,12 @@ function tickBgm() {
 function note(f, t, d, w, g) {
   const c = AU.ctx, o = c.createOscillator(), e = c.createGain(); o.type = w; o.frequency.value = f;
   e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + .012); e.gain.setValueAtTime(g * .75, t + Math.max(.02, d - .05)); e.gain.linearRampToValueAtTime(0, t + d);
-  o.connect(e); e.connect(AU.bgm); o.start(t); o.stop(t + d + .02);
+  o.connect(e); e.connect(bgmOut()); o.start(t); o.stop(t + d + .02);
 }
 function hat(t, g) { const c = AU.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), e = c.createGain(); s.buffer = AU.noise; f.type = 'highpass'; f.frequency.value = 7000;
-  e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(.0001, t + .05); s.connect(f); f.connect(e); e.connect(AU.bgm); s.start(t); s.stop(t + .06); }
+  e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(.0001, t + .05); s.connect(f); f.connect(e); e.connect(bgmOut()); s.start(t); s.stop(t + .06); }
 function kick(t) { const c = AU.ctx, o = c.createOscillator(), e = c.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + .12);
-  e.gain.setValueAtTime(.14, t); e.gain.exponentialRampToValueAtTime(.0001, t + .15); o.connect(e); e.connect(AU.bgm); o.start(t); o.stop(t + .16); }
+  e.gain.setValueAtTime(.14, t); e.gain.exponentialRampToValueAtTime(.0001, t + .15); o.connect(e); e.connect(bgmOut()); o.start(t); o.stop(t + .16); }
 function jingle() { if (!save.bgm) return; const c = ac(); if (!c) return; stopBgm(); const t = c.currentTime + .05;
   [[72, 0], [76, .12], [79, .24], [84, .36]].forEach(([n, d]) => note(mf(n), t + d, .3, 'triangle', .09)); note(mf(88), t + .5, .6, 'triangle', .09); }
 
@@ -441,7 +452,8 @@ const RENDER = {};
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('hidden', s.id !== id)); cur = id;
   if (RENDER[id]) RENDER[id]();
-  if (id !== 'sGame' && id !== 'sResult') bgm('home');
+  if (id === 'sQuiz') bgm('quiz'); // クイズ画面はクイズ用の曲
+  else if (id !== 'sGame' && id !== 'sResult') bgm('home');
 }
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { se(500); show('sHome'); });
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { se(650); show(b.dataset.go); });
@@ -474,7 +486,25 @@ $('#bStarterOk').onclick = async () => {
 };
 
 /* ========== ホーム ========== */
-const NEWS_VER = 1;
+/* お知らせ：メール型。1通ずつ件名・日付があり、読んでいないものは数が出る（読んだかどうかは save.newsRead） */
+// 文は「|」で区切った文節の切れ目でだけ改行する（単語の途中で改行しない）
+const ph = t => t.split('|').map(x => `<span class="nw">${x}</span>`).join('<wbr>');
+const NEWS = [
+  { id: 'n4', date: '2026-12-05', title: 'ホーム画面が|リニューアル！', body: () => `<p>${ph('ホーム画面の|メニューを、|絵つきの札と|アイコンに|作りなおしました。')}</p><p>${ph('図鑑は|集めた数、|ガチャは|今日の|ピックアップ、|ミッションは|クリア数が|ひと目で|わかります。')}</p><p>${ph('ほかにも、|<b>まとめて|SLアップ</b>|（図鑑の|野菜の|くわしい画面から、|在庫を|まとめて|使えます）と、|<b>栄養クイズの曲</b>を|追加しました。')}</p>` },
+  { id: 'n3', date: '2026-12-05', title: 'ガチャの|値段と確率が|変わりました', body: () => `<p><b>${ph('1回の値段')}</b><br>${GACHA.map(g => `<span class="nw">${g.name} ${fmt(g.cost)}Ve</span>`).join('／<wbr>')}</p><p>${ph('<b>10回まく</b>と、|値段が|1割引き＋|SR以上が|1つ確定！')}</p><p><b>${ph('ピックアップ')}</b><br>${ph('毎日13:01に、|各ガチャで|SR以上の|野菜から|3つが|ピックアップ。|同じレア度の|ほかの野菜の|2倍|出やすくなります。')}</p><p>${ph('地域ピックは、|最新の|地域の|野菜だけが|出るように|なりました。')}<br>${ph('くわしい確率は|ガチャ画面の|「出る野菜と確率」で|見られます。')}</p>` },
+  { id: 'n2', date: '2026-12-05', title: 'アプリ版が|登場', body: () => `<p>${ph('PLAYROOMに|「ベジリンク|アプリ版」が|登場しました。|スマホの|ブラウザで、|画面いっぱいに|遊べます。')}</p><p>${ph('ホーム画面に|追加すると、|アプリのように|開けます。')}<br>${ph('iPhone：|共有ボタン →|「ホーム画面に追加」')}<br>${ph('Android：|メニュー →|「ホーム画面に追加」')}</p><p>${ph('アプリ版と|このWeb版は|別の|アカウントです。|行き来するときは、|設定の|「引き継ぎ」を|使ってください。')}</p>` },
+  { id: 'n1', date: '2026-12-03', title: 'ベジリンク|公開！', body: () => { const soon = VEGE_REGIONS.filter(r => !r.released).map(r => `<li>${ph(`第${r.wave}弾|「${r.name}」……|<i>Coming soon...</i>`)}</li>`).join('');
+    const rel = VEGE_REGIONS.filter(r => r.released).map(r => `<li>${ph(`「${r.name}」|${VEGE_DATA.filter(v => v.region === r.id).length}種`)}</li>`).join('');
+    return `<p>${ph('世界の野菜を|つなげて消す|パズル。|遊びながら|野菜の|栄養・旬・原産地を|覚えよう。')}</p><p><b>${ph('いま遊べる野菜')}</b></p><ul>${rel}</ul><p><b>${ph('アップデート予定')}</b></p><ul>${soon}</ul>`; } },
+];
+const newsUnread = () => NEWS.filter(n => !(save.newsRead || []).includes(n.id)).length;
+function newsBadge() { const d = $('#newsDot'), k = newsUnread(); if (d) { d.textContent = k; d.classList.toggle('hidden', !k); } }
+// ホームの札に出す「いまの状況」
+function homeStatus() {
+  const rel = REL(); $('#hsZukan').textContent = `${rel.filter(v => owns(v.id)).length} / ${rel.length}種`;
+  const pu = GACHA[0].pool().filter(x => x.pu).map(x => V[x.id].name); $('#hsGacha').textContent = pu.length ? `PU ${pu[0]}${pu.length > 1 ? 'ほか' : ''}` : '野菜を集めよう';
+  $('#hsMission').textContent = `${save.mDone.filter(x => x).length} / 9 クリア`;
+}
 RENDER.sHome = () => {
   if (!save.my) return show('sStarter');
   const v = V[save.my];
@@ -483,16 +513,85 @@ RENDER.sHome = () => {
   $('#hMyName').innerHTML = `${v.name} <span class="rar ${v.rarity}">${v.rarity}</span> <small>SL${slOf(save.my)}</small>`;
   $('#hMySkill').innerHTML = `<b>${v.skillName}</b>：${VEGE_SKILLS[v.skill]}`;
   $('#hBest').textContent = fmt(save.best);
-  $('#newsDot').classList.toggle('hidden', save.newsSeen >= NEWS_VER); badges();
+  homeMenuIcons(); homeStatus(); newsBadge(); badges();
 };
 $('#bPlay').onclick = () => { se(800); show('sPrep'); };
-$('#bNews').onclick = () => {
-  save.newsSeen = NEWS_VER; persist(); $('#newsDot').classList.add('hidden');
-  const soon = VEGE_REGIONS.filter(r => !r.released).map(r => `<li>第${r.wave}弾「${r.name}」…… <i>Coming soon...</i></li>`).join('');
-  const rel = VEGE_REGIONS.filter(r => r.released).map(r => `<li>「${r.name}」${VEGE_DATA.filter(v => v.region === r.id).length}種</li>`).join('');
-  openModal(`<h3>お知らせ</h3><p><b>ベジリンク公開！</b><br>世界の野菜をつなげて消すパズル。遊びながら野菜の栄養・旬・原産地を覚えよう。</p>
-  <p><b>いま遊べる野菜</b></p><ul>${rel}</ul><p><b>アップデート予定</b></p><ul>${soon}</ul><button class="btn main" onclick="closeModal()">とじる</button>`);
-};
+$('#bNews').onclick = () => { se(650); newsList(); };
+function newsList() {
+  const read = save.newsRead || [];
+  openModal(`<h3>お知らせ</h3><div class="mailList">${NEWS.map(n => `<button class="mailRow${read.includes(n.id) ? '' : ' unread'}" data-n="${n.id}"><i class="mDot"></i><span class="mTxt"><b>${ph(n.title)}</b><small>${n.date.replace(/-/g, '.')}</small></span><span class="mArr">›</span></button>`).join('')}</div>
+    <button class="btn main" onclick="closeModal()">とじる</button>`);
+  document.querySelectorAll('#modalBody .mailRow').forEach(b => b.onclick = () => { se(700, .05); newsOpen(b.dataset.n); });
+}
+function newsOpen(id) {
+  const n = NEWS.find(x => x.id === id); if (!n) return;
+  save.newsRead = [...new Set([...(save.newsRead || []), id])]; persist(); newsBadge();
+  openModal(`<div class="mailHead"><small>${n.date.replace(/-/g, '.')}</small><h3>${ph(n.title)}</h3></div><div class="mailBody">${n.body()}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="bMailBack">一覧へ</button><button class="btn main" onclick="closeModal()">とじる</button></div>`);
+  $('#bMailBack').onclick = () => { se(600, .05); newsList(); };
+}
+
+/* ホームのメニューの絵（キャンバスで描く。Unity版にも同じ絵を書き出す） */
+function menuIcon(id, size = 120) {
+  const key = 'mi:' + id + ':' + size; if (iconCache[key]) return iconCache[key];
+  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); g.scale(size / 120, size / 120);
+  const ol = '#3b3226'; g.lineJoin = g.lineCap = 'round'; g.lineWidth = 5; g.strokeStyle = ol;
+  const blob = (f, fill) => { g.beginPath(); f(); g.fillStyle = fill; g.fill(); g.stroke(); };
+  const rr = (x, y, w, h, r) => g.roundRect(x, y, w, h, r);
+  const leaf = (x, y, s, rot) => { g.save(); g.translate(x, y); g.rotate(rot); blob(() => g.ellipse(0, 0, 14 * s, 7 * s, 0, 0, 7), '#5fb262'); g.lineWidth = 2.5; g.beginPath(); g.moveTo(-10 * s, 0); g.lineTo(10 * s, 0); g.stroke(); g.lineWidth = 5; g.restore(); };
+  switch (id) {
+    case 'zukan': // 葉っぱの紋章の本
+      blob(() => rr(30, 18, 66, 86, 10), '#fffaf0');
+      blob(() => rr(22, 14, 66, 86, 10), '#5fb262');
+      g.fillStyle = '#2c6b2f'; g.fillRect(24, 16, 12, 82);
+      g.strokeStyle = ol; g.beginPath(); g.moveTo(36, 16); g.lineTo(36, 98); g.stroke();
+      blob(() => g.arc(62, 54, 18, 0, 7), '#fff8e7'); leaf(62, 54, 1, -.6);
+      break;
+    case 'gacha': // 種ぶくろ（窓から芽）
+      blob(() => { g.moveTo(26, 30); g.lineTo(94, 30); g.lineTo(100, 104); g.quadraticCurveTo(60, 112, 20, 104); g.closePath(); }, '#e8c48a');
+      blob(() => { g.moveTo(24, 18); for (let i = 0; i <= 8; i++) g.lineTo(24 + i * 9, i % 2 ? 26 : 18); g.lineTo(96, 34); g.lineTo(24, 34); g.closePath(); }, '#ff8c42');
+      blob(() => g.arc(60, 70, 21, 0, 7), '#c9f0ff');
+      g.save(); g.beginPath(); g.arc(60, 70, 19, 0, 7); g.clip(); g.fillStyle = '#a8743f'; g.fillRect(36, 76, 50, 20); g.restore();
+      g.lineWidth = 4; g.beginPath(); g.moveTo(60, 80); g.lineTo(60, 64); g.stroke(); g.lineWidth = 5; leaf(53, 62, .6, -.5); leaf(67, 60, .6, .5);
+      break;
+    case 'mission': // 畑の看板にチェック
+      blob(() => rr(54, 70, 12, 40, 3), '#a8743f');
+      blob(() => rr(14, 16, 92, 62, 12), '#f6dfae');
+      g.strokeStyle = '#3E8E41'; g.lineWidth = 9; g.beginPath(); g.moveTo(28, 46); g.lineTo(40, 58); g.lineTo(60, 32); g.stroke();
+      g.strokeStyle = '#c9a777'; g.lineWidth = 6; [36, 50, 62].forEach(y => { g.beginPath(); g.moveTo(70, y); g.lineTo(94, y); g.stroke(); });
+      g.strokeStyle = ol; g.lineWidth = 5;
+      break;
+    case 'quiz': // ふきだし＋？
+      blob(() => { g.arc(60, 54, 40, 0, 7); }, '#ffd23f');
+      blob(() => { g.moveTo(36, 84); g.lineTo(26, 108); g.lineTo(56, 92); }, '#ffd23f');
+      g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(60, 54, 37, 0, 7); g.fill();
+      g.fillStyle = ol; g.font = '900 56px "Hiragino Maru Gothic ProN","Meiryo",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 61, 57);
+      leaf(92, 22, .8, .6);
+      break;
+    case 'rank': // 金のトロフィー
+      g.beginPath(); g.arc(30, 44, 14, Math.PI * .5, Math.PI * 1.5); g.stroke(); g.beginPath(); g.arc(90, 44, 14, Math.PI * 1.5, Math.PI * .5); g.stroke();
+      blob(() => { g.moveTo(28, 22); g.lineTo(92, 22); g.quadraticCurveTo(92, 78, 60, 80); g.quadraticCurveTo(28, 78, 28, 22); }, '#ffd23f');
+      blob(() => rr(50, 80, 20, 12, 3), '#f2c230'); blob(() => rr(34, 92, 52, 16, 5), '#a8743f');
+      g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 7 : 16; g.lineTo(60 + Math.cos(a) * r, 46 + Math.sin(a) * r); } g.closePath(); g.fill();
+      break;
+    case 'shop': // 赤白テントの直売所
+      blob(() => rr(18, 58, 84, 46, 6), '#c98b4f');
+      g.fillStyle = '#a8743f'; g.fillRect(20, 62, 80, 6);
+      blob(() => g.arc(40, 56, 11, Math.PI, 0), '#E63946'); blob(() => g.arc(62, 56, 11, Math.PI, 0), '#ff8c42'); blob(() => g.arc(84, 56, 9, Math.PI, 0), '#5fb262');
+      for (let i = 0; i < 5; i++) blob(() => { const x = 12 + i * 19.2; g.moveTo(x, 18); g.lineTo(x + 19.2, 18); g.lineTo(x + 19.2, 34); g.arc(x + 9.6, 34, 9.6, 0, Math.PI); g.closePath(); }, i % 2 ? '#fff' : '#E63946');
+      break;
+    case 'friend': // 野菜ふたり＋ハート
+      drawVeg(g, 'tomato', 38, 74, 26); drawVeg(g, 'radish', 84, 74, 26);
+      g.fillStyle = '#ff6b8a'; g.strokeStyle = ol; g.lineWidth = 4; g.beginPath(); g.moveTo(61, 40); g.bezierCurveTo(44, 26, 50, 8, 61, 18); g.bezierCurveTo(72, 8, 78, 26, 61, 40); g.fill(); g.stroke();
+      break;
+    case 'mail': // 封筒
+      blob(() => rr(12, 28, 96, 66, 10), '#fff8e7');
+      g.beginPath(); g.moveTo(16, 34); g.lineTo(60, 66); g.lineTo(104, 34); g.stroke();
+      break;
+  }
+  return iconCache[key] = c.toDataURL();
+}
+function homeMenuIcons() { document.querySelectorAll('#sHome img[data-mi]').forEach(im => { if (!im.src) im.src = menuIcon(im.dataset.mi); }); }
 /* ========== 遊び方（絵のカードで見せる。点数の仕組みなど裏側の話は載せない） ========== */
 let howFrom = 'sTitle';
 function bombIcon() { if (iconCache._b) return iconCache._b; const c = document.createElement('canvas'); c.width = c.height = 120; drawBomb(c.getContext('2d'), 'normal', 56, 66, 40); return iconCache._b = c.toDataURL(); }
@@ -570,18 +669,26 @@ function openDetail(id) {
   ${v.eat ? `<div class="dBox"><h4>おいしい食べ方</h4>${v.eat}</div>` : ''}
   ${v.trivia ? `<div class="dBox"><h4>豆知識</h4><ul>${v.trivia.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}
   <div class="dBox"><h4>スキル：${v.skillName || VEGE_SKILLS[v.skill]}</h4>${VEGE_SKILLS[v.skill]}${v.skillWhy ? `<br><small>理由：${v.skillWhy}</small>` : ''}<br><small>レア度 ${v.rarity}：栽培期間が${v.grow}なので</small></div>
-  ${own ? `<div class="dBox slBox"><h4>SLアップ</h4><div class="slBar">${Array.from({ length: SL_MAX }, (_, i) => `<i class="${i < sl ? 'on' : ''}"></i>`).join('')}</div><small>被った野菜（在庫）を1つ使ってSL＋1。SLが1上がるごとに、この野菜を消したときの得点が＋0.1倍（SL10で＋1.0倍）。手元の1体は使えません。</small>
-  <button class="btn main" id="bLvUp" ${st < 1 || sl >= SL_MAX ? 'disabled' : ''}>${sl >= SL_MAX ? 'SL MAX' : `SLアップ（在庫${st} → ${Math.max(0, st - 1)}）`}</button></div>` : ''}
+  ${own ? `<div class="dBox slBox"><h4>SLアップ</h4><div class="slBar">${Array.from({ length: SL_MAX }, (_, i) => `<i class="${i < sl ? 'on' : ''}"></i>`).join('')}</div><small>被った野菜（在庫）を1つ使うごとにSL＋1。SLが1上がるごとに、この野菜を消したときの得点が＋0.1倍（SL10で＋1.0倍）。まとめて使えます。手元の1体は使えません。</small>
+  ${sl >= SL_MAX ? '<button class="btn main" disabled>SL MAX</button>' : st < 1 ? '<button class="btn main" disabled>在庫がありません</button>' : `<div class="slStep"><button id="slM">−</button><b id="slN">1</b><button id="slP">＋</button><button id="slMax">最大</button></div>
+  <button class="btn main" id="bLvUp"></button>`}</div>` : ''}
   ${own && save.my !== id ? `<button class="btn orange" id="bSetMy">マイ野菜にする</button>` : own ? '<p class="note">いまのマイ野菜です</p>' : '<p class="note">ガチャか、フレンドの直売所で手に入れよう</p>'}
   <button class="btn" onclick="closeModal()">とじる</button></div>`);
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('#modalBody .fl').forEach(f => f.style.width = f.dataset.w + '%')));
   const b = $('#bSetMy'); if (b) b.onclick = async () => {
     if (NET.on) { try { applyState(await rpc('vl_set_profile', { p_name: null, p_my: id })); } catch (e) { toast(errMsg()); return; } } else { save.my = id; persist(); }
     se(900, .12); closeModal(); if (cur === 'sZukan') RENDER.sZukan(); };
-  const lu = $('#bLvUp'); if (lu) lu.onclick = async () => {
+  // まとめてSLアップ：使う数を −/＋/最大 で選ぶ（画面は作り直さず数字だけ変える）
+  const lu = $('#bLvUp'), slMax = Math.min(st, SL_MAX - sl); let slN = 1;
+  const slUpd = () => { $('#slN').textContent = slN; $('#slM').disabled = slN <= 1; $('#slP').disabled = $('#slMax').disabled = slN >= slMax;
+    lu.innerHTML = `<span class="nw">${slN}個使って</span><span class="nw">SL${sl}→SL${sl + slN}</span><small class="nw">（在庫 ${st} → ${st - slN}）</small>`; };
+  if (lu) { slUpd(); $('#slM').onclick = () => { slN = Math.max(1, slN - 1); se(500, .04); slUpd(); }; $('#slP').onclick = () => { slN = Math.min(slMax, slN + 1); se(700, .04); slUpd(); }; $('#slMax').onclick = () => { slN = slMax; se(800, .05); slUpd(); }; }
+  if (lu) lu.onclick = async () => {
     lu.disabled = true; const from = slOf(id);
-    if (NET.on) { try { const r = await rpc('vl_level_up', { p_veg: id }); if (!r.ok) { toast(errMsg(r)); return; } applyState(r.state); } catch (e) { toast(errMsg()); return; } }
-    else { const it = inv(id); if (!it || it.stock < 1 || it.sl >= SL_MAX) return; it.stock--; it.sl++; persist(); }
+    if (NET.on) { // SLアップは在庫（被った野菜）だけを使う。Veは使わない。サーバーが「まとめてSLアップ」の更新前なら1個ずつ送る（2026-12-08）
+      try { let r; try { r = await rpc('vl_level_up', { p_veg: id, p_n: slN }); } catch (e) { if (!(e && (e.code === 'PGRST202' || /Could not find the function/.test(e.message || '')))) throw e; for (let i = 0; i < slN; i++) { r = await rpc('vl_level_up', { p_veg: id }); if (!r.ok) break; applyState(r.state); } }
+        if (!r.ok) { toast(errMsg(r)); return; } applyState(r.state); } catch (e) { toast(errMsg()); return; } }
+    else { const it = inv(id); if (!it || it.stock < 1 || it.sl >= SL_MAX) return; const k = Math.min(slN, it.stock, SL_MAX - it.sl); it.stock -= k; it.sl += k; persist(); }
     closeModal(); slUpFx(id, from, slOf(id), () => { openDetail(id); if (cur === 'sZukan') RENDER.sZukan(); }); };
 }
 
@@ -1059,8 +1166,14 @@ function sellModal() {
       <div class="stp"><button data-d="${id}" ${!sellSel[id] ? 'disabled' : ''}>−</button><span>${sellSel[id] || 0}</span><button data-u="${id}" ${tot >= 5 || (sellSel[id] || 0) >= stockOf(id) ? 'disabled' : ''}>＋</button></div></div>`).join('') : '<p class="note">在庫がありません。ガチャで被った野菜が在庫になります。</p>'}</div>
     <label class="priceRow">値段 <input id="sellPrice" type="number" inputmode="numeric" min="1" max="99999" placeholder="1〜99,999" value="${esc(pv)}"> Ve</label>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" onclick="closeModal()">やめる</button><button class="btn orange" id="bSellOk" ${tot < 1 ? 'disabled' : ''}>${tot}個を出品</button></div>`);
-  document.querySelectorAll('#modalBody [data-u]').forEach(b => b.onclick = () => { sellSel[b.dataset.u] = (sellSel[b.dataset.u] || 0) + 1; se(700, .04); sellModal(); });
-  document.querySelectorAll('#modalBody [data-d]').forEach(b => b.onclick = () => { sellSel[b.dataset.d]--; if (!sellSel[b.dataset.d]) delete sellSel[b.dataset.d]; se(500, .04); sellModal(); });
+  // ＋−では画面を作り直さず、数字・色・ボタンだけ書きかえる（作り直すとちらつくため）
+  const upd = () => { const t = Object.values(sellSel).reduce((a, n) => a + n, 0);
+    document.querySelectorAll('#modalBody .sellC').forEach(card => { const id = card.querySelector('[data-u]').dataset.u, n = sellSel[id] || 0;
+      card.classList.toggle('on', n > 0); card.querySelector('.stp span').textContent = n;
+      card.querySelector('[data-d]').disabled = !n; card.querySelector('[data-u]').disabled = t >= 5 || n >= stockOf(id); });
+    const ok = $('#bSellOk'); ok.disabled = t < 1; ok.textContent = `${t}個を出品`; };
+  document.querySelectorAll('#modalBody [data-u]').forEach(b => b.onclick = () => { if (Object.values(sellSel).reduce((a, n) => a + n, 0) >= 5) return; sellSel[b.dataset.u] = (sellSel[b.dataset.u] || 0) + 1; se(700, .04); upd(); });
+  document.querySelectorAll('#modalBody [data-d]').forEach(b => b.onclick = () => { sellSel[b.dataset.d]--; if (!sellSel[b.dataset.d]) delete sellSel[b.dataset.d]; se(500, .04); upd(); });
   $('#bSellOk').onclick = async () => {
     const price = Math.floor(+$('#sellPrice').value); if (!(price >= 1 && price <= 99999)) { toast(ERRMSG.price); return; }
     $('#bSellOk').disabled = true;
@@ -1283,11 +1396,11 @@ function update(dt) {
       else if (G.freezeT > 0) G.freezeT -= dt; else G.time -= dt;
       if (G.feverT > 0) { G.feverT -= dt; if (G.feverT <= 0) { G.feverT = 0; bgm('game'); tryFever(); } }
       if (G.x2T > 0) G.x2T -= dt;
-      if (G.time <= 0) { G.time = 0; G.state = 'timeup'; G.cut = null; $('#board').classList.remove('cutting'); G.chain = []; dragging = false; G.tuT = 1.4; banner('TIME UP!'); se(300, .4, 'triangle'); $('#tipBar').style.opacity = 0; }
+      if (G.time <= 0) { G.time = 0; G.state = 'timeup'; G.cut = null; $('#board').classList.remove('cutting'); G.chain = []; dragging = false; G.tuT = 1.4; stopBgm(); banner('TIME UP!'); se(300, .4, 'triangle'); /* 終了と同時にBGMを止める */ $('#tipBar').style.opacity = 0; }
       break;
     case 'timeup': G.tuT -= dt; if (G.tuT <= 0) { G.state = 'last'; G.lastT = .2; } break;
     case 'last': G.lastT -= dt;
-      if (G.lastT <= 0) { const b = G.pieces.find(p => p.bomb && p.y > 0); if (b) { if (!G.lbShown) { G.lbShown = true; banner('ラストボム！'); } explode(b); G.lastT = .4; }
+      if (G.lastT <= 0) { const b = G.pieces.find(p => p.bomb && p.y > 0); if (b) { if (!G.lbShown) { G.lbShown = true; banner('ラストボム！'); } explode(b); G.lastT = (b.blv || 1) >= 4 ? 1.4 : .4; } // 全消しボム（4・5）のあとは、新しく降ってくる野菜が落ち着くまで少し長く待つ
         else if (!G.bq.length) { if (!G.sbDone) { G.sbDone = true; if (skillBonus()) { G.lastT = 1.3; break; } } G.state = 'end'; G.endT = 1; } }
       break;
     case 'end': G.endT -= dt; if (G.endT <= 0) finish(); break;
@@ -1378,7 +1491,7 @@ function mergeBombs(list) {
 }
 /* フィーバー：ゲージはフィーバー中も裏でたまる。3回入るごとに、次に必要な量が5%ずつ増える（そのプレイの中だけ） */
 const feverNeed = () => FEVER_MAX * (1 + .05 * Math.floor(G.feverCount / 3));
-function startFever() { G.feverT = 7; G.time += 5; G.feverCount++; banner('FEVER!'); se(1200, .3, 'triangle'); bgm('fever'); }
+function startFever() { G.feverT = 7; G.time += 5; G.feverCount++; banner('FEVER!'); se(1200, .3, 'triangle'); if (G.state === 'play') bgm('fever'); } // 時間切れ後（ラストボム）にフィーバーになってもBGMは鳴らさない
 function tryFever() { if (G.state !== 'play' || G.feverT > 0) return; const need = feverNeed(); if (G.fever >= need) { G.fever -= need; startFever(); } }
 // ボム5：すぐフィーバー。フィーバー中なら、次のフィーバー1回分をゲージにためておく（損しない）
 function feverNow() { if (G.feverT > 0) G.fever += feverNeed(); else startFever(); }
