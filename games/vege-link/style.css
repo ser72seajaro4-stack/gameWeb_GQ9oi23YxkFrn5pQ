@@ -662,10 +662,10 @@ button{font-family:inherit;border:none;cursor:pointer;color:inherit;background:n
 .qbrow.hl b span{background:var(--leaf)}.qbrow.hl{font-weight:900}
 .qbrow em{font-style:normal;text-align:right;white-space:nowrap}
 .qratio{font-weight:900;margin-top:4px}
-.qcal{display:grid;grid-template-columns:5.2em repeat(12,1fr);gap:2px;font-size:10px;align-items:center}
+.qcal{display:grid;grid-template-columns:max-content repeat(12,1fr);gap:2px;font-size:10px;align-items:center}
 .qcal span{text-align:center;color:var(--sub)}
 .qcal i{height:15px;border-radius:3px;background:#eee5cf}.qcal i.on{background:#f2c230}
-.qcal .nm{font-weight:800;font-size:11px;text-align:left;color:var(--ink)}.qcal .nm.hl{color:var(--leaf);font-weight:900}
+.qcal .nm{font-weight:800;font-size:11px;text-align:left;color:var(--ink);white-space:nowrap;padding-right:3px}.qcal .nm.hl{color:var(--leaf);font-weight:900}
 .qfam{display:flex;flex-wrap:wrap;gap:8px}.qfam h4{width:100%;margin:0;font-size:14px}
 .qtbl{width:100%;border-collapse:collapse;font-size:12px}.qtbl th,.qtbl td{border-bottom:1px solid #eadfc6;padding:5px 6px;text-align:left;word-break:keep-all;overflow-wrap:anywhere}.qtbl th{color:var(--sub)}
 .qsteps{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:12px;font-weight:800}
@@ -887,3 +887,11 @@ button{font-family:inherit;border:none;cursor:pointer;color:inherit;background:n
 .topbar h2{white-space:nowrap;font-size:clamp(16px,5.2vw,22px)}
 .itTag{font-size:10px;color:#fff;background:var(--leaf);border-radius:6px;padding:0 5px;margin-left:4px}
 .rar.itm.sm{font-size:8px;padding:0 4px;margin-left:2px}
+
+/* 2026-12-09：設定の「タイトルへ」はほかの行と同じ横幅／プロフの名前の横の鉛筆 */
+.setBtn{display:block;width:calc(100% - 28px);text-align:center;font:inherit;font-weight:800;color:var(--ink);box-shadow:0 2px 0 var(--line)}
+.setBtn:active{transform:translateY(1px)}
+.pfName{display:flex;align-items:center;gap:8px}
+.pfPen{flex:none;width:32px;height:32px;border-radius:10px;background:#fff;border:2px solid #1a1a1a;display:grid;place-items:center;padding:0}
+.pfPen svg{width:20px;height:20px}
+.nmIn{width:100%;font:inherit;font-size:18px;font-weight:800;border:2px solid var(--line);border-radius:12px;padding:10px 12px;user-select:text;-webkit-user-select:text}

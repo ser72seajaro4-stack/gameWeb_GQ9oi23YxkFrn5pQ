@@ -551,12 +551,13 @@ $('#bProf').onclick = () => { se(650); profModal(); };
 function profModal() {
   const v = V[save.my], own = Object.keys(save.inv).filter(id => V[id]).length, all = Object.keys(V).length;
   openModal(`<div class="rmHead"><h3>プロフ</h3><button class="rmX" aria-label="とじる">×</button></div>
-    <div class="pfTop"><img src="${icon(save.my)}" alt=""><div><b class="pfBig">${esc(save.name || 'ななし')}</b>${titleName() ? `<span class="pfTitle">${esc(titleName())}</span>` : ''}
+    <div class="pfTop"><img src="${icon(save.my)}" alt=""><div><div class="pfName"><b class="pfBig">${esc(save.name || 'ななし')}</b><button class="pfPen" id="pfPen" aria-label="ニックネームを変える"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L15.8 4.8a1.6 1.6 0 0 1 2.3 0l1.1 1.1a1.6 1.6 0 0 1 0 2.3L8.6 18.8z" fill="#fff" stroke="#1a1a1a" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.8 6.8l3.4 3.4M4 20l1.2-4.6 3.4 3.4z" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="1.8" stroke-linejoin="round"/></svg></button></div>${titleName() ? `<span class="pfTitle">${esc(titleName())}</span>` : ''}
       <div class="pfCode">プレイヤーコード <b>${NET.pcode ? esc(NET.pcode) : '—'}</b></div></div></div>
     <div class="pfGrid"><div><small>レベル</small><b>Lv${save.level}</b></div><div><small>ハイスコア</small><b>${fmt(save.best)}</b></div><div><small>図鑑</small><b>${own}<small> / ${all}</small></b></div><div><small>マイ野菜</small><b>${v.name}</b></div></div>
     <label class="pfLab">称号</label><select id="pfTitleSel" ${NET.on && NET.titles.length ? '' : 'disabled'}><option value="">${NET.titles.length ? '（つけない）' : 'まだ称号がありません'}</option>${(NET.titles || []).map(t => `<option value="${esc(t.id)}" ${t.id === NET.title ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
     <label class="pfLab">ひとこと（30文字まで）</label><div class="giftIn"><input id="pfCmt" maxlength="30" value="${esc(save.comment || '')}" placeholder="よろしくね！"><button class="btn main sm" id="pfSave">保存</button></div>
-    <p class="note">ニックネームは「設定」で変えられます。${NET.on ? '' : '<br>称号とひとことの保存はオンラインのときに使えます。'}</p>`);
+    ${NET.on ? '' : '<p class="note">称号と​ひとことの​保存は​オンラインの​ときに​使えます。</p>'}`);
+  $('#pfPen').onclick = () => { se(650); nameModal(); };
   $('#modalBody .rmX').onclick = () => { se(500); closeModal(); };
   const sel = $('#pfTitleSel'); sel.onchange = async () => { try { applyState(await rpc('vl_set_bio', sel.value ? { p_title: sel.value } : { p_clear_title: true })); toast('称号を変えました'); RENDER.sHome(); } catch (e) { toast(errMsg(e)); } };
   $('#pfSave').onclick = async () => { const c = $('#pfCmt').value.trim().slice(0, 30);
@@ -1217,11 +1218,11 @@ function checkMissions(r, quiz = false) {
   return { cleared, card };
 }
 
-/* ========== 栄養クイズ（quiz300.json から1回5問。解説は図つき） ==========
+/* ========== 栄養クイズ（quiz300.json から1回5問。解説は図つき。2026-12-09 作り直し：入手できる野菜だけ・1種類50問以上） ==========
  * 画面を開くたびに新しい5問で1問目から。報酬は5問終えたときだけ：正解数 0〜5 → 0/50/100/200/500/1500Ve */
 let Q = null, QDATA = null, QCOL = {};
 const QUIZ_PAY = [0, 50, 100, 200, 500, 1500];
-const QCAT = { nutrition: '栄養', season: '旬', origin: '原産地', grow: '育つ日数', family: '仲間（科）', part: '食べる部分', trivia: '豆知識', name: '名前の由来', eat: '食べ方・保存' };
+const QCAT = { nutrition: '栄養', season: '旬', origin: '原産地', grow: '育つ日数', family: '仲間（科）', part: '食べる部分', trivia: '豆知識', name: '名前', eat: '食べ方・保存', grow2: '育ち方', history: '歴史' };
 const qPlain = s => String(s ?? '').replace(/​/g, '');
 // 文の区切り（U+200B）ごとに nowrap のかたまりにして、言葉の途中で折り返さないようにする（長すぎるかたまりはそのまま）
 const qEsc = s => { const t = esc(s ?? ''); return t.includes('\u200b') ? t.split('\u200b').map(c => c.length <= 18 ? `<span class="nw">${c}</span>` : c).join('<wbr>') : t; };
@@ -1283,13 +1284,15 @@ function quizLoad() {
 // 5問をえらぶ：種類がかたよらないように（同じ種類は2問まで）、最近出た問題はなるべく避ける
 function quizPick() {
   const seen = new Set(save.qSeen || []);
-  let pool = QDATA.filter(q => !seen.has(q.id)); if (pool.length < 30) { save.qSeen = []; pool = QDATA.slice(); }
+  // 公開中の地域の野菜（入手できる野菜）の問題だけを出す（2026-12-09）。新しい地域を公開すると、その野菜の問題も自動で出る
+  const act = QDATA.filter(q => q.veg && V[q.veg] && isRel(V[q.veg]));
+  let pool = act.filter(q => !seen.has(q.id)); if (pool.length < 30) { save.qSeen = []; pool = act.slice(); }
   const byCat = {}; shuffle(pool).forEach(q => (byCat[q.cat] = byCat[q.cat] || []).push(q));
   const cats = Object.keys(byCat), out = [], cnt = {};
   while (out.length < 5) {
     const ok = cats.filter(c => byCat[c].length && (cnt[c] || 0) < (out.length < cats.length ? 1 : 2)); const use = ok.length ? ok : cats.filter(c => byCat[c].length); if (!use.length) break;
     const w = use.map(c => byCat[c].length), tot = w.reduce((a, b) => a + b, 0); let r = Math.random() * tot, k = 0; while (r > w[k]) { r -= w[k]; k++; }
-    const c = use[Math.min(k, use.length - 1)]; out.push(byCat[c].pop()); cnt[c] = (cnt[c] || 0) + 1;
+    const c = use[Math.min(k, use.length - 1)], L = byCat[c]; let j = L.findIndex(q => !out.some(o => o.veg === q.veg)); if (j < 0) j = L.length - 1; out.push(L.splice(j, 1)[0]); cnt[c] = (cnt[c] || 0) + 1; // 同じ野菜は1回に1問まで（なるべく）
   }
   save.qSeen = [...(save.qSeen || []), ...out.map(q => q.id)].slice(-150); persist();
   return out;
@@ -1480,7 +1483,7 @@ RENDER.sFriend = async () => {
 let resetArm = false;
 RENDER.sSet = () => {
   $('#iGift').disabled = $('#bGift').disabled = !NET.on; $('#giftNote').textContent = NET.on ? 'お知らせなどで配られるコードを入れると、Veや野菜・アイテムがもらえます（1つのコードは1回だけ）。' : 'ギフトコードはオンラインのときに使えます。';
-  $('#tBgm').classList.toggle('on', save.bgm); $('#tSe').classList.toggle('on', save.se); $('#iName').value = save.name || '';
+  $('#tBgm').classList.toggle('on', save.bgm); $('#tSe').classList.toggle('on', save.se); 
   resetArm = false; $('#bReset').textContent = 'データを初期化';
   const ob = $('#onlineBox');
   ob.innerHTML = `<div class="setRow">オンライン<span class="olState ${NET.on ? 'on' : ''}">${esc(NET.msg)}</span></div>` + (NET.on ? `
@@ -1506,8 +1509,20 @@ $('#bGift').onclick = async () => {
 };
 $('#tBgm').onclick = () => { save.bgm = !save.bgm; persist(); RENDER.sSet(); if (save.bgm) { BG.name = null; bgm('home'); } else stopBgm(); };
 $('#tSe').onclick = () => { save.se = !save.se; persist(); RENDER.sSet(); se(800); };
-$('#iName').onchange = async e => { const nm = e.target.value.trim().slice(0, 10); if (!nm) return;
-  if (NET.on) { try { applyState(await rpc('vl_set_profile', { p_name: nm, p_my: null })); toast('ニックネームを変えました'); } catch (er) { toast(errMsg()); } } else { save.name = nm; persist(); } };
+// ニックネームを変える（2026-12-09：設定から、プロフの名前の横の鉛筆へ移した）
+function nameModal() {
+  openModal(`<div class="rmHead"><h3>ニックネームを変える</h3><button class="rmX" aria-label="とじる">×</button></div>
+    <input id="nmIn" class="nmIn" maxlength="10" value="${esc(save.name || '')}" placeholder="ななし">
+    <p class="note" style="margin:6px 0 10px">10文字まで。​ランキング・​フレンド・​直売所で​表示されます。</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="nmNo">やめる</button><button class="btn main" id="nmOk">変える</button></div>`);
+  const back = () => { closeModal(); profModal(); };
+  $('#modalBody .rmX').onclick = () => { se(500); back(); }; $('#nmNo').onclick = () => { se(500); back(); };
+  $('#nmOk').onclick = async () => { const nm = $('#nmIn').value.trim().slice(0, 10); if (!nm) { toast('ニックネームを​入れてください'); return; }
+    if (nm === save.name) { back(); return; }
+    const b = $('#nmOk'); b.disabled = true;
+    if (NET.on) { try { applyState(await rpc('vl_set_profile', { p_name: nm, p_my: null })); } catch (er) { b.disabled = false; toast(errMsg(er)); return; } } else { save.name = nm; persist(); }
+    toast('ニックネームを​変えました'); RENDER.sHome(); back(); };
+}
 $('#bReset').onclick = async () => {
   if (!resetArm) { resetArm = true; $('#bReset').textContent = 'もう一度押すと初期化します'; return; }
   const b = $('#bReset'); b.disabled = true;
