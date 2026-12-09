@@ -37,7 +37,7 @@
 <!-- ホーム -->
 <section id="sHome" class="screen hidden">
   <div class="topbar">
-    <div class="lvbox">Lv<span id="hLv">1</span><div class="expbar"><i id="hExp"></i></div></div>
+    <button class="prof" id="bProf" aria-label="プロフ"><img id="pfImg" alt=""><span class="pfTx"><b id="pfName"></b><span class="pfTitle hidden" id="pfTitle"></span><span class="pfLv">Lv<b id="hLv">1</b><span class="expbar"><i id="hExp"></i></span></span></span></button>
     <div class="hRight"><div class="pill"><i class="ve"></i><span id="hVe">0</span></div>
       <button class="mbBtn" id="bMailBox" aria-label="受取箱"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 13h24v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#e8742c"/><path d="M2 9h28v5H2z" fill="#ff9a4d"/><path d="M14 9h4v20h-4z" fill="#ffd23f"/><path d="M16 9c-3-6-9-6-9-2s6 2 9 2c3 0 9 2 9-2s-6-4-9 2z" fill="none" stroke="#ffd23f" stroke-width="2.4"/></svg><span>受取箱</span><i class="mbNum hidden" id="mbNum"></i></button></div>
   </div>
@@ -67,7 +67,7 @@
     <button class="mini" id="bNews"><img data-mi="mail" alt="" class="miniIc">お知らせ<span class="newsNum hidden" id="newsDot"></span></button>
     <button class="mini" id="bHowto">あそびかた</button>
     <button class="mini" data-go="sSet">設定</button>
-    <button class="mini" id="bTitle">タイトルへ</button>
+    <button class="mini" id="bWh"><img data-mi="wh" alt="" class="miniIc">倉庫</button>
   </div>
 </section>
 
@@ -122,6 +122,8 @@
     <div class="setRow">効果音<button class="toggle" id="tSe"></button></div>
     <div class="setRow">ニックネーム<input id="iName" maxlength="10" placeholder="10文字まで"></div>
     <p class="note">ニックネームはランキング・フレンド・直売所で表示されます。</p>
+    <div class="setRow col" id="giftRow"><b>ギフトコード</b><div class="giftIn"><input id="iGift" maxlength="24" placeholder="コードを入力" autocomplete="off" autocapitalize="characters"><button class="btn main sm" id="bGift">受け取る</button></div><small id="giftNote">お知らせなどで配られるコードを入れると、Veや野菜・アイテムがもらえます（1つのコードは1回だけ）。</small></div>
+    <div style="text-align:center;padding:6px 0 10px"><button class="mini" id="bTitle">タイトルへ</button></div>
     <div class="onlineBox" id="onlineBox"></div>
     <div style="text-align:center;padding:14px"><button class="mini" id="bReset">データを初期化</button></div>
     <p class="note">ベジリンク ver 1.0（第1段階）<br>© 2026 ibuki_Sunsea<br>BGM・効果音はプログラムで作成しています。</p>

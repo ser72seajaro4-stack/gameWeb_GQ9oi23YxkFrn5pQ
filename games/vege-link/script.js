@@ -4,6 +4,11 @@ const $ = s => document.querySelector(s);
 const DPR = Math.min(2, window.devicePixelRatio || 1);
 const KEY = 'vegelink_save_v1';
 const fmt = n => Math.round(n).toLocaleString();
+// 所持Ve：上限 999,999,999,999,999（これ以上はJavaScriptで数字がずれる）。10万以上は K・M・B・T（小数2けた、切り捨て）で表示
+// 所持Veは かならず 0 以上。増やす・減らすは addVe / spendVe を通す
+const VE_MAX = 999999999999999, clampVe = v => { v = Math.floor(Number(v)); return !(v > 0) ? 0 : Math.min(VE_MAX, v); };
+const addVe = n => { save.ve = clampVe(save.ve + n); }, spendVe = n => { if (!(n >= 0) || save.ve < n) return false; save.ve = clampVe(save.ve - n); return true; };
+const fmtVe = n => { n = clampVe(n); if (n < 100000) return n.toLocaleString(); const u = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']].find(x => n >= x[0]); return (Math.floor(n / u[0] * 100) / 100).toFixed(2) + u[1]; };
 const rnd = n => Math.floor(Math.random() * n);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -36,15 +41,19 @@ const isCar = v => v.nut && v.nut.car >= 1500;
 
 /* ========== セーブ ========== */
 const DEF = { ve: 2000, level: 1, exp: 0, my: null, inv: {}, best: 0, totalCleared: 0, mTier: 1, mDone: [0, 0, 0, 0, 0, 0, 0, 0, 0], quizTier: 0,
-  plays: 0, bgm: true, se: true, name: '', scores: [], newsSeen: 0, newsRead: [], qSeen: [] };
+  plays: 0, bgm: true, se: true, name: '', scores: [], newsSeen: 0, newsRead: [], qSeen: [], wh: {}, comment: '' }; // wh＝倉庫のアイテム（2026-12-09）
 let mem = null;
 // 旧データ（owned＝SL1〜6）を新しい形（inv＝{sl:0〜10, stock:在庫}）に。旧SLの分は在庫に戻す
 function migrate(s) { if (s.owned && !s.inv) { s.inv = {}; for (const k in s.owned) s.inv[k] = { sl: 0, stock: Math.max(0, s.owned[k] - 1) }; } delete s.owned; }
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { migrate(s); return Object.assign(JSON.parse(JSON.stringify(DEF)), s); } } catch (e) { } return mem || JSON.parse(JSON.stringify(DEF)); }
-let save = load();
+let save = load(); save.ve = clampVe(save.ve); // 前のバージョンでマイナスや上限超えになったセーブも直す
 function persist() { mem = save; try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } }
 const expNeed = l => 40 + l * 20;
 const skillPower = id => RI[V[id].rarity].pw;
+/* プレイでもらえるVe（2026-12-09 変更）
+   プレイ中：つないで消す＝コンボ数（1＋(コンボ−1)）／ボム＝10／スキル「金」＝100＋レア度の分（N10・R15・SR20・SSR40・UR50）＋10×SL
+   終わったとき：プレイ中のVe＋スコア÷10,000（かごで1.5倍、自己ベスト更新で＋300）。オンラインはサーバーが同じ式で計算（1回で手に入るVeに上限なし） */
+const GOLD_RAR = { N: 10, R: 15, SR: 20, SSR: 40, UR: 50 }, VE_PER_SCORE = 10000;
 /* 持っている野菜：行がある＝手元に1体（図鑑登録）。stock＝被った在庫。SL0〜10（得点の倍率は ownMul） */
 const inv = id => save.inv[id];
 const owns = id => !!save.inv[id];
@@ -60,14 +69,15 @@ function giveLocal(id, n = 1) { if (owns(id)) { inv(id).stock = Math.min(9999, i
 /* ========== オンライン（Supabase）==========
  * ハブの config.js の設定で Supabase につなぐ。匿名ログインでプレイヤーを作り、Veコイン・在庫・SL・ガチャ・直売所・フレンド・ランキングはサーバーで処理。
  * つながらないときはオフラインモード（端末だけで遊べる。オフラインのデータはサーバーへ送らない） */
-const NET = { on: false, sb: null, play: null, code: '', mail: 0, mailVe: 0, friendReq: 0, msg: '接続中…', ready: null };
+const NET = { on: false, sb: null, play: null, code: '', pcode: '', title: null, titles: [], mail: 0, mailVe: 0, friendReq: 0, msg: '接続中…', ready: null };
 const cfgOK = () => { const c = window.PORTAL_CONFIG || {}; return !!(c.supabaseUrl && c.supabaseAnonKey && !c.supabaseUrl.includes('YOUR-') && !c.supabaseAnonKey.includes('YOUR_')); };
 const loadJS = src => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
 async function rpc(fn, args = {}) { const { data, error } = await NET.sb.rpc(fn, args); if (error) throw error; return data; }
 function applyState(st) {
   if (!st) return;
-  Object.assign(save, { ve: st.ve, level: st.level, exp: st.exp, my: st.my, best: st.best, inv: st.inv || {} }); if (st.name) save.name = st.name;
-  Object.assign(NET, { code: st.code, mail: st.mail, mailVe: st.mailVe, friendReq: st.friendReq }); persist(); badges();
+  Object.assign(save, { ve: clampVe(st.ve), level: st.level, exp: st.exp, my: st.my, best: st.best, inv: st.inv || {}, wh: st.items || {} }); if (st.name) save.name = st.name;
+  if (st.comment !== undefined) save.comment = st.comment || '';
+  Object.assign(NET, { code: st.code, pcode: st.pcode || '', title: st.title || null, titles: st.titles || [], mail: st.mail, mailVe: st.mailVe, friendReq: st.friendReq }); persist(); badges();
 }
 async function netInit() {
   if (!cfgOK()) { NET.msg = 'オフライン（サーバー未設定）'; return; }
@@ -84,13 +94,13 @@ async function netInit() {
 let toastT = 0;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); }
 function badges() { const b = $('#dotFriend'), m = $('#mbNum'); if (b) b.classList.toggle('hidden', !(NET.friendReq > 0)); if (m) { m.textContent = NET.mail > 99 ? '99+' : NET.mail || ''; m.classList.toggle('hidden', !(NET.mail > 0)); } }
-const ERRMSG = { ve: 'Veコインが足りません', sold: '売り切れました', self: '自分の出品は買えません', not_friend: 'フレンドの出品だけ買えます', full: '上限に達しています', their_full: '相手のフレンドがいっぱいです',
+const ERRMSG = { gift_not_found: 'そのギフトコードは見つかりません', gift_expired: 'そのギフトコードは期限が切れています', gift_used: 'そのギフトコードはもう使いました', gift_sold_out: 'そのギフトコードは受け取れる人数に達しました', bad_comment: 'ひとことは30文字までです', ve: 'Veコインが足りません', sold: '売り切れました', self: '自分の出品は買えません', not_friend: 'フレンドの出品だけ買えます', full: '上限に達しています', their_full: '相手のフレンドがいっぱいです',
   not_found: '見つかりません', already: 'もうフレンドです', pending: '申請中です', price: '値段は1〜99,999Veです', count: '1〜5個えらんでください', no_stock: '在庫がありません（最後の1体は使えません）', max: 'SLは最大です', empty: '出る野菜がありません', rejected: '記録できませんでした' };
-const errMsg = r => ERRMSG[r && r.reason] || '通信エラー。もう一度ためしてください';
+const errMsg = r => { if (r && r.reason && ERRMSG[r.reason]) return ERRMSG[r.reason]; const m = String((r && (r.message || r.details)) || ''); const k = m && Object.keys(ERRMSG).find(k => k.length > 3 && m.includes(k)); return k ? ERRMSG[k] : '通信エラー。もう一度ためしてください'; };
 // 報酬（ミッション・クイズ）。オンラインはサーバーで足す
 async function gainReward(kind, n, localAmt) {
   if (NET.on) { try { const r = await rpc('vl_reward', { p_kind: kind, p_n: n }); applyState(r.state); return r.amount; } catch (e) { return 0; } }
-  save.ve += localAmt; persist(); return localAmt;
+  addVe(localAmt); persist(); return localAmt;
 }
 
 /* ========== サウンド（効果音とBGMをプログラムで作る） ========== */
@@ -504,7 +514,8 @@ $('#bStarterOk').onclick = async () => {
 // 文は「|」で区切った文節の切れ目でだけ改行する（単語の途中で改行しない）
 const ph = t => t.split('|').map(x => `<span class="nw">${x}</span>`).join('<wbr>');
 const NEWS = [
-  { id: 'n5', date: '2026-12-09', title: '受取箱と|ランキング報酬が|登場！', body: () => `<p>${ph('ホーム画面の|右上、|Veの|となりに|<b>受取箱</b>が|できました。|直売所の|売上・|ランキング報酬・|イベント報酬は|ここに|届きます。|<b>一括受取</b>で|まとめて|受け取れます|（届いてから|90日で|消えます）。')}</p><p><b>${ph('ランキング報酬')}</b><br>${ph('オンラインランキングの|週間・月間が|更新されたとき、|その期間に|5回以上|プレイした人に|順位に|おうじた|Veが|届きます。|くわしくは|ランキング画面の|「報酬」ボタンから。')}</p><p><b>${ph('栄養クイズ')}</b><br>${ph('問題が|約300問に|ふえて、|答えの|解説に|グラフや|地図などの|図が|つきました。|ひらくたびに|新しい|5問です。|正解数で|もらえるVeが|変わります|（5問正解で|1,500Ve）。')}</p><p><b>${ph('ガチャ')}</b><br>${ph('まく前に|確認が|出るように|なりました。|演出が|パワーアップ|して、|はじめての|野菜には|NEWの|印と|スキルが|出ます。|「出る野菜と確率」は|3ページの|画面で|見られます。')}</p>` },
+  { id: 'n6', date: '2026-12-09', title: 'プロフ・倉庫・|ギフトコード・|ルーレットが|登場！', body: () => `<p><b>${ph('プロフ')}</b><br>${ph('ホーム画面の|左上に|プロフが|できました。|タップすると、|プレイヤーコード|（英数字8けた）・|称号・|ひとことが|見られます。|ランキングでは|名前の|下に|プレイヤーコードが|出るので、|同じ|ニックネームでも|見分けられます。')}</p><p><b>${ph('倉庫と|ガチャの|アイテム')}</b><br>${ph('ガチャから|アイテムが|出るように|なりました。|手に入れた|アイテムは|ホームの|「倉庫」に|入り、|プレイの前に|えらぶと|Veを|使わずに|使えます。|「タイトルへ」は|設定の中に|移りました。')}</p><p><b>${ph('ギフトコード')}</b><br>${ph('設定画面で|ギフトコードを|入れると、|Ve・野菜・|アイテムが|もらえます。')}</p><p><b>${ph('ボーナスルーレット')}</b><br>${ph('アイテムを|5つ全部|使って|遊ぶと、|リザルトの前に|ルーレットに|挑戦できます。|当たれば|ほくほく収穫かごが|15倍に！')}</p><p>${ph('アイテムの|値段も|変わりました|（ポンポン肥料|500Ve・|間引きばさみ|800Ve）。')}</p>` },
+  { id: 'n5', date: '2026-12-09', title: '受取箱と|ランキング報酬が|登場！', body: () => `<p>${ph('ホーム画面の|右上、|Veの|となりに|<b>受取箱</b>が|できました。|直売所の|売上・|ランキング報酬・|イベント報酬は|ここに|届きます。|<b>一括受取</b>で|まとめて|受け取れます|（届いてから|90日で|消えます）。')}</p><p><b>${ph('ランキング報酬')}</b><br>${ph('オンラインランキングの|週間・月間が|更新されたとき、|その期間に|5回以上|プレイした人に|順位に|おうじた|Veが|届きます。|くわしくは|ランキング画面の|「報酬」ボタンから。')}</p><p><b>${ph('栄養クイズ')}</b><br>${ph('問題が|約300問に|ふえて、|答えの|解説に|グラフや|地図などの|図が|つきました。|ひらくたびに|新しい|5問です。|正解数で|もらえるVeが|変わります|（5問正解で|1,500Ve）。')}</p><p><b>${ph('ガチャ')}</b><br>${ph('まく前に|確認が|出るように|なりました。|演出が|パワーアップ|して、|はじめての|野菜には|NEWの|印と|スキルが|出ます。|「出る野菜と確率」は|3ページの|画面で|見られます。')}</p><p><b>${ph('プレイで|もらえるVe')}</b><br>${ph('コンボが|続くほど|多く|もらえるように|なりました。|ボムや|スキル「金」で|もらえるVeも|ふえました。')}</p>` },
   { id: 'n4', date: '2026-12-05', title: 'ホーム画面が|リニューアル！', body: () => `<p>${ph('ホーム画面の|メニューを、|絵つきの札と|アイコンに|作りなおしました。')}</p><p>${ph('図鑑は|集めた数、|ガチャは|今日の|ピックアップ、|ミッションは|クリア数が|ひと目で|わかります。')}</p><p>${ph('ほかにも、|<b>まとめて|SLアップ</b>|（図鑑の|野菜の|くわしい画面から、|在庫を|まとめて|使えます）と、|<b>栄養クイズの曲</b>を|追加しました。')}</p>` },
   { id: 'n3', date: '2026-12-05', title: 'ガチャの|値段と確率が|変わりました', body: () => `<p><b>${ph('1回の値段')}</b><br>${GACHA.map(g => `<span class="nw">${g.name} ${fmt(g.cost)}Ve</span>`).join('／<wbr>')}</p><p>${ph('<b>10回まく</b>と、|値段が|1割引き＋|SR以上が|1つ確定！')}</p><p><b>${ph('ピックアップ')}</b><br>${ph('毎日13:01に、|各ガチャで|SR以上の|野菜から|3つが|ピックアップ。|同じレア度の|ほかの野菜の|2倍|出やすくなります。')}</p><p>${ph('地域ピックは、|最新の|地域の|野菜だけが|出るように|なりました。')}<br>${ph('くわしい確率は|ガチャ画面の|「出る野菜と確率」で|見られます。')}</p>` },
   { id: 'n2', date: '2026-12-05', title: 'アプリ版が|登場', body: () => `<p>${ph('PLAYROOMに|「ベジリンク|アプリ版」が|登場しました。|スマホの|ブラウザで、|画面いっぱいに|遊べます。')}</p><p>${ph('ホーム画面に|追加すると、|アプリのように|開けます。')}<br>${ph('iPhone：|共有ボタン →|「ホーム画面に追加」')}<br>${ph('Android：|メニュー →|「ホーム画面に追加」')}</p><p>${ph('アプリ版と|このWeb版は|別の|アカウントです。|行き来するときは、|設定の|「引き継ぎ」を|使ってください。')}</p>` },
@@ -524,7 +535,9 @@ RENDER.sHome = () => {
   if (!save.my) return show('sStarter');
   const v = V[save.my];
   $('#hLv').textContent = save.level; $('#hExp').style.width = (save.exp / expNeed(save.level) * 100) + '%';
-  $('#hVe').textContent = fmt(save.ve); $('#hMyImg').src = icon(save.my);
+  $('#pfImg').src = icon(save.my); $('#pfName').textContent = save.name || 'ななし';
+  const tt = titleName(); $('#pfTitle').textContent = tt; $('#pfTitle').classList.toggle('hidden', !tt);
+  $('#hVe').textContent = fmtVe(save.ve); $('#hMyImg').src = icon(save.my);
   $('#hMyName').innerHTML = `${v.name} <span class="rar ${v.rarity}">${v.rarity}</span> <small>SL${slOf(save.my)}</small>`;
   $('#hMySkill').innerHTML = `<b>${v.skillName}</b>：${VEGE_SKILLS[v.skill]}`;
   $('#hBest').textContent = fmt(save.best);
@@ -532,6 +545,33 @@ RENDER.sHome = () => {
 };
 $('#bPlay').onclick = () => { se(800); show('sPrep'); };
 $('#bNews').onclick = () => { se(650); newsList(); };
+/* ---- プロフ（2026-12-09）：ホーム左上。ニックネーム・プレイヤーコード・称号・レベル・マイ野菜・ハイスコア・ひとこと・図鑑の数 ---- */
+const titleName = () => { const t = (NET.titles || []).find(x => x.id === NET.title); return t ? t.name : ''; };
+$('#bProf').onclick = () => { se(650); profModal(); };
+function profModal() {
+  const v = V[save.my], own = Object.keys(save.inv).filter(id => V[id]).length, all = Object.keys(V).length;
+  openModal(`<div class="rmHead"><h3>プロフ</h3><button class="rmX" aria-label="とじる">×</button></div>
+    <div class="pfTop"><img src="${icon(save.my)}" alt=""><div><b class="pfBig">${esc(save.name || 'ななし')}</b>${titleName() ? `<span class="pfTitle">${esc(titleName())}</span>` : ''}
+      <div class="pfCode">プレイヤーコード <b>${NET.pcode ? esc(NET.pcode) : '—'}</b></div></div></div>
+    <div class="pfGrid"><div><small>レベル</small><b>Lv${save.level}</b></div><div><small>ハイスコア</small><b>${fmt(save.best)}</b></div><div><small>図鑑</small><b>${own}<small> / ${all}</small></b></div><div><small>マイ野菜</small><b>${v.name}</b></div></div>
+    <label class="pfLab">称号</label><select id="pfTitleSel" ${NET.on && NET.titles.length ? '' : 'disabled'}><option value="">${NET.titles.length ? '（つけない）' : 'まだ称号がありません'}</option>${(NET.titles || []).map(t => `<option value="${esc(t.id)}" ${t.id === NET.title ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
+    <label class="pfLab">ひとこと（30文字まで）</label><div class="giftIn"><input id="pfCmt" maxlength="30" value="${esc(save.comment || '')}" placeholder="よろしくね！"><button class="btn main sm" id="pfSave">保存</button></div>
+    <p class="note">ニックネームは「設定」で変えられます。${NET.on ? '' : '<br>称号とひとことの保存はオンラインのときに使えます。'}</p>`);
+  $('#modalBody .rmX').onclick = () => { se(500); closeModal(); };
+  const sel = $('#pfTitleSel'); sel.onchange = async () => { try { applyState(await rpc('vl_set_bio', sel.value ? { p_title: sel.value } : { p_clear_title: true })); toast('称号を変えました'); RENDER.sHome(); } catch (e) { toast(errMsg(e)); } };
+  $('#pfSave').onclick = async () => { const c = $('#pfCmt').value.trim().slice(0, 30);
+    if (NET.on) { try { applyState(await rpc('vl_set_bio', { p_comment: c })); toast('ひとことを保存しました'); } catch (e) { toast(errMsg(e)); } }
+    else { save.comment = c; persist(); toast('ひとことを保存しました'); } };
+}
+/* ---- 倉庫（2026-12-09）：ガチャやギフトで手に入れたアイテム。倉庫にあるアイテムは、プレイのときVeを使わずに1つずつ使われる ---- */
+$('#bWh').onclick = () => { se(650); whModal(); };
+function whModal() {
+  openModal(`<div class="rmHead"><h3>倉庫</h3><button class="rmX" aria-label="とじる">×</button></div>
+    <p class="note" style="margin:0">ガチャや​ギフトコードで​手に入れた​アイテムです。​プレイの前に​えらぶと、​Veを​使わずに​倉庫から​1つ使います（同じ​アイテムは​1回に​1つまで）。</p>
+    <div class="whList">${ITEMS.map(it => { const n = save.wh[it.id] || 0; return `<div class="whRow ${n ? '' : 'none'}"><div class="ic" style="--ic:${it.col}"><img src="${itemIcon(it.id)}" alt=""></div><div class="nm">${it.nm}<small>${it.ds}</small></div><b class="whN">×${n}</b></div>`; }).join('')}</div>`);
+  $('#modalBody .rmX').onclick = () => { se(500); closeModal(); };
+}
+
 /* ---- 受取箱（12/09）：直売所の売上・ランキング報酬・イベント報酬などをメールの形で受け取る。90日で期限切れ ---- */
 $('#bMailBox').onclick = () => { se(650); mailBox(); };
 // 単語の途中で折り返さない：日本語の単語に分けて、かたまりごとに折り返す（Intl.Segmenter が無い端末は空白で区切る）
@@ -548,15 +588,19 @@ async function mailBox() {
   if ($('#modal').classList.contains('hidden')) return;
   NET.mail = ml.length; badges();
   const sum = ml.reduce((a, m) => a + (m.ve || 0), 0), now = Date.now();
+  const gifts = m => [...Object.entries(m.vegs || {}).filter(([id]) => V[id]).map(([id, n]) => `<span class="mbGift"><img src="${icon(id)}" alt="">${V[id].name}×${n}</span>`),
+    ...Object.entries(m.items || {}).filter(([id]) => itemOf(id)).map(([id, n]) => `<span class="mbGift"><img src="${itemIcon(id)}" alt="">${itemOf(id).nm}×${n}</span>`)].join('');
+  const hasThing = m => m.ve > 0 || Object.keys(m.vegs || {}).length || Object.keys(m.items || {}).length;
   const row = m => { const left = m.until ? Math.ceil((new Date(m.until).getTime() - now) / 86400e3) : null, k = MB_KIND[m.kind] || MB_KIND.notice;
-    return `<div class="mbRow"><div class="mbMain"><span class="mbKind" style="background:${k[1]}">${k[0]}</span><b class="mbTitle">${mbt(m.title || m.note)}</b>${m.title && m.note ? `<small class="mbNote">${mbt(m.note)}</small>` : ''}
+    return `<div class="mbRow"><div class="mbMain"><span class="mbKind" style="background:${k[1]}">${k[0]}</span><b class="mbTitle">${mbt(m.title || m.note)}</b>${m.title && m.note ? `<small class="mbNote">${mbt(m.note)}</small>` : ''}${gifts(m) ? `<div class="mbGifts">${gifts(m)}</div>` : ''}
       <small class="mbDate"><span class="nw">${jstText(m.at)}</span>${left !== null ? ` <span class="nw ${left <= 7 ? 'mbSoon' : ''}">期限：${jstText(m.until).replace(/\s?\d+:\d+$/, '')}</span><wbr><span class="nw ${left <= 7 ? 'mbSoon' : ''}">（あと${Math.max(0, left)}日）</span>` : ''}</small></div>
-      <div class="mbSide">${m.ve > 0 ? `<span class="lPrice"><i class="ve"></i>${fmt(m.ve)}</span>` : ''}<button class="btn ${m.ve > 0 ? 'main' : ''} sm" data-claim="${m.id}">${m.ve > 0 ? '受け取る' : '確認した'}</button></div></div>`; };
+      <div class="mbSide">${m.ve > 0 ? `<span class="lPrice"><i class="ve"></i>${fmt(m.ve)}</span>` : ''}<button class="btn ${hasThing(m) ? 'main' : ''} sm" data-claim="${m.id}">${hasThing(m) ? '受け取る' : '確認した'}</button></div></div>`; };
   openModal(`<h3>受取箱</h3>${ml.length ? `<div class="mbHead"><span>受け取れるVe<br><b><i class="ve"></i>${fmt(sum)}</b>（${ml.length}件）</span><button class="btn orange" id="bClaimAll">一括受取</button></div><div class="mbList">${ml.map(row).join('')}</div>`
     : '<p class="note" style="text-align:center">受取箱は​空です</p>'}<p class="mbFoot">受け取らないまま​90日たつと​消えます</p><button class="btn" onclick="closeModal()">とじる</button>`);
   const claim = async (id, btn) => { btn.disabled = true;
-    try { const r = await rpc('vl_mail_claim', id == null ? {} : { p_id: id }); applyState(r.state); if (cur === 'sHome') $('#hVe').textContent = fmt(save.ve);
-      if (r.amount > 0) { se(880, .12); setTimeout(() => se(1320, .25), 100); toast(`${fmt(r.amount)}Ve 受け取りました`); } else se(700, .05);
+    try { const r = await rpc('vl_mail_claim', id == null ? {} : { p_id: id }); applyState(r.state); if (cur === 'sHome') $('#hVe').textContent = fmtVe(save.ve);
+      const nv = Object.values(r.vegs || {}).reduce((a, b) => a + b, 0), ni = Object.values(r.items || {}).reduce((a, b) => a + b, 0);
+      if (r.amount > 0 || nv || ni) { se(880, .12); setTimeout(() => se(1320, .25), 100); toast([r.amount > 0 ? `${fmt(r.amount)}Ve` : '', nv ? `野菜${nv}個` : '', ni ? `アイテム${ni}個` : ''].filter(Boolean).join('・') + ' 受け取りました'); } else se(700, .05);
     } catch (e) { toast(errMsg()); } mailBox(); };
   const all = $('#bClaimAll'); if (all) all.onclick = () => claim(null, all);
   document.querySelectorAll('#modalBody [data-claim]').forEach(b => b.onclick = () => claim(+b.dataset.claim, b));
@@ -644,6 +688,12 @@ function menuIcon(id, size = 120) {
     case 'friend': // 野菜ふたり＋ハート
       drawVeg(g, 'tomato', 38, 74, 26); drawVeg(g, 'radish', 84, 74, 26);
       g.fillStyle = '#ff6b8a'; g.strokeStyle = ol; g.lineWidth = 4; g.beginPath(); g.moveTo(61, 40); g.bezierCurveTo(44, 26, 50, 8, 61, 18); g.bezierCurveTo(72, 8, 78, 26, 61, 40); g.fill(); g.stroke();
+      break;
+    case 'wh': // 倉庫（木の小屋）
+      blob(() => { g.moveTo(14, 52); g.lineTo(60, 16); g.lineTo(106, 52); g.closePath(); }, '#e8452c');
+      blob(() => rr(22, 50, 76, 56, 6), '#c98a4b');
+      g.lineWidth = 3; g.strokeStyle = 'rgba(90,50,20,.5)'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(26, 64 + i * 14); g.lineTo(94, 64 + i * 14); g.stroke(); } g.strokeStyle = ol; g.lineWidth = 5;
+      blob(() => rr(46, 70, 28, 36, 4), '#7a4a1a'); g.beginPath(); g.moveTo(46, 70); g.lineTo(74, 106); g.moveTo(74, 70); g.lineTo(46, 106); g.lineWidth = 3; g.stroke(); g.lineWidth = 5;
       break;
     case 'mail': // 封筒
       blob(() => rr(12, 28, 96, 66, 10), '#fff8e7');
@@ -791,8 +841,18 @@ const GACHA = [
   { id: 'nutri', name: '栄養素', cost: 1500, rates: [.45, .4, .1, .047, .003], bg: 'linear-gradient(135deg,#ffd23f,#ff8c42)', desc: () => { const t = NUTRI_THEMES[weekNo() % 3]; return `<span class="nw">今週のテーマ「${t.name}」</span><br>${t.info}だけが出ます。<span class="nw">毎週入れ替わり。</span>`; },
     list: () => REL().filter(NUTRI_THEMES[weekNo() % 3].f) },
 ];
-GACHA.forEach(ga => { ga.pool = () => { const l = ga.list(); return byRarity(l, ga.rates, pickups(ga.id, l.filter(v => ga.rates[RAR.indexOf(v.rarity)] > 0))); }; }); // 確率0%のレア度はピックアップしない
+GACHA.forEach(ga => { ga.full = () => { const l = ga.list(); return byRarity([...l, ...ITEM_ENT], ga.rates, pickups(ga.id, l.filter(v => ga.rates[RAR.indexOf(v.rarity)] > 0))); }; // 確率0%のレア度はピックアップに選ばない。アイテムはピックアップに選ばない
+  ga.pool = () => ga.full().filter(x => !isItemId(x.id)); ga.items = () => ga.full().filter(x => isItemId(x.id)); });
 const cost10 = ga => Math.round(ga.cost * 10 * .9); // 10連は1割引き
+// ガチャから出るアイテム（2026-12-09）：アイテムにもレア度があり、全部のガチャで野菜と同じ「レア度ごとの確率」から出る（同じレア度の中で等分）。ピックアップには選ばれない
+const ITEM_RAR = { score: 'N', coin: 'N', time: 'N', bomb: 'R', five: 'SR' };
+const ITEM_ENT = Object.entries(ITEM_RAR).map(([k, r]) => ({ id: 'item:' + k, rarity: r }));
+const isItemId = id => typeof id === 'string' && id.startsWith('item:');
+const rarOf = id => isItemId(id) ? ITEM_RAR[id.slice(5)] : V[id].rarity;
+const rkOf = r => RAR.indexOf(r.item ? ITEM_RAR[r.item] : V[r.id].rarity); // アイテムもレア度の演出
+const itemOf = id => ITEMS.find(x => x.id === id);
+const ITEM_BRK = { score: 'めぐみの|じょうろ', coin: 'ほくほく|収穫かご', time: 'ひなたの|日時計', bomb: 'ポンポン|肥料', five: '間引き|ばさみ' }; // 狭いところで言葉の途中で折り返さないように
+const itNm = id => ITEM_BRK[id].split('|').map(c => `<span class="nw">${c}</span>`).join('<wbr>');
 // ピックアップ：日本時間13:01で日付が変わる番号。サーバー（vl__pickups）と同じ計算で同じ3つを選ぶ
 const pickDay = () => Math.floor((Date.now() / 1000 + 32400 - 46860) / 86400);
 function fnv(str) { let h = 2166136261; for (const b of new TextEncoder().encode(str)) { h = Math.imul(h ^ b, 16777619) >>> 0; } return h; }
@@ -808,7 +868,7 @@ function byRarity(list, rates, pu = []) {
     return { id: v.id, pu: pu.includes(v.id), w: rates[RAR.indexOf(v.rarity)] / tw * m(v.id) / same.reduce((s, x) => s + m(x.id), 0) }; });
 }
 function draw(pool) { let r = Math.random() * pool.reduce((s, x) => s + x.w, 0); for (const x of pool) { r -= x.w; if (r <= 0) return x.id; } return pool[pool.length - 1].id; }
-const isSRup = id => RAR.indexOf(V[id].rarity) >= 2;
+const isSRup = id => RAR.indexOf(rarOf(id)) >= 2;
 let gSel = 'normal';
 /* ---- ガチャの「種袋」デザイン（星晶召喚のピックアップカードを畑の種袋に置きかえたもの） ---- */
 const SEASON_PACK = { spring: ['#ffd6e4', '#ff8fb3', '🌸'], summer: ['#c9f0ff', '#29a3d9', '☀'], autumn: ['#ffe2bf', '#e8742c', '🍁'], winter: ['#eef6ff', '#6b8fd6', '❄'] };
@@ -822,7 +882,7 @@ const PACK = {
 function packTheme(id) { const p = { ...PACK[id] }; if (id === 'season') { const s = SEASON_PACK[nowSeason()]; p.bg = s[0]; p.bg2 = s[1]; p.mark = s[2]; p.k = `${SEASON[nowSeason()]}の旬のたね`; } return p; }
 RENDER.sGacha = () => {
   loadThree(); // 3D演出の部品を先に読み込んでおく
-  $('#gVe').textContent = fmt(save.ve);
+  $('#gVe').textContent = fmtVe(save.ve);
   const tabs = $('#gTabs'); tabs.innerHTML = '';
   GACHA.forEach(ga => { const pt = packTheme(ga.id), b = document.createElement('button'); b.className = gSel === ga.id ? 'on' : ''; b.style.setProperty('--c', pt.bg2);
     b.innerHTML = `<i style="background:linear-gradient(135deg,${pt.bg},${pt.bg2})"></i>${ga.name}`; b.onclick = () => { gSel = ga.id; se(600); RENDER.sGacha(); }; tabs.appendChild(b); });
@@ -848,19 +908,21 @@ RENDER.sGacha = () => {
 
 /* ---- 「出る野菜と確率」ポップ（12/09）：3ページ。上のラベルか左右スワイプで切りかえ、右上の×で閉じる ---- */
 function ratesModal(ga, page = 0) {
-  const list = ga.list(), pool = ga.pool(), tot = pool.reduce((a, x) => a + x.w, 0) || 1, pct = w => (w / tot * 100).toFixed(2) + '%';
-  const base = byRarity(list, ga.rates, []), btot = base.reduce((a, x) => a + x.w, 0) || 1; // ページ1：ピックアップの2倍が無いとした基本の確率
-  const rows1 = RAR.slice().reverse().map(r => { const xs = base.filter(x => V[x.id].rarity === r); return xs.length ? `<tr><td><span class="rar ${r}">${r}</span></td><td>${xs.length}種</td><td class="pc">${(xs.reduce((a, x) => a + x.w, 0) / btot * 100).toFixed(2)}%</td></tr>` : ''; }).join('');
-  const hi = pool.filter(x => isSRup(x.id)), htot = hi.reduce((a, x) => a + x.w, 0) || 1;
-  const rowsHi = ['UR', 'SSR', 'SR'].map(r => { const xs = hi.filter(x => V[x.id].rarity === r); return xs.length ? `<tr><td><span class="rar ${r}">${r}</span></td><td>${xs.length}種</td><td class="pc">${(xs.reduce((a, x) => a + x.w, 0) / htot * 100).toFixed(2)}%</td></tr>` : ''; }).join('');
-  const p1 = `<table class="rmT">${rows1}</table><p class="rmNote">★ピックアップの​野菜は、​この確率より​出やすく​なります（2倍）</p>` +
+  const list = ga.list(), full = ga.full(), pool = ga.pool(), tot = full.reduce((a, x) => a + x.w, 0) || 1, pct = w => (w / tot * 100).toFixed(2) + '%';
+  const base = byRarity([...list, ...ITEM_ENT], ga.rates, []), btot = base.reduce((a, x) => a + x.w, 0) || 1; // ページ1：ピックアップの2倍が無いとした基本の確率（アイテムも同じレア度に入る）
+  const cnt = xs => { const nv = xs.filter(x => !isItemId(x.id)).length, ni = xs.length - nv; return `${nv ? `野菜${nv}種` : ''}${nv && ni ? '＋' : ''}${ni ? `アイテム${ni}種` : ''}`; };
+  const rows1 = RAR.slice().reverse().map(r => { const xs = base.filter(x => rarOf(x.id) === r); return xs.length ? `<tr><td><span class="rar ${r}">${r}</span></td><td>${cnt(xs)}</td><td class="pc">${(xs.reduce((a, x) => a + x.w, 0) / btot * 100).toFixed(2)}%</td></tr>` : ''; }).join('');
+  const hi = full.filter(x => isSRup(x.id)), htot = hi.reduce((a, x) => a + x.w, 0) || 1;
+  const rowsHi = ['UR', 'SSR', 'SR'].map(r => { const xs = hi.filter(x => rarOf(x.id) === r); return xs.length ? `<tr><td><span class="rar ${r}">${r}</span></td><td>${cnt(xs)}</td><td class="pc">${(xs.reduce((a, x) => a + x.w, 0) / htot * 100).toFixed(2)}%</td></tr>` : ''; }).join('');
+  const p1 = `<table class="rmT">${rows1}</table><p class="rmNote">アイテムも​野菜と​同じように​レア度が​あり、​そのレア度の​確率の​中から​出ます。<br>★ピックアップの​野菜は、​この確率より​出やすく​なります（2倍）</p>` +
     (ga.id === 'premium' ? '<p class="rmBox">このガチャは​SR以上​だけが​出ます</p>' : hi.length ? `<div class="rmBox"><b>10回まくと、​SR以上が​1つ確定！</b><br><small>9個目までに​SR以上が​出なかったときは、​10個目が​SR以上に​なります</small><div class="rmSub">確定で​出るときの​確率</div><table class="rmT">${rowsHi}</table></div>` : '');
   const pus = pool.filter(x => x.pu).sort((a, b) => RAR.indexOf(V[b.id].rarity) - RAR.indexOf(V[a.id].rarity));
   const p2 = pus.length ? `${pus.map(x => `<div class="rmPu"><img src="${icon(x.id)}" alt=""><div><span class="rar ${V[x.id].rarity}">${V[x.id].rarity}</span> <b>${V[x.id].name}</b></div><span class="pc">${pct(x.w)}</span></div>`).join('')}<p class="rmNote">同じ​レア度の​ほかの​野菜より​2倍​出やすい／​毎日13:01に​入れ替わり</p>`
     : '<p class="rmNote" style="text-align:center">このガチャには​ピックアップは​ありません</p>';
-  const all = pool.slice().sort((a, b) => RAR.indexOf(V[b.id].rarity) - RAR.indexOf(V[a.id].rarity) || b.w - a.w);
-  const p3 = `<table class="rmT all">${all.map(x => `<tr><td><span class="rar ${V[x.id].rarity}">${V[x.id].rarity}</span></td><td><img src="${icon(x.id)}" alt="">${V[x.id].name}${x.pu ? ' <b class="puTag">★PU</b>' : ''}</td><td class="pc">${pct(x.w)}</td></tr>`).join('')}</table>`;
-  const LAB = ['レア度ごとの確率', 'ピックアップ', '野菜ごとの確率'], PG = [p1, p2, p3];
+  const all = full.slice().sort((a, b) => RAR.indexOf(rarOf(b.id)) - RAR.indexOf(rarOf(a.id)) || b.w - a.w);
+  const p3 = `<table class="rmT all">${all.map(x => { const it = isItemId(x.id) ? itemOf(x.id.slice(5)) : null, r = rarOf(x.id);
+    return `<tr><td><span class="rar ${r}">${r}</span></td><td>${it ? `<img src="${itemIcon(it.id)}" alt="">${it.nm} <b class="itTag">アイテム</b>` : `<img src="${icon(x.id)}" alt="">${V[x.id].name}${x.pu ? ' <b class="puTag">★PU</b>' : ''}`}</td><td class="pc">${pct(x.w)}</td></tr>`; }).join('')}</table>`;
+  const LAB = ['レア度ごとの確率', 'ピックアップ', '1つずつの確率'], PG = [p1, p2, p3];
   openModal(`<div class="rmHead"><h3>出る野菜と確率</h3><button class="rmX" aria-label="とじる">×</button></div><div class="rmGa">${ga.name}ガチャ（${pool.length}種）</div>
     <div class="rmTabs">${LAB.map((l, i) => `<button data-p="${i}">${l}</button>`).join('')}</div><div class="rmPages"><div class="rmTrack">${PG.map(h => `<div class="rmPage">${h}</div>`).join('')}</div></div><div class="rmDots">${LAB.map(() => '<i></i>').join('')}</div>`);
   const body = $('#modalBody'); body.classList.add('rm');
@@ -877,7 +939,7 @@ function ratesModal(ga, page = 0) {
 function confirmPull(n) {
   const ga = GACHA.find(x => x.id === gSel), price = n === 10 ? cost10(ga) : ga.cost; if (pulling || save.ve < price) return;
   se(600);
-  openModal(`<h3>${ga.name}ガチャを​${n}回​まきますか？</h3><p style="text-align:center"><b><i class="ve"></i>${fmt(price)}</b> つかいます<br><small>（いま <i class="ve"></i>${fmt(save.ve)} → <i class="ve"></i>${fmt(save.ve - price)}）</small></p>${n === 10 && ga.id !== 'premium' ? '<p style="text-align:center;font-size:13px">SR以上が​1つ確定！</p>' : ''}
+  openModal(`<h3>${ga.name}ガチャを​${n}回​まきますか？</h3><p style="text-align:center"><b><i class="ve"></i>${fmt(price)}</b> つかいます<br><small>（いま <i class="ve"></i>${fmtVe(save.ve)} → <i class="ve"></i>${fmtVe(save.ve - price)}）</small></p>${n === 10 && ga.id !== 'premium' ? '<p style="text-align:center;font-size:13px">SR以上が​1つ確定！</p>' : ''}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="cpNo">やめる</button><button class="btn orange" id="cpYes">まく！</button></div>`);
   $('#cpNo').onclick = () => { se(500); closeModal(); };
   $('#cpYes').onclick = () => { closeModal(); pull(n); };
@@ -913,16 +975,16 @@ async function pull(n) {
   let res = [];
   if (NET.on) { // 抽選はサーバーで
     pulling = true; $('#bPull1').disabled = $('#bPull10').disabled = true;
-    try { const r = await rpc('vl_pull', { p_gacha: ga.id, p_n: n }); if (!r.ok) { toast(errMsg(r)); return; } applyState(r.state); res = r.results.map(x => ({ id: x.id, lab: x.new ? 'NEW！' : '在庫＋1' })); }
+    try { const r = await rpc('vl_pull', { p_gacha: ga.id, p_n: n }); if (!r.ok) { toast(errMsg(r)); return; } applyState(r.state); res = r.results.map(x => x.item ? { item: x.item, lab: '倉庫へ' } : { id: x.id, lab: x.new ? 'NEW！' : '在庫＋1' }); }
     catch (e) { toast(errMsg()); return; } finally { pulling = false; RENDER.sGacha(); }
   } else {
-    save.ve -= price;
-    const hi = pool.filter(x => isSRup(x.id)), ids = [];
-    for (let i = 0; i < n; i++) ids.push(i === 9 && hi.length && !ids.some(isSRup) ? draw(hi) : draw(pool)); // 10連の10個目：SR以上がまだなければSR以上から
-    ids.forEach(id => res.push({ id, lab: giveLocal(id) ? 'NEW！' : '在庫＋1' }));
+    if (!spendVe(price)) return;
+    const full = ga.full(), hi = full.filter(x => isSRup(x.id)), ids = [];
+    for (let i = 0; i < n; i++) ids.push(i === 9 && hi.length && !ids.some(isSRup) ? draw(hi) : draw(full)); // 10連の10個目：SR以上がまだなければSR以上から（アイテムの間引きばさみもSR）
+    ids.forEach(x => { if (isItemId(x)) { const it = x.slice(5); save.wh[it] = (save.wh[it] || 0) + 1; res.push({ item: it, lab: '倉庫へ' }); } else res.push({ id: x, lab: giveLocal(x) ? 'NEW！' : '在庫＋1' }); });
     persist(); RENDER.sGacha();
   }
-  const best = Math.max(...res.map(r => RAR.indexOf(V[r.id].rarity))), top = res.find(r => RAR.indexOf(V[r.id].rarity) === best).id;
+  const best = Math.max(...res.map(rkOf)), topR = res.find(r => !r.item && rkOf(r) === best), top = topR ? topR.id : save.my;
   const th = gTheme(ga.id), ov = document.createElement('div'); ov.className = 'pullOv g3d'; ov.dataset.g = th; ov.style.setProperty('--gc', RCOL[0]);
   ov.innerHTML = `<canvas class="g3c"></canvas><div class="g3msg">${G_MSG[th][0]}</div><button class="g3skip">スキップ ›</button>`;
   $('#app').appendChild(ov); ac(); bgm('gacha');
@@ -1066,7 +1128,7 @@ function gacha3D(ov, best, topId, end, th = 'normal') {
 }
 // 段階が上がったとき：画面がぴかっと光って揺れる
 function gTierFx(ov, k) { if (!k) return; ov.classList.remove('tierUp'); void ov.offsetWidth; ov.classList.add('tierUp'); ov.style.setProperty('--shk', (3 + k * 2) + 'px'); }
-const isNewLab = r => r.lab === 'NEW！';
+const isNewLab = r => !r.item && r.lab === 'NEW！';
 const skillHtml = v => `<div class="newSk"><span class="newChip">NEW</span><b>${v.skillName}</b><span>${VEGE_SKILLS[v.skill] || ''}</span></div>`;
 /* 結果：SSR以上は全画面のお日さま演出 → カード。
  * 10連：裏向きの10枚を1枚ずつめくる。レア度が高いほど「ため」てからめくる（N 0／R .35／SR .9／SSR 1.5／UR 2.2秒）。タップで早送り。とじるは最後だけ */
@@ -1075,6 +1137,14 @@ function showPullResult(ov, res, best, th = 'normal') {
   se(880, .15); setTimeout(() => se(1320, .25), 120);
   const finish = () => { ov.remove(); if (cur === 'sGacha') bgm('gachalist'); };
   const cards = () => {
+    if (res.length === 1 && res[0].item) { // アイテム
+      const it = itemOf(res[0].item);
+      const ik = RAR.indexOf(ITEM_RAR[it.id]);
+      ov.innerHTML = `<div class="flipWrap"><div class="pullCard flip r${ik}" style="--gc:${RCOL[ik]}"><span class="rar ${ITEM_RAR[it.id]}">${ITEM_RAR[it.id]}</span> <span class="rar itm">アイテム</span><img src="${itemIcon(it.id)}" alt=""><div class="nm">${it.nm}</div><div class="lab">倉庫に​入りました</div>
+      <div class="nutPoint">${it.ds}<br><small>プレイの前に​えらぶと、​Veを​使わずに​倉庫から​1つ使います</small></div>
+      <button class="btn main" id="pvClose" style="width:100%;margin-top:10px">とじる</button></div></div>`;
+      zwWrap(ov); ov.querySelector('#pvClose').onclick = finish; return;
+    }
     if (res.length === 1) {
       const r = res[0], v = V[r.id], nw = isNewLab(r);
       ov.innerHTML = `<div class="flipWrap"><div class="pullCard flip r${RAR.indexOf(v.rarity)}" style="--gc:${RCOL[RAR.indexOf(v.rarity)]}">${nw ? '<span class="newBadge">NEW</span>' : ''}<span class="rar ${v.rarity}">${v.rarity}</span><img src="${icon(r.id)}" alt=""><div class="nm">${v.name}</div>${nw ? skillHtml(v) : `<div class="lab">${r.lab}</div>`}
@@ -1083,7 +1153,7 @@ function showPullResult(ov, res, best, th = 'normal') {
       ov.querySelector('#pvDetail').onclick = () => { finish(); openDetail(r.id); };
       ov.querySelector('#pvClose').onclick = finish; return;
     }
-    ov.innerHTML = `<div class="multi seq">${res.map((r, i) => { const k = RAR.indexOf(V[r.id].rarity); return `<div class="mc r${k}" style="--gc:${RCOL[k]}"><div class="mcIn"><div class="mcBack"></div><div class="mcFace">${isNewLab(r) ? '<span class="newChip sm">NEW</span>' : ''}<span class="rar ${V[r.id].rarity}">${V[r.id].rarity}</span><img src="${icon(r.id)}" alt="">${V[r.id].name}<br><span style="color:var(--carrotD)">${isNewLab(r) ? '' : r.lab}</span></div></div></div>`; }).join('')}</div>
+    ov.innerHTML = `<div class="multi seq">${res.map((r, i) => { const k = rkOf(r); if (r.item) { const it = itemOf(r.item), ir = ITEM_RAR[r.item]; return `<div class="mc r${k}" style="--gc:${RCOL[k]}"><div class="mcIn"><div class="mcBack"></div><div class="mcFace"><span class="rar ${ir}">${ir}</span><span class="rar itm sm">アイテム</span><img src="${itemIcon(it.id)}" alt="">${itNm(it.id)}<br><span style="color:var(--leafD)">倉庫へ</span></div></div></div>`; } return `<div class="mc r${k}" style="--gc:${RCOL[k]}"><div class="mcIn"><div class="mcBack"></div><div class="mcFace">${isNewLab(r) ? '<span class="newChip sm">NEW</span>' : ''}<span class="rar ${V[r.id].rarity}">${V[r.id].rarity}</span><img src="${icon(r.id)}" alt="">${V[r.id].name}<br><span style="color:var(--carrotD)">${isNewLab(r) ? '' : r.lab}</span></div></div></div>`; }).join('')}</div>
       <div class="mcNew"></div><div class="mcFoot"><span class="mcHint">タップで​はやおくり</span><button class="btn main hidden" id="pvClose" style="width:60%">とじる</button></div>`;
     const els = [...ov.querySelectorAll('.mc')]; let i = 0, tm = null, fast = false;
     let ended = false;
@@ -1104,7 +1174,7 @@ function showPullResult(ov, res, best, th = 'normal') {
     tm = setTimeout(next, 350);
   };
   if (best >= 3) { // SSR・UR：お日さまの光と大きな文字
-    const top = res.find(r => RAR.indexOf(V[r.id].rarity) === best), v = V[top.id];
+    const top = res.find(r => !r.item && rkOf(r) === best), v = V[top.id];
     ov.innerHTML = `<div class="sunBurst r${best} t-${th}" style="--gc:${RCOL[best]}"><div class="sbRays"></div><div class="sbBand"></div><img class="sbArt" src="${icon(top.id)}" alt=""><div class="sbBig">${v.rarity}</div><div class="sbStars">${'★'.repeat(best + 1).split('').map((c, i) => `<i style="animation-delay:${.5 + i * .12}s">${c}</i>`).join('')}</div><div class="sbName">${v.name}</div></div>`;
     se(1046, .2, 'triangle', .08); setTimeout(() => se(1568, .5, 'triangle', .08), 160);
     const go = () => { if (ov.isConnected && ov.querySelector('.sunBurst')) cards(); };
@@ -1125,7 +1195,7 @@ function missions(t) {
     { txt: `スキルを1プレイで${1 + t}回使う`, chk: r => r.skillUses >= 1 + t },
     { txt: `ビタミンCが多い野菜（30mg以上）を1プレイで${30 + 20 * t}個消す`, nut: 1, chk: r => r.vcCleared >= 30 + 20 * t },
     { txt: `緑黄色野菜を1プレイで${50 + 30 * t}個消す`, nut: 1, chk: r => r.greenCleared >= 50 + 30 * t },
-    { txt: `栄養クイズに${5 * t}問正解する`, nut: 1, chk: () => save.quizTier >= 5 * t },
+    { txt: `栄養クイズに${5 * t}問正解する`, nut: 1, quiz: 1, chk: () => save.quizTier >= 5 * t },
   ];
 }
 RENDER.sMission = () => {
@@ -1138,9 +1208,10 @@ RENDER.sMission = () => {
     d.innerHTML = `<div class="mSign">${esc(m.txt)}</div><div class="mCrop">${save.mDone[i] ? `<span class="mStamp">収穫！</span><img src="${icon(veg)}" alt="">` : '<i class="sprout"></i>'}</div>`;
     g.appendChild(d); });
 };
-function checkMissions(r) {
+// quiz=true：クイズを解き終えたときだけ（クイズのミッションだけ見る）。プレイのあとはクイズのミッションを見ない（リザルトに出さない。2026-12-09）
+function checkMissions(r, quiz = false) {
   const cleared = []; const ms = missions(save.mTier);
-  ms.forEach((m, i) => { if (!save.mDone[i] && m.chk(r)) { save.mDone[i] = 1; cleared.push(m.txt); } });
+  ms.forEach((m, i) => { if (!save.mDone[i] && !!m.quiz === quiz && m.chk(r)) { save.mDone[i] = 1; cleared.push(m.txt); } });
   let card = false;
   if (save.mDone.every(x => x)) { save.mTier++; save.mDone = [0, 0, 0, 0, 0, 0, 0, 0, 0]; save.quizTier = 0; card = true; }
   return { cleared, card };
@@ -1223,7 +1294,7 @@ function quizPick() {
   save.qSeen = [...(save.qSeen || []), ...out.map(q => q.id)].slice(-150); persist();
   return out;
 }
-RENDER.sQuiz = () => { $('#qVe').textContent = fmt(save.ve); quizStart(); }; // 開くたびに新しい5問で1問目から
+RENDER.sQuiz = () => { $('#qVe').textContent = fmtVe(save.ve); quizStart(); }; // 開くたびに新しい5問で1問目から
 function quizStart() {
   const box = $('#quizBox'); Q = null; box.innerHTML = '<div class="qnum">問題を​よみこみ中…</div>';
   quizLoad().then(() => { if (cur !== 'sQuiz') return; Q = { i: 0, ok: 0, list: quizPick(), answered: false, done: false, paid: false }; quizRender(); })
@@ -1232,8 +1303,11 @@ function quizStart() {
 async function quizFinish() {
   if (Q.paid) return; Q.paid = true; const amt = QUIZ_PAY[Q.ok] || 0;
   save.quizTier += Q.ok; // ミッションは最後まで解いたときだけ数える
+  const m = checkMissions({}, true); persist();
+  if (m.cleared.length) { gainReward('mission', m.cleared.length, 200 * m.cleared.length); toast(`ミッションクリア！ ${m.cleared[0]}`); }
+  if (m.card) gainReward('card', 1, 1500);
   if (amt > 0) await gainReward('quiz', Q.ok, amt); else persist();
-  if (cur === 'sQuiz') $('#qVe').textContent = fmt(save.ve);
+  if (cur === 'sQuiz') $('#qVe').textContent = fmtVe(save.ve);
 }
 function quizRender() {
   const box = $('#quizBox');
@@ -1266,11 +1340,11 @@ const rkCls = n => n === 1 ? 'g1' : n === 2 ? 'g2' : n === 3 ? 'g3' : n <= 10 ? 
 const rkNo = n => n <= 3 ? `<span class="no crown c${n}"><i>${n}</i></span>` : `<span class="no">${n}</span>`;
 const RK_PAY = { month: [100000, 90000, 80000, 65000, 50000, 30000], week: [30000, 20000, 10000, 5000, 3000, 2000] };
 function rankRewardModal() {
-  const lab = ['1位', '2位', '3位', '4〜10位', '11〜30位', '31位から'];
+  const lab = ['1位', '2位', '3位', '4〜10位', '11〜30位', '31位から'], rk = [1, 2, 3, 4, 11, 31];
   openModal(`<div class="rmHead"><h3>ランキング報酬</h3><button class="rmX" aria-label="とじる">×</button></div>
-    <p class="rwCond">オンラインランキングの\u200b<b>週間・月間</b>が\u200b更新（リセット）されたとき、\u200b<b>その期間に\u200b5回以上\u200bプレイ</b>した人に\u200b順位に\u200bおうじて\u200b届きます。</p>
-    <table class="rwT"><thead><tr><th>順位</th><th>月間</th><th>週間</th></tr></thead><tbody>${lab.map((l, i) => `<tr class="${rkCls([1, 2, 3, 4, 11, 31][i])}"><td>${l}</td><td><i class="ve"></i>${fmt(RK_PAY.month[i])}</td><td><i class="ve"></i>${fmt(RK_PAY.week[i])}</td></tr>`).join('')}</tbody></table>
-    <p class="rwNote">報酬は\u200bホームの\u200b「受取箱」に\u200b届きます（つぎに\u200bひらいたとき）。<br>同じ点数なら、\u200bあとから\u200bその点数を\u200b出した人が\u200b上の順位です。<br>週間：毎週日曜15:01／\u200b月間：毎月8日15:01に\u200b更新</p>`);
+    <div class="rwWho"><small>もらえる人</small><div>オンラインランキングの​<b>週間・月間</b>で、​その期間に​<b>5回以上​プレイ</b>した人</div></div>
+    <table class="rwT"><thead><tr><th>順位</th><th>月間</th><th>週間</th></tr></thead><tbody>${lab.map((l, i) => `<tr class="${rkCls(rk[i])}"><td>${i < 3 ? `<span class="rwCr c${i + 1}"></span>` : ''}${l}</td><td><i class="ve"></i>${fmt(RK_PAY.month[i])}</td><td><i class="ve"></i>${fmt(RK_PAY.week[i])}</td></tr>`).join('')}</tbody></table>
+    <ul class="rwNotes"><li>報酬は​ホームの​「受取箱」に​届きます​（更新のあと、​つぎに​ひらいたとき）</li><li>同じ点数なら、​あとから​その点数を​出した人が​上の順位</li><li>更新：週間は​毎週日曜15:01、​月間は​毎月8日15:01</li><li>フレンドランキング・​自己ベストは​報酬の​対象外</li></ul>`);
   $('#modalBody .rmX').onclick = () => { se(500); closeModal(); };
 }
 const jstText = iso => { if (!iso) return ''; const d = new Date(new Date(iso).getTime() + 9 * 3600e3); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${'日月火水木金土'[d.getUTCDay()]}）${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
@@ -1294,7 +1368,7 @@ RENDER.sRank = async () => {
   try {
     const r = await rpc('vl_ranking', { p_scope: rScope, p_period: rPer }); if (cur !== 'sRank' || rScope + rPer !== key) return;
     note.textContent = rPer === 'best' ? 'これまでの最高スコアで比べます' : `${rPer === 'week' ? '週間' : '月間'}：${jstText(r.start)} から ／ 次のリセット ${jstText(r.next)}`;
-    const row = x => `<div class="rrow ${rkCls(x.rank)}${x.me ? ' me' : ''}">${rkNo(x.rank)}${x.my && V[x.my] ? `<img src="${icon(x.my)}" alt="">` : '<span style="width:40px"></span>'}<span>${esc(x.name)}${x.me ? '<small>あなた</small>' : ''}</span><span class="sc">${fmt(x.score)}</span></div>`;
+    const row = x => `<div class="rrow ${rkCls(x.rank)}${x.me ? ' me' : ''}">${rkNo(x.rank)}${x.my && V[x.my] ? `<img src="${icon(x.my)}" alt="">` : '<span style="width:40px"></span>'}<span>${esc(x.name)}${x.title ? `<em class="rkTitle">${esc(x.title)}</em>` : ''}<small>${x.pcode ? `<span class="pc">${esc(x.pcode)}</span>` : ''}${x.me ? ' あなた' : ''}</small></span><span class="sc">${fmt(x.score)}</span></div>`;
     if (rScope === 'online' && rPer !== 'best' && r.need) { const left = Math.max(0, r.need - (r.plays || 0)), pn = rPer === 'week' ? '週間' : '月間';
       $('#rElig').innerHTML = left ? `<span class="elig">${pn}：あと<b>${left}</b>回で\u200b報酬獲得</span>` : `<span class="elig ok">${pn}：報酬獲得</span>`; }
     const inTop = r.rows.some(x => x.me);
@@ -1309,7 +1383,7 @@ const offlineNote = () => `<div class="qexp" style="text-align:center;margin:10p
 let shTab = 'mine', shFriend = null, sellSel = {};
 const itemsHTML = items => items.map(it => `<span class="lItem"><img src="${icon(it.veg)}" alt="">${V[it.veg] ? V[it.veg].name : esc(it.veg)}${it.n > 1 ? `×${it.n}` : ''}</span>`).join('');
 RENDER.sShop = async () => {
-  $('#sVe').textContent = fmt(save.ve);
+  $('#sVe').textContent = fmtVe(save.ve);
   const tabs = $('#shTabs'); tabs.innerHTML = '';
   if (shTab === 'mail') shTab = 'mine';
   [['mine', '自分の売り場'], ['friend', 'フレンドの売り場']].forEach(([id, n]) => { const b = document.createElement('button'); b.className = shTab === id ? 'on' : ''; b.textContent = n; b.onclick = () => { shTab = id; shFriend = null; se(600); RENDER.sShop(); }; tabs.appendChild(b); });
@@ -1340,7 +1414,7 @@ RENDER.sShop = async () => {
       $('#shBack').onclick = () => { shFriend = null; RENDER.sShop(); };
       box.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
         const l = r.open.find(x => String(x.id) === b.dataset.buy);
-        openModal(`<h3>買いますか？</h3><div class="lItems" style="justify-content:center">${itemsHTML(l.items)}</div><p style="text-align:center"><b><i class="ve"></i>${fmt(l.price)}</b>（いま <i class="ve"></i>${fmt(save.ve)}）</p>
+        openModal(`<h3>買いますか？</h3><div class="lItems" style="justify-content:center">${itemsHTML(l.items)}</div><p style="text-align:center"><b><i class="ve"></i>${fmt(l.price)}</b>（いま <i class="ve"></i>${fmtVe(save.ve)}）</p>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" onclick="closeModal()">やめる</button><button class="btn orange" id="bBuyOk" ${save.ve < l.price ? 'disabled' : ''}>買う</button></div>`);
         $('#bBuyOk').onclick = async () => { $('#bBuyOk').disabled = true;
           try { const r2 = await rpc('vl_buy', { p_id: l.id }); closeModal();
@@ -1405,6 +1479,7 @@ RENDER.sFriend = async () => {
 /* ========== 設定 ========== */
 let resetArm = false;
 RENDER.sSet = () => {
+  $('#iGift').disabled = $('#bGift').disabled = !NET.on; $('#giftNote').textContent = NET.on ? 'お知らせなどで配られるコードを入れると、Veや野菜・アイテムがもらえます（1つのコードは1回だけ）。' : 'ギフトコードはオンラインのときに使えます。';
   $('#tBgm').classList.toggle('on', save.bgm); $('#tSe').classList.toggle('on', save.se); $('#iName').value = save.name || '';
   resetArm = false; $('#bReset').textContent = 'データを初期化';
   const ob = $('#onlineBox');
@@ -1417,6 +1492,18 @@ RENDER.sSet = () => {
   $('#bTrIn').onclick = async () => { const c = $('#iTr').value.trim(); if (c.replace(/[^A-Za-z0-9]/g, '').length !== 12) { toast('12文字のコードを入れてください'); return; }
     try { const r = await rpc('vl_transfer_redeem', { p_code: c }); if (!r.ok) { toast('コードが見つかりません'); return; } applyState(r.state); toast('引き継ぎました！'); show('sHome'); } catch (e) { toast(errMsg()); } };
 };
+/* ---- ギフトコード（2026-12-09）：くろさんが配るコードで、Ve・野菜・アイテムを受け取る（1つのコードは1人1回・期限あり） ---- */
+$('#bGift').onclick = async () => {
+  const c = $('#iGift').value.replace(/[^A-Za-z0-9]/g, '').toUpperCase(); if (c.length < 4) { toast('コードを入れてください'); return; }
+  const b = $('#bGift'); b.disabled = true;
+  try { const r = await rpc('vl_gift_redeem', { p_code: c }); if (!r.ok) { toast(errMsg(r)); return; }
+    applyState(r.state); $('#iGift').value = ''; se(880, .12); setTimeout(() => se(1320, .25), 100);
+    const got = [r.ve > 0 ? `<div class="gfRow"><i class="ve"></i><b>${fmt(r.ve)}</b> Ve</div>` : '',
+      ...Object.entries(r.vegs || {}).filter(([id]) => V[id]).map(([id, n]) => `<div class="gfRow"><img src="${icon(id)}" alt=""><b>${V[id].name}</b> ×${n}</div>`),
+      ...Object.entries(r.items || {}).map(([id, n]) => { const it = ITEMS.find(x => x.id === id); return it ? `<div class="gfRow"><img src="${itemIcon(id)}" alt=""><b>${it.nm}</b> ×${n}<small>（倉庫へ）</small></div>` : ''; })].join('');
+    openModal(`<h3>🎁 ${esc(r.title || 'ギフト')}</h3>${r.note ? `<p class="note" style="margin:0">${esc(r.note)}</p>` : ''}<div class="gfList">${got || '<p class="note">中身はありませんでした</p>'}</div><button class="btn main" onclick="closeModal()">うけとった！</button>`);
+  } catch (e) { toast(errMsg(e)); } finally { b.disabled = false; }
+};
 $('#tBgm').onclick = () => { save.bgm = !save.bgm; persist(); RENDER.sSet(); if (save.bgm) { BG.name = null; bgm('home'); } else stopBgm(); };
 $('#tSe').onclick = () => { save.se = !save.se; persist(); RENDER.sSet(); se(800); };
 $('#iName').onchange = async e => { const nm = e.target.value.trim().slice(0, 10); if (!nm) return;
@@ -1426,6 +1513,10 @@ $('#bReset').onclick = async () => {
   const b = $('#bReset'); b.disabled = true;
   // オンラインのときは、サーバーの記録（Ve・野菜・レベル・ハイスコア・ランキング）も最初に戻す
   let st = null;
+  // サーバーにつながっていないまま端末だけ初期化すると、次につながったときサーバーの記録で元に戻ってしまう（「初期化できない」の原因）。
+  // サーバーを使う設定なのにつながっていないときは、初期化しない（2026-12-09）
+  await NET.ready;
+  if (cfgOK() && !NET.on) { b.disabled = false; resetArm = false; toast('サーバーに\u200bつながっていないので\u200b初期化できません。\u200bつながってから\u200bもう一度\u200b押してください'); RENDER.sSet(); return; }
   if (NET.on) { try { st = await rpc('vl_reset_me'); } catch (e) { b.disabled = false; resetArm = false; toast('初期化できませんでした。' + errMsg()); RENDER.sSet(); return; } }
   save = Object.assign(JSON.parse(JSON.stringify(DEF)), { bgm: save.bgm, se: save.se, name: save.name });
   if (st) applyState(st); persist(); b.disabled = false; se(300, .2); toast('データを初期化しました'); show('sTitle');
@@ -1437,8 +1528,8 @@ const ITEMS = [
   { id: 'score', nm: 'めぐみのじょうろ', ds: 'スコアが1.1倍', cost: 200, col: '#f6b21a' },
   { id: 'coin', nm: 'ほくほく収穫かご', ds: 'ゲームでもらえるVeコインが1.5倍', cost: 200, col: '#3E8E41' },
   { id: 'time', nm: 'ひなたの日時計', ds: '制限時間が5秒のびて65秒に', cost: 300, col: '#4dabf7' },
-  { id: 'bomb', nm: 'ポンポン肥料', ds: 'ボム2個を置いた状態でスタート', cost: 400, col: '#e64980' },
-  { id: 'five', nm: '間引きばさみ', ds: '野菜の種類が5→4種類に。つなげやすくなる', cost: 600, col: '#845ef7' },
+  { id: 'bomb', nm: 'ポンポン肥料', ds: 'ボム2個を置いた状態でスタート', cost: 500, col: '#e64980' },
+  { id: 'five', nm: '間引きばさみ', ds: '野菜の種類が5→4種類に。つなげやすくなる', cost: 800, col: '#845ef7' },
 ];
 function itemIcon(id) {
   const key = 'it:' + id; if (iconCache[key]) return iconCache[key];
@@ -1484,24 +1575,26 @@ function itemIcon(id) {
   return iconCache[key] = c.toDataURL();
 }
 let sel = {};
-const prepCost = () => ITEMS.reduce((s, it) => s + (sel[it.id] ? it.cost : 0), 0);
+const itemCostNow = it => (save.wh[it.id] || 0) > 0 ? 0 : it.cost; // 倉庫にあればVeはいらない
+const prepCost = () => ITEMS.reduce((s, it) => s + (sel[it.id] ? itemCostNow(it) : 0), 0);
 RENDER.sPrep = () => {
-  $('#pVe').textContent = fmt(save.ve);
+  $('#pVe').textContent = fmtVe(save.ve);
   const v = V[save.my];
   $('#prepMy').innerHTML = `<img src="${icon(save.my)}" alt=""><div><b>${v.name}</b> <span class="rar ${v.rarity}">${v.rarity}</span> SL${slOf(save.my)}（得点×${scoreMul(save.my).toFixed(1)}）<br><small>${v.skillName}：${VEGE_SKILLS[v.skill]}</small></div>`;
   const box = $('#pItems'); box.innerHTML = '';
   ITEMS.forEach(it => {
     const d = document.createElement('div'); d.className = 'item' + (sel[it.id] ? ' on' : '');
-    d.innerHTML = `<div class="ic" style="--ic:${it.col}"><img src="${itemIcon(it.id)}" alt=""></div><div class="nm">${it.nm}<small>${it.ds}</small></div><div class="cost"><i class="ve"></i>${it.cost}</div><span class="chk" aria-hidden="true">✓</span>`;
+    d.innerHTML = `<div class="ic" style="--ic:${it.col}"><img src="${itemIcon(it.id)}" alt=""></div><div class="nm">${it.nm}<small>${it.ds}</small></div>${(save.wh[it.id] || 0) > 0 ? `<div class="cost wh"><span>倉庫 ×${save.wh[it.id]}</span><s><i class="ve"></i>${it.cost}</s></div>` : `<div class="cost"><i class="ve"></i>${it.cost}</div>`}<span class="chk" aria-hidden="true">✓</span>`;
     d.onclick = () => { sel[it.id] = !sel[it.id]; se(sel[it.id] ? 900 : 500); RENDER.sPrep(); };
     box.appendChild(d);
   });
+  const all5 = ITEMS.every(it => sel[it.id]); box.insertAdjacentHTML('beforeend', `<p class="prepRl ${all5 ? 'on' : ''}">${all5 ? '🎯 5つ全部！\u200bゲームのあとに\u200bルーレットに\u200b挑戦できます' : 'アイテムを\u200b5つ全部\u200b使うと、\u200bゲームのあとに\u200bルーレットに\u200b挑戦できます'}</p>`);
   const c = prepCost(); $('#pCost').textContent = fmt(c); $('#bStart').disabled = c > save.ve;
 };
 $('#bStart').onclick = async () => {
   const c = prepCost(); if (c > save.ve) return; const items = { ...sel }, b = $('#bStart'); b.disabled = true;
   if (NET.on) { try { const r = await rpc('vl_start_play', { p_items: items }); if (!r.ok) { toast(errMsg(r)); b.disabled = false; return; } NET.play = r.play; applyState(r.state); } catch (e) { toast(errMsg()); b.disabled = false; return; } }
-  else { save.ve -= c; persist(); NET.play = null; }
+  else { if (!spendVe(c)) { b.disabled = false; return; } ITEMS.forEach(it => { if (sel[it.id] && (save.wh[it.id] || 0) > 0) save.wh[it.id]--; }); persist(); NET.play = null; }
   sel = {}; b.disabled = false; startGame(items);
 };
 
@@ -1583,7 +1676,7 @@ function update(dt) {
   for (const f of G.fx) { f.life -= dt; if (f.k === 'roll') f.t = 1 - f.life / f.max; } G.fx = G.fx.filter(f => f.life > 0);
   for (const q of G.bq) q.t -= dt; const ready = G.bq.filter(q => q.t <= 0); G.bq = G.bq.filter(q => q.t > 0); ready.forEach(q => explode(q.p));
   switch (G.state) {
-    case 'ready': G.readyT -= dt; if (G.readyT < .9 && !G.goShown) { G.goShown = true; banner('START!'); se(1000, .2); } if (G.readyT <= 0) { G.state = 'play'; G.tipT = 0; $('#tipBar').style.opacity = 0; } break; // 豆知識はREADY中だけ（プレイの邪魔にならないように）
+    case 'ready': G.readyT -= dt; if (G.readyT < .9 && !G.goShown) { G.goShown = true; banner('START!', 'quick'); se(1000, .2); G.readyT = 0; } if (G.readyT <= 0) { G.state = 'play'; G.tipT = 0; $('#tipBar').style.opacity = 0; } break; // STARTが出た瞬間からつなげる（2026-12-09） // 豆知識はREADY中だけ（プレイの邪魔にならないように）
     case 'play':
       if (G.tipT > 0) { G.tipT -= dt; if (G.tipT <= 0) $('#tipBar').style.opacity = 0; }
       if (G.cut) cutTick(dt); // スキル演出中はタイマーを止める
@@ -1652,7 +1745,7 @@ function explode(p) {
   if (p.exploded) return; p.exploded = true;
   if (!p.dead) { p.dead = true; burst(p); G.pieces = G.pieces.filter(q => q !== p); G.chain = G.chain.filter(q => q !== p); }
   const lv = Math.min(5, p.blv || 1), bx = p.bx || 0, rad = R * 2.9 * (lv >= 3 ? 3 : lv === 2 ? 1.5 : 1);
-  registerAction(); G.ve += 2;
+  registerAction(); G.ve += 10;
   if (BLV_BONUS[lv]) { const bonus = addScore(BLV_BONUS[lv], 1, 1); G.texts.push({ x: p.x, y: p.y - R * 1.4, txt: `${BLV_NAME[lv]} +${fmt(bonus)}`, life: 1.3, col: BLV_COL_FX[lv], size: R * (lv >= 4 ? .9 : .7) }); G.shake = Math.max(G.shake || 0, lv >= 4 ? 18 : lv * 4); }
   if (G.state === 'play') {
     const add = BLV_TIME[lv] + .5 * bx; G.time += add;
@@ -1752,7 +1845,7 @@ function applySkill() {
     case '止': G.freezeT = 3 + 2 * p; flavorBurst(save.my, cx, cy, 16, .8); break;
     case '倍': G.x2T = 3 + 2.5 * p; flavorBurst(save.my, cx, cy, 16); break;
     case '再': clearList(shuffle(P).slice(0, Math.round(5 + 3 * p))); G.skill = Math.floor(G.need / 2); flavorBurst(save.my, cx, H * .85, 18); break;
-    case '金': { clearList(shuffle(P).slice(0, Math.round(6 + 4 * p))); const b = Math.round(10 + 10 * p); G.ve += b; G.texts.push({ x: cx, y: cy, txt: `+${b}Ve`, life: 1.2, col: '#2c6b2f', size: R }); flavorBurst(save.my, cx, cy, 20); break; }
+    case '金': { clearList(shuffle(P).slice(0, Math.round(6 + 4 * p))); const b = 100 + GOLD_RAR[v.rarity] + 10 * slOf(save.my); G.ve += b; G.texts.push({ x: cx, y: cy, txt: `+${b}Ve`, life: 1.2, col: '#2c6b2f', size: R }); flavorBurst(save.my, cx, cy, 20); break; }
   }
 }
 // 野菜を「つぶし・伸ばし」付きで描く（sx*sy がほぼ1になるように＝体積を保つ）
@@ -1878,7 +1971,7 @@ function endDrag() {
   if (ch.length && ch[0].bomb) { if (G.state !== 'play') return; const live = ch.filter(p => !p.dead); if (live.length >= 2) { if (!mergeBombs(live)) se(300, .05); } else if (live.length) explode(live[0]); return; }
   if (ch.length >= 3 && G.state === 'play') {
     const n = ch.length, l = ch[n - 1], lx = l.x, ly = l.y;
-    registerAction(); G.ve += 1; G.maxChain = Math.max(G.maxChain, n);
+    registerAction(); G.ve += G.combo; G.maxChain = Math.max(G.maxChain, n);
     clearList(ch, 1, n); if (n >= 7) makeBomb(lx, ly, n - 7); else se(700 + n * 30, .08); // 8つ以上は1つにつき丸数字＋1（爆発で+0.5秒）
   }
 }
@@ -1964,26 +2057,30 @@ function hud() {
   setT('#gSkillLab', G.skill >= G.need ? 'スキル！' : `${G.skill}/${G.need}`);
   setT('#gCombo', G.combo > 1 && G.elapsed - G.lastAct < 2.5 ? `${G.combo} COMBO` : '');
 }
-function banner(txt) { const b = $('#banner'); b.textContent = txt; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
+function banner(txt, cls) { const b = $('#banner'); b.textContent = txt; b.classList.remove('show', 'quick'); void b.offsetWidth; b.classList.add('show'); if (cls) b.classList.add(cls); }
 
 /* 結果 */
 async function finish() {
   const g = G; g.ended = true; cancelAnimationFrame(rafId); $('#board').classList.remove('cutting'); G = null;
-  let earned, gain, lvUp = 0, isBest;
-  if (NET.on && NET.play) { // オンライン：獲得Ve・経験値・自己ベストはサーバーで計算
-    try { const r = await rpc('vl_finish_play', { p_play: NET.play, p_score: g.score, p_ve: g.ve }); NET.play = null;
-      if (r.ok) { earned = r.earned; gain = r.gain; lvUp = r.lvUp; isBest = r.isBest; applyState(r.state); } else toast(errMsg(r)); }
+  let earned, gain, lvUp = 0, isBest, rl = null; // rl＝アイテム5つ全部のときのルーレットの結果 { seg, prize }
+  const all5 = ITEMS.every(it => g.items[it.id]);
+  if (NET.on && NET.play) { // オンライン：獲得Ve・経験値・自己ベスト・ルーレットはサーバーで計算
+    try { const r = await rpc('vl_finish_play', { p_play: NET.play, p_score: g.score, p_ve: Math.min(g.ve, 2147483647) }); NET.play = null;
+      if (r.ok) { earned = r.earned; gain = r.gain; lvUp = r.lvUp; isBest = r.isBest; rl = r.roulette || null; applyState(r.state); } else toast(errMsg(r)); }
     catch (e) { toast('通信エラー：今回の記録はサーバーに送れませんでした'); }
   }
   if (earned === undefined) {
     if (NET.on) { earned = 0; gain = 0; isBest = false; }
     else {
-      earned = Math.round((g.ve + Math.floor(g.score / 1000)) * (g.items.coin ? 1.5 : 1));
+      if (all5) rl = rollRoulette();
+      earned = Math.round((g.ve + Math.floor(g.score / VE_PER_SCORE)) * (g.items.coin ? (rl && rl.prize === 'coin15' ? 15 : 1.5) : 1));
+      if (rl && rl.prize === 'veg3') giveLocal(save.my, 3); // オフラインは受取箱が無いので、そのまま渡す
       isBest = g.score > save.best; if (isBest) { save.best = g.score; earned += 300; }
-      save.ve += earned; gain = 10 + Math.floor(g.score / 3000);
+      addVe(earned); gain = 10 + Math.floor(g.score / 3000);
       save.exp += gain; while (save.exp >= expNeed(save.level)) { save.exp -= expNeed(save.level); save.level++; lvUp++; }
     }
   }
+  if (rl) await showRoulette(rl); // アイテム5つ全部：リザルトの前にルーレット（2026-12-09）
   save.totalCleared += g.cleared; save.plays++;
   const d = new Date(); save.scores.push({ score: g.score, my: save.my, date: `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` });
   save.scores.sort((a, b) => b.score - a.score); save.scores = save.scores.slice(0, 30);
@@ -1996,9 +2093,9 @@ async function finish() {
   B.raw = Math.max(0, g.score - B.chain - B.fever - B.sl - B.my - B.item - B.skill);
   $('#rNew').innerHTML = isBest ? '<span class="newrec">NEW RECORD!（+300Ve）</span>' : `<span style="font-size:13px">ハイスコア ${fmt(save.best)}</span>`;
   // 使ったアイテムの効果
-  const baseVe = (NET.on ? Math.min(g.ve, 300) : g.ve) + Math.floor(g.score / 1000), coinPlus = Math.round(baseVe * 1.5) - baseVe;
+  const baseVe = g.ve + Math.floor(g.score / VE_PER_SCORE), coinMul = rl && rl.prize === 'coin15' ? 15 : 1.5, coinPlus = Math.round(baseVe * coinMul) - baseVe;
   const SHORT = { score: 'じょうろ', coin: 'かご', time: '日時計', bomb: '肥料', five: 'ばさみ' };
-  const EFF = { score: `スコア×1.1 → <b>+${fmt(B.item)}点</b>`, coin: `Veコイン×1.5 → <b>+${fmt(coinPlus)}Ve</b>`, time: '制限時間 <b>65秒</b>（+5秒）', bomb: 'ボム<b>2個</b>を置いてスタート', five: '野菜<b>4種類</b>でプレイ（つなげやすい）' };
+  const EFF = { score: `スコア×1.1 → <b>+${fmt(B.item)}点</b>`, coin: `Veコイン×${coinMul} → <b>+${fmt(coinPlus)}Ve</b>${coinMul === 15 ? ' <span class="rlHit">ルーレット大当たり！</span>' : ''}`, time: '制限時間 <b>65秒</b>（+5秒）', bomb: 'ボム<b>2個</b>を置いてスタート', five: '野菜<b>4種類</b>でプレイ（つなげやすい）' };
   const used = ITEMS.filter(it => g.items[it.id]);
   $('#rItems').classList.toggle('hidden', !used.length);
   $('#rItems').innerHTML = used.length ? `<b class="riT">アイテム効果</b>` + used.map(it => `<div>・${SHORT[it.id]}：${EFF[it.id]}</div>`).join('') : '';
@@ -2010,6 +2107,79 @@ async function finish() {
   { const tr = tv.trivia ? tv.trivia[rnd(tv.trivia.length)] : '', np = nutPoint(tv); /* 同じ文が2回出ないように */
   $('#rTip').innerHTML = `<b style="color:var(--leafD)">🥬 今日の豆知識：${tv.name}</b><br>${tr}${np && np !== tr ? `<br><small>${np}</small>` : ''}`; }
   show('sResult');
+}
+/* ---- アイテム5つ全部のルーレット（2026-12-09）----
+   区切り（時計回り・順番どおり）：ハズレ32％／かご15倍 2％／ハズレ31％／かご15倍 2％／ハズレ32％／マイ野菜3個 1％。
+   当たる場所はサーバー（オンライン）か端末（オフライン）が先に決め、矢はそこに刺さるように飛ぶ（見た目は山なりに投げる） */
+const RL_SEG = [{ p: 32, k: 'miss' }, { p: 2, k: 'coin15' }, { p: 31, k: 'miss' }, { p: 2, k: 'coin15' }, { p: 32, k: 'miss' }, { p: 1, k: 'veg3' }];
+function rollRoulette() { let r = Math.random() * 100; for (let i = 0; i < RL_SEG.length; i++) { r -= RL_SEG[i].p; if (r < 0) return { seg: i, prize: RL_SEG[i].k }; } return { seg: 5, prize: 'veg3' }; }
+function showRoulette(rl) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div'); ov.className = 'rlOv';
+    ov.innerHTML = `<div class="rlBox"><h3>ボーナスルーレット！</h3><p class="rlSub">アイテムを​5つ全部​使ったので​挑戦できます</p>
+      <canvas class="rlCv" width="640" height="760"></canvas>
+      <div class="rlLeg"><span><i style="background:#ffd23f"></i>かご×15</span><span><i style="background:#e63946"></i>マイ野菜×3</span><span><i style="background:#e9e3d3"></i>ハズレ</span></div>
+      <div class="rlRes"></div><button class="btn orange rlBtn">🎯 矢を投げる</button></div>`;
+    $('#app').appendChild(ov); zwWrap(ov); ac();
+    const cv = ov.querySelector('.rlCv'), g = cv.getContext('2d'), CX = 320, CY = 300, RAD = 250, btn = ov.querySelector('.rlBtn'), myImg = new Image(); myImg.src = icon(save.my);
+    const COL = { miss: ['#f4efe2', '#e9e3d3'], coin15: ['#ffd23f'], veg3: ['#e63946'] };
+    const starts = []; let acc = 0; RL_SEG.forEach(sg => { starts.push(acc); acc += sg.p / 100; });
+    let ang = 0, spd = 3.2, phase = 'spin', t0 = 0, throwT = 0, a0 = 0, aEnd = 0, hitLocal = 0, last = performance.now(), raf = 0, done = false, flash = 0;
+    const HIT = -Math.PI / 2; // 矢が刺さる場所（真上）
+    const T = .95; // 矢が飛ぶ時間
+    const draw = now => {
+      const dt = Math.min(.05, (now - last) / 1000); last = now;
+      if (phase === 'spin') ang += spd * dt;
+      else if (phase === 'fly') { const u = Math.min(1, (now - t0) / 1000 / T); ang = a0 + spd * T * u + (aEnd - a0 - spd * T) * (u * u * (3 - 2 * u)); if (u >= 1) { phase = 'hit'; ang = aEnd; hitAt(); } }
+      else if (phase === 'hit') { spd *= Math.pow(.25, dt); ang += spd * dt; }
+      g.clearRect(0, 0, 640, 760);
+      // 台
+      g.fillStyle = '#7a4a1a'; g.fillRect(CX - 14, CY, 28, 330); g.beginPath(); g.ellipse(CX, CY + 330, 110, 22, 0, 0, 7); g.fill();
+      // 円盤
+      g.save(); g.translate(CX, CY); g.rotate(ang);
+      RL_SEG.forEach((sg, i) => { const a1 = starts[i] * Math.PI * 2, a2 = (starts[i] + sg.p / 100) * Math.PI * 2, c = COL[sg.k];
+        g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, RAD, a1, a2); g.closePath(); g.fillStyle = c[i % c.length] || c[0]; g.fill();
+        g.strokeStyle = '#fff'; g.lineWidth = sg.p < 5 ? 2 : 4; g.stroke();
+        if (sg.k === 'miss') { g.save(); g.rotate((a1 + a2) / 2); g.fillStyle = '#b0a68e'; g.font = '900 34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ハズレ', RAD * .62, 0); g.restore(); }
+        else { g.save(); g.rotate((a1 + a2) / 2); g.fillStyle = sg.k === 'veg3' ? '#e63946' : '#ffb400'; g.beginPath(); g.arc(RAD + 22, 0, 16, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke();
+          g.translate(RAD + 22, 0); g.rotate(-(a1 + a2) / 2 - ang); g.fillStyle = '#fff'; g.font = '900 17px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sg.k === 'veg3' ? '野' : '×15', 0, 1); g.restore(); }
+      });
+      g.beginPath(); g.arc(0, 0, RAD, 0, 7); g.lineWidth = 10; g.strokeStyle = '#7a4a1a'; g.stroke();
+      g.beginPath(); g.arc(0, 0, 54, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 6; g.stroke();
+      if (myImg.complete) g.drawImage(myImg, -44, -44, 88, 88);
+      if (phase === 'hit') { g.save(); g.rotate(hitLocal); drawArrow(g, RAD * .82, 0, Math.PI, 1); g.restore(); } // 刺さった矢は円盤といっしょに回る
+      g.restore();
+      // 飛んでいる矢（山なり）
+      if (phase === 'fly') { const u = Math.min(1, (now - t0) / 1000 / T), sx = CX, sy = 740, ex = CX + Math.cos(HIT) * RAD * .82, ey = CY + Math.sin(HIT) * RAD * .82,
+          x = sx + (ex - sx) * u, y = sy + (ey - sy) * u - Math.sin(u * Math.PI) * 260, vx = ex - sx, vy = (ey - sy) - Math.cos(u * Math.PI) * Math.PI * 260;
+        drawArrow(g, x, y, Math.atan2(vy, vx), 1.15 - u * .15); }
+      else if (phase === 'spin') drawArrow(g, CX, 700, -Math.PI / 2, 1.15);
+      if (flash > 0) { flash -= dt; g.fillStyle = `rgba(255,255,255,${Math.max(0, flash) * 1.6})`; g.fillRect(0, 0, 640, 760); }
+      raf = requestAnimationFrame(draw);
+    };
+    function drawArrow(g, x, y, rot, sc) { g.save(); g.translate(x, y); g.rotate(rot); g.scale(sc, sc);
+      g.fillStyle = '#8a5a2b'; g.fillRect(-70, -4, 74, 8); g.fillStyle = '#5a6470'; g.beginPath(); g.moveTo(22, 0); g.lineTo(0, -12); g.lineTo(0, 12); g.closePath(); g.fill();
+      g.fillStyle = '#e63946'; g.beginPath(); g.moveTo(-70, 0); g.lineTo(-86, -14); g.lineTo(-58, -4); g.closePath(); g.fill(); g.beginPath(); g.moveTo(-70, 0); g.lineTo(-86, 14); g.lineTo(-58, 4); g.closePath(); g.fill(); g.restore(); }
+    function hitAt() {
+      flash = .35; se(180, .1, 'square', .1); setTimeout(() => se(120, .15, 'sine', .14), 40);
+      const box = ov.querySelector('.rlRes'), k = rl.prize;
+      setTimeout(() => {
+        if (k === 'miss') { box.innerHTML = '<b>ざんねん…ハズレ</b><small>また​挑戦してね</small>'; se(300, .2, 'triangle', .05); }
+        else { box.innerHTML = k === 'coin15' ? '<b class="win">大当たり！</b><small>今回の​ほくほく収穫かごが​<b>15倍</b>に！</small>' : `<b class="win">超大当たり！</b><small>マイ野菜​<b>${V[save.my].name}</b>を​3個${NET.on ? '​（受取箱に​届きます）' : 'ゲット！'}</small>`;
+          ov.classList.add('won'); [880, 1100, 1320, 1760].forEach((f, i) => setTimeout(() => se(f, .2, 'triangle', .07), i * 110)); }
+        zwWrap(box); btn.textContent = 'OK'; btn.disabled = false; btn.onclick = close;
+      }, 600);
+    }
+    function close() { if (done) return; done = true; cancelAnimationFrame(raf); ov.remove(); resolve(); }
+    btn.onclick = () => { // 投げる：刺さる時刻に、決まった区切りの中（はしは少し避ける）が真上に来るように回り方を合わせる
+      if (phase !== 'spin') return; btn.disabled = true; btn.textContent = '…'; se(600, .1, 'sine', .06);
+      const sg = RL_SEG[rl.seg], from = starts[rl.seg], w = sg.p / 100, local = (from + w * (.2 + Math.random() * .6)) * Math.PI * 2;
+      a0 = ang; t0 = performance.now(); phase = 'fly';
+      let target = HIT - local; const natural = a0 + spd * T; while (target < natural - Math.PI) target += Math.PI * 2; while (target > natural + Math.PI) target -= Math.PI * 2;
+      aEnd = target; hitLocal = local;
+    };
+    raf = requestAnimationFrame(draw);
+  });
 }
 /* リザルトの演出：素点を0から数え上げ → ボーナスを1つずつ足していく（カラオケの採点のように）。
    かかる時間は点数に関係なく一定（数え上げ2.4秒＋しめ0.6秒）。自己ベストの演出は数え終わってから */
