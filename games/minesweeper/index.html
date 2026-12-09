@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>マインスイーパー</title>
+  <style>
+:root {
+  --bg: #e8f3ff;
+  --panel: #ffffff;
+  --ink: #1f2a44;
+  --sub: #5b6785;
+  --accent: #ffc93c;
+  --win: #1f9d62;
+  --lose: #e0524f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141b2d;
+    --panel: #1e2842;
+    --ink: #eef3ff;
+    --sub: #a5b1cf;
+    --win: #43d08a;
+    --lose: #ff7b78;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic", "Meiryo", sans-serif;
+  line-height: 1.5;
+  padding: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+.app { max-width: 760px; margin: 0 auto; text-align: center; }
+h1 { font-size: clamp(1.5rem, 6vw, 2.1rem); margin: 8px 0 12px; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+select {
+  font: inherit; color: var(--ink); background: var(--panel);
+  border: 2px solid var(--sub); border-radius: 12px; padding: 8px 10px; min-height: 44px;
+}
+.btn {
+  font: inherit; font-weight: bold; color: #1f2a44; background: var(--accent);
+  border: 0; border-radius: 14px; padding: 10px 18px; min-height: 44px; cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .18); touch-action: manipulation;
+}
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .18); }
+.mode { margin-top: 14px; }
+.mode[aria-pressed="true"] { background: var(--lose); color: #fff; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.counters { display: flex; justify-content: center; gap: 12px; margin: 14px 0 4px; }
+.counter {
+  background: var(--panel); border-radius: 14px; padding: 6px 16px; font-size: 1.1rem;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .08);
+}
+.counter b { font-variant-numeric: tabular-nums; }
+
+.message { min-height: 2.2rem; margin: 8px 0; font-weight: bold; font-size: 1.1rem; }
+.message.win { color: var(--win); }
+.message.lose { color: var(--lose); }
+
+.board-wrap { overflow-x: auto; padding: 6px 0 10px; -webkit-overflow-scrolling: touch; }
+.board {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 9), var(--cell, 34px));
+  grid-auto-rows: var(--cell, 34px);
+  gap: 2px;
+  width: max-content;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cell {
+  font: inherit; font-weight: bold; padding: 0; border: 0; border-radius: 6px;
+  font-size: calc(var(--cell, 34px) * .55); line-height: 1; cursor: pointer;
+  touch-action: manipulation; color: var(--ink);
+}
+.cell.hidden { background: var(--accent); box-shadow: 0 3px 0 rgba(0, 0, 0, .2); }
+.cell.hidden:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .2); }
+.cell.open { background: var(--panel); box-shadow: inset 0 2px 3px rgba(0, 0, 0, .15); cursor: default; }
+.cell.boom { background: var(--lose); }
+.cell.wrong { background: var(--panel); }
+.n1 { color: #3b82f6; } .n2 { color: #22a06b; } .n3 { color: #ef5350; } .n4 { color: #8b5cf6; }
+.n5 { color: #d9731f; } .n6 { color: #14a3b0; } .n7 { color: var(--ink); } .n8 { color: var(--sub); }
+
+.hint { margin: 6px 0 0; font-size: .85rem; color: var(--sub); }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 20px; }
+.stat { background: var(--panel); border-radius: 16px; padding: 10px 4px; box-shadow: 0 4px 0 rgba(0, 0, 0, .08); }
+.stat .label { display: block; font-size: .85rem; color: var(--sub); }
+.stat .num { display: block; font-size: 1.6rem; font-weight: bold; }
+.stat.win .num { color: var(--win); }
+
+.reset {
+  font: inherit; margin: 20px 0 8px; padding: 12px 24px; min-height: 44px; color: var(--sub);
+  background: transparent; border: 2px solid var(--sub); border-radius: 999px; cursor: pointer;
+}
+@media (hover: hover) { .reset:hover { color: var(--ink); border-color: var(--ink); } }
+
+</style>
+<style>
+#prStart{position:fixed;inset:0;z-index:9999;background:#1f2a37;color:#f3f6fa;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Yu Gothic","Hiragino Sans",Meiryo,sans-serif}
+#prStart.hide{display:none}
+.pr-box{width:min(560px,100%);text-align:center}
+.pr-box h1{font-size:clamp(34px,9vw,56px);margin:0 0 8px;letter-spacing:.06em;word-break:keep-all}
+.pr-box p.pr-sub{margin:0 0 28px;opacity:.8;word-break:keep-all;line-height:1.7}
+.pr-btn{display:block;width:min(300px,100%);margin:12px auto;padding:15px;border:0;border-radius:999px;font:700 18px inherit;font-family:inherit;cursor:pointer;background:#7fc4ff;color:#1f2a37}
+.pr-btn.g{background:transparent;color:#f3f6fa;border:2px solid #7fc4ff}
+#prHow{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
+#prHow.show{display:flex}
+.pr-how{background:#2b3a4c;color:#f3f6fa;border-radius:20px;padding:22px;width:min(640px,100%);max-height:92vh;overflow:auto;text-align:center;font-family:"Yu Gothic","Hiragino Sans",Meiryo,sans-serif}
+.pr-how h2{margin:0 0 14px}
+.pr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:16px}
+.pr-card{background:#1f2a37;border-radius:14px;padding:10px 8px 12px;display:flex;flex-direction:column;gap:4px;align-items:center}
+.pr-card svg{width:100%;max-width:150px;height:auto}
+.pr-card b{font-size:15px;word-break:keep-all}
+.pr-card span{font-size:13px;opacity:.85;word-break:keep-all;line-height:1.5}
+</style>
+</head>
+<body>
+<div id="prStart"><div class="pr-box"><h1>マインスイーパー</h1><p class="pr-sub">地雷をよけて、<wbr>安全なマスを<wbr>すべて開けよう</p>
+<button class="pr-btn" id="prGo">スタート</button><button class="pr-btn g" id="prHowBtn">遊び方</button></div></div>
+<div id="prHow"><div class="pr-how"><h2>遊び方</h2><div class="pr-grid"><div class="pr-card"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="20" y="15" width="80" height="60" rx="6" fill="#9aa7b8"/><rect x="24" y="19" width="16" height="15" rx="2" fill="#c9d3df"/><rect x="43" y="19" width="16" height="15" rx="2" fill="#c9d3df"/><rect x="62" y="19" width="16" height="15" rx="2" fill="#e9eef4"/><rect x="81" y="19" width="16" height="15" rx="2" fill="#c9d3df"/><rect x="24" y="37" width="16" height="15" rx="2" fill="#c9d3df"/><rect x="43" y="37" width="16" height="15" rx="2" fill="#e9eef4"/><rect x="62" y="37" width="16" height="15" rx="2" fill="#e9eef4"/><rect x="81" y="37" width="16" height="15" rx="2" fill="#c9d3df"/><rect x="24" y="55" width="16" height="15" rx="2" fill="#c9d3df"/><rect x="43" y="55" width="16" height="15" rx="2" fill="#e9eef4"/><rect x="62" y="55" width="16" height="15" rx="2" fill="#e9eef4"/><rect x="81" y="55" width="16" height="15" rx="2" fill="#c9d3df"/><path d="M70 62 l10 -4 l-3 10 z" fill="#333"/><circle cx="62" cy="47" r="9" fill="none" stroke="#e5533d" stroke-width="3"/></svg><b>マスを開く</b><span>タップで<wbr>開けよう</span></div><div class="pr-card"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="20" y="15" width="80" height="60" rx="6" fill="#9aa7b8"/><rect x="30" y="20" width="18" height="16" rx="2" fill="#e9eef4"/><rect x="51" y="20" width="18" height="16" rx="2" fill="#e9eef4"/><rect x="72" y="20" width="18" height="16" rx="2" fill="#e9eef4"/><rect x="30" y="39" width="18" height="16" rx="2" fill="#e9eef4"/><rect x="51" y="39" width="18" height="16" rx="2" fill="#e9eef4"/><rect x="72" y="39" width="18" height="16" rx="2" fill="#e9eef4"/><rect x="30" y="58" width="18" height="16" rx="2" fill="#e9eef4"/><rect x="51" y="58" width="18" height="16" rx="2" fill="#e9eef4"/><rect x="72" y="58" width="18" height="16" rx="2" fill="#e9eef4"/><text x="60" y="52" font-size="16" text-anchor="middle" font-weight="bold" fill="#2a63c9">1</text><text x="81" y="33" font-size="14" text-anchor="middle">💣</text></svg><b>数字のヒント</b><span>まわりの<wbr>地雷の数</span></div><div class="pr-card"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="35" y="20" width="50" height="50" rx="6" fill="#c9d3df"/><text x="60" y="56" font-size="30" text-anchor="middle">🚩</text></svg><b>旗を立てる</b><span>地雷に<wbr>目印を<wbr>つけよう</span></div><div class="pr-card"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="20" y="15" width="80" height="60" rx="6" fill="#e9eef4"/><text x="60" y="55" font-size="30" text-anchor="middle">🎉</text></svg><b>クリア</b><span>地雷以外を<wbr>ぜんぶ開ける</span></div></div><button class="pr-btn" id="prHowClose">とじる</button></div></div>
+<script>(()=>{const s=document.getElementById('prStart'),h=document.getElementById('prHow');
+document.getElementById('prGo').onclick=()=>s.classList.add('hide');
+document.getElementById('prHowBtn').onclick=()=>h.classList.add('show');
+document.getElementById('prHowClose').onclick=()=>h.classList.remove('show');
+h.onclick=e=>{if(e.target===h)h.classList.remove('show')};})();</script>
+  <main class="app">
+    <h1>マインスイーパー</h1>
+
+    <div class="toolbar">
+      <label>難易度
+        <select id="level">
+          <option value="easy">初級 9×9（地雷10）</option>
+          <option value="normal">中級 16×16（地雷40）</option>
+          <option value="hard">上級 30×16（地雷99）</option>
+        </select>
+      </label>
+      <button type="button" class="btn" id="new">新しいゲーム</button>
+    </div>
+
+    <div class="counters">
+      <div class="counter"><span aria-hidden="true">🚩</span> 残り <b id="flags">0</b></div>
+      <div class="counter"><span aria-hidden="true">⏱</span> <b id="timer">000</b>秒</div>
+    </div>
+
+    <p class="message" id="message" role="status" aria-live="polite">&nbsp;</p>
+
+    <div class="board-wrap"><div class="board" id="board"></div></div>
+
+    <button type="button" class="btn mode" id="mode" aria-pressed="false">タップで：⛏ 開く</button>
+    <p class="hint">パソコンでは右クリックでも旗を立てられます。</p>
+
+    <section class="stats" aria-label="この難易度の戦績">
+      <div class="stat"><span class="label">挑戦</span><span class="num" id="played">0</span></div>
+      <div class="stat win"><span class="label">クリア</span><span class="num" id="wins">0</span></div>
+      <div class="stat"><span class="label">ベスト</span><span class="num" id="best">—</span></div>
+    </section>
+
+    <button type="button" class="reset" id="reset">戦績をリセット</button>
+  </main>
+  <script>
+/* PHP（api.php）の代わりにブラウザ内で同じ処理を行う（GitHub Pagesで動かすため）。
+   戦績と途中のゲームはこのブラウザに保存する。 */
+const MSAPI = (() => {
+  const LEVELS = { easy: [9, 9, 10], normal: [16, 16, 40], hard: [16, 30, 99] };
+  const KEY = 'ms_session_v1';
+  const now = () => Math.floor(Date.now() / 1000);
+  const err = (m) => { throw new Error(m); };
+  let S;
+  try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  const newStats = () => { const s = {}; for (const k in LEVELS) s[k] = { played: 0, wins: 0, best: null }; return s; };
+  const newGame = (level) => { const [r, c, m] = LEVELS[level]; const n = r * c;
+    return { level, rows: r, cols: c, mines: m, status: 'ready', mine: Array(n).fill(false), open: Array(n).fill(false), flag: Array(n).fill(false), start: null, elapsed: 0, hit: -1 }; };
+  function neighbors(g, i) { const r = Math.floor(i / g.cols), c = i % g.cols, out = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue;
+      const nr = r + dr, nc = c + dc; if (nr >= 0 && nr < g.rows && nc >= 0 && nc < g.cols) out.push(nr * g.cols + nc); }
+    return out; }
+  const adj = (g, i) => neighbors(g, i).filter((j) => g.mine[j]).length;
+  function placeMines(g, first) { const safe = new Set([first, ...neighbors(g, first)]);
+    const cand = []; for (let i = 0; i < g.rows * g.cols; i++) if (!safe.has(i)) cand.push(i);
+    for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
+    cand.slice(0, g.mines).forEach((i) => { g.mine[i] = true; }); }
+  function finish(g, won) { g.status = won ? 'won' : 'lost'; g.elapsed = Math.min(999, Math.max(0, now() - g.start));
+    const st = S.stats[g.level]; st.played++;
+    if (won) { st.wins++; if (st.best === null || g.elapsed < st.best) st.best = g.elapsed; } }
+  function openCell(g, i) { if (g.open[i] || g.flag[i]) return;
+    if (g.status === 'ready') { placeMines(g, i); g.status = 'playing'; g.start = now(); }
+    if (g.mine[i]) { g.hit = i; finish(g, false); return; }
+    const stack = [i];
+    while (stack.length) { const cur = stack.pop(); if (g.open[cur] || g.flag[cur]) continue; g.open[cur] = true;
+      if (adj(g, cur) === 0) neighbors(g, cur).forEach((n) => { if (!g.open[n]) stack.push(n); }); }
+    if (g.open.filter(Boolean).length === g.rows * g.cols - g.mines) finish(g, true); }
+  function response(g) { const over = g.status === 'won' || g.status === 'lost';
+    const cells = g.mine.map((isMine, i) => {
+      if (g.open[i]) return adj(g, i);
+      if (over && isMine) return g.status === 'won' || g.flag[i] ? -2 : (i === g.hit ? 10 : 9);
+      if (over && g.flag[i]) return 11;
+      return g.flag[i] ? -2 : -1; });
+    const elapsed = g.status === 'playing' ? Math.min(999, now() - g.start) : g.elapsed;
+    return JSON.parse(JSON.stringify({ level: g.level, rows: g.rows, cols: g.cols, mines: g.mines, status: g.status, elapsed,
+      flagsLeft: g.mines - g.flag.filter(Boolean).length, cells, stats: S.stats })); }
+  return function (p) {
+    if (!S.stats) S.stats = newStats();
+    if (!S.game) S.game = newGame('easy');
+    let g = S.game; const action = p.action || 'state';
+    if (action === 'new') { const level = p.level || g.level; if (!LEVELS[level]) err('難易度が正しくありません。'); g = S.game = newGame(level); }
+    else if (action === 'reset') S.stats = newStats();
+    else if (action === 'open' || action === 'flag') { const i = +p.index;
+      if (!Number.isInteger(i) || i < 0 || i >= g.rows * g.cols) err('マスが正しくありません。');
+      if (g.status !== 'won' && g.status !== 'lost') { if (action === 'open') openCell(g, i); else if (!g.open[i]) g.flag[i] = !g.flag[i]; } }
+    else if (action !== 'state') err('不明な操作です。');
+    save(); return response(g);
+  };
+})();
+
+</script>
+<script>
+'use strict';
+
+const $ = (id) => document.getElementById(id);
+const boardEl = $('board');
+const msgEl = $('message');
+let game = null;
+let receivedAt = 0;
+let flagMode = false;
+let busy = false;
+
+async function post(params) {
+  // Web公開版：サーバ（PHP）の代わりにブラウザ内で処理する
+  return MSAPI(Object.fromEntries(new URLSearchParams(params)));
+}
+
+async function act(params) {
+  if (busy) return;
+  busy = true;
+  try {
+    game = await post(params);
+    receivedAt = Date.now();
+    render();
+  } catch (e) {
+    msgEl.textContent = e.message;
+    msgEl.className = 'message lose';
+  } finally {
+    busy = false;
+  }
+}
+
+function cellLook(v) {
+  if (v === -1) return ['hidden', ''];
+  if (v === -2) return ['hidden', '🚩'];
+  if (v === 0) return ['open', ''];
+  if (v <= 8) return ['open n' + v, String(v)];
+  if (v === 9) return ['open mine', '💣'];
+  if (v === 10) return ['open mine boom', '💥'];
+  return ['hidden wrong', '❌'];
+}
+
+const MESSAGES = {
+  ready:   ['マスをタップして開始！', ''],
+  playing: ['地雷をさけて、安全なマスを開けよう', ''],
+  lost:    ['ドカン！ゲームオーバー', 'lose'],
+};
+
+function render() {
+  const { cols, cells, status } = game;
+  $('level').value = game.level;
+  boardEl.style.setProperty('--cols', cols);
+  boardEl.style.setProperty('--cell', Math.max(26, Math.min(38, Math.floor((window.innerWidth - 32) / cols))) + 'px');
+
+  if (boardEl.children.length !== cells.length) {
+    boardEl.textContent = '';
+    cells.forEach((_, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.i = i;
+      boardEl.appendChild(b);
+    });
+  }
+  cells.forEach((v, i) => {
+    const [cls, text] = cellLook(v);
+    const b = boardEl.children[i];
+    b.className = 'cell ' + cls;
+    b.textContent = text;
+    b.setAttribute('aria-label', `${Math.floor(i / cols) + 1}行${(i % cols) + 1}列 ` + (v === -1 ? '未開封' : v === -2 ? '旗' : text || '空白'));
+  });
+
+  $('flags').textContent = game.flagsLeft;
+  if (status === 'won') {
+    msgEl.textContent = `クリア！おめでとう 🎉（${game.elapsed}秒）`;
+    msgEl.className = 'message win';
+  } else {
+    msgEl.textContent = MESSAGES[status][0];
+    msgEl.className = 'message ' + MESSAGES[status][1];
+  }
+
+  const s = game.stats[game.level];
+  $('played').textContent = s.played;
+  $('wins').textContent = s.wins;
+  $('best').textContent = s.best === null ? '—' : s.best + '秒';
+}
+
+function over() {
+  return game.status === 'won' || game.status === 'lost';
+}
+
+boardEl.addEventListener('click', (e) => {
+  const b = e.target.closest('.cell');
+  if (!b || over()) return;
+  act({ action: flagMode ? 'flag' : 'open', index: b.dataset.i });
+});
+
+boardEl.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  const b = e.target.closest('.cell');
+  if (!b || over()) return;
+  act({ action: 'flag', index: b.dataset.i });
+});
+
+$('mode').addEventListener('click', () => {
+  flagMode = !flagMode;
+  $('mode').setAttribute('aria-pressed', flagMode);
+  $('mode').textContent = flagMode ? 'タップで：🚩 旗を立てる' : 'タップで：⛏ 開く';
+});
+
+$('level').addEventListener('change', (e) => act({ action: 'new', level: e.target.value }));
+$('new').addEventListener('click', () => act({ action: 'new', level: game ? game.level : 'easy' }));
+$('reset').addEventListener('click', () => {
+  if (confirm('戦績をすべてリセットしますか？')) act({ action: 'reset' });
+});
+
+window.addEventListener('resize', () => game && render());
+
+setInterval(() => {
+  if (!game) return;
+  const t = game.status === 'playing'
+    ? Math.min(999, game.elapsed + Math.floor((Date.now() - receivedAt) / 1000))
+    : game.elapsed;
+  $('timer').textContent = String(t).padStart(3, '0');
+}, 250);
+
+act({ action: 'state' });
+
+</script>
+</body>
+</html>

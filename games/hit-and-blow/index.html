@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hit＆Blow＆Skills</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--cy:#00e5ff;--mg:#ff2bd6;--vi:#7c4dff;--lime:#b6ff3b;--red:#ff3860;--ink:#dff6ff;--sub:#8fb3c9;
+--disp:"Orbitron","Segoe UI","Hiragino Sans","Yu Gothic",sans-serif;
+--body:"Hiragino Sans","BIZ UDPGothic","Yu Gothic","Meiryo",sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);font-family:var(--body);line-height:1.5;background:#02040d;-webkit-text-size-adjust:100%;overflow-x:hidden}
+h1,h2,h3,p{margin:0}
+.bg-grid{position:fixed;inset:0;z-index:-2;perspective:520px;overflow:hidden;
+background:radial-gradient(ellipse at 50% 0%,#17317a 0%,#070d28 55%,#02040d 100%)}
+.bg-grid::before{content:"";position:absolute;left:-60%;right:-60%;bottom:-8%;height:75%;transform-origin:bottom;transform:rotateX(72deg);
+background:linear-gradient(transparent 94%,rgba(0,229,255,.55) 95%),linear-gradient(90deg,transparent 94%,rgba(0,229,255,.55) 95%);
+background-size:64px 64px;animation:grid 3s linear infinite}
+@keyframes grid{to{background-position:0 64px}}
+#fx{position:fixed;inset:0;z-index:60;pointer-events:none}
+
+.app{max-width:760px;margin:0 auto;padding:16px 14px 40px;perspective:1200px}
+.screen{display:none;text-align:center}
+.screen.active{display:block;animation:enter .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes enter{from{opacity:0;transform:rotateY(-22deg) translateZ(-120px)}to{opacity:1;transform:none}}
+.head{font:900 clamp(1.4rem,6vw,2rem) var(--disp);letter-spacing:.1em;color:var(--cy);text-shadow:0 0 14px var(--cy);margin:14px 0 4px}
+.note{color:var(--sub);font-size:.85rem;margin-bottom:10px}
+.sec{font:700 .85rem var(--disp);letter-spacing:.2em;color:var(--cy);margin:18px 0 8px;text-align:left}
+
+/* title */
+.cube{width:96px;height:96px;margin:36px auto 54px;position:relative;transform-style:preserve-3d;animation:spin 10s linear infinite}
+.cube i{position:absolute;inset:0;display:grid;place-items:center;font:900 2.6rem var(--disp);font-style:normal;color:var(--cy);
+border:2px solid var(--cy);background:rgba(0,229,255,.08);box-shadow:inset 0 0 20px rgba(0,229,255,.5),0 0 20px rgba(0,229,255,.4)}
+.cube i:nth-child(1){transform:translateZ(48px)}
+.cube i:nth-child(2){transform:rotateY(90deg) translateZ(48px)}
+.cube i:nth-child(3){transform:rotateY(180deg) translateZ(48px)}
+.cube i:nth-child(4){transform:rotateY(-90deg) translateZ(48px)}
+.cube i:nth-child(5){transform:rotateX(90deg) translateZ(48px)}
+.cube i:nth-child(6){transform:rotateX(-90deg) translateZ(48px)}
+@keyframes spin{from{transform:rotateX(-24deg) rotateY(0)}to{transform:rotateX(-24deg) rotateY(360deg)}}
+.logo{font:900 clamp(2.2rem,10vw,3.8rem) var(--disp);letter-spacing:.06em;color:#fff;text-shadow:0 0 12px var(--cy),0 0 36px var(--vi)}
+.logo span{color:var(--mg);text-shadow:0 0 14px var(--mg)}
+.tag{font:500 .8rem var(--disp);letter-spacing:.5em;color:var(--sub);margin:6px 0 28px}
+.neon{font:900 1.1rem var(--disp);letter-spacing:.2em;color:#fff;background:linear-gradient(135deg,rgba(0,229,255,.25),rgba(255,43,214,.25));
+border:2px solid var(--cy);border-radius:10px;padding:14px 34px;min-height:52px;cursor:pointer;box-shadow:0 0 20px rgba(0,229,255,.5),inset 0 0 16px rgba(0,229,255,.25);
+transition:transform .15s,box-shadow .2s;touch-action:manipulation}
+.neon:hover:not(:disabled){transform:translateY(-3px) scale(1.04);box-shadow:0 0 34px var(--cy),inset 0 0 20px rgba(0,229,255,.35)}
+.neon:disabled{opacity:.35;cursor:default;box-shadow:none}
+.rec{margin-top:14px;font:500 .85rem var(--disp);letter-spacing:.12em;color:var(--sub);min-height:1.3em}
+.rules{max-width:520px;margin:20px auto 0;text-align:left;font-size:.88rem;background:rgba(10,20,50,.7);border:1px solid rgba(0,229,255,.35);border-radius:10px;padding:8px 14px}
+.rules summary{cursor:pointer;font:700 .8rem var(--disp);letter-spacing:.15em;color:var(--cy);min-height:30px}
+.rules li{margin:4px 0}
+
+/* tiles */
+.tiles{display:flex;gap:10px;justify-content:center;perspective:700px}
+.tile{position:relative;width:clamp(52px,17vw,76px);aspect-ratio:1;display:grid;place-items:center;
+font:900 clamp(1.6rem,7vw,2.4rem) var(--disp);color:var(--cy);border:2px solid var(--cy);border-radius:12px;
+background:linear-gradient(145deg,rgba(0,229,255,.2),rgba(124,77,255,.15));
+box-shadow:0 0 14px rgba(0,229,255,.45),inset 0 0 14px rgba(0,229,255,.2),0 7px 0 rgba(0,0,0,.45);transition:transform .15s}
+.tile.flip{animation:flip .6s ease}
+@keyframes flip{0%{transform:rotateX(0)}45%{transform:rotateX(90deg) scale(1.2)}100%{transform:rotateX(0)}}
+.tile.dim{color:rgba(0,229,255,.35);border-style:dashed}
+.tile.locked{color:var(--mg);border-color:var(--mg);box-shadow:0 0 16px rgba(255,43,214,.6),inset 0 0 14px rgba(255,43,214,.25),0 7px 0 rgba(0,0,0,.45)}
+.tile.locked::after{content:"🔒";position:absolute;top:-11px;right:-9px;font-size:.95rem}
+.tile.pick{cursor:pointer;border-color:#fff;animation:pulse 1.1s ease-in-out infinite}
+.tile.sel{transform:translateY(-10px) rotateX(-14deg);border-color:var(--lime);color:var(--lime)}
+.tile.slot{cursor:pointer}
+@keyframes pulse{50%{box-shadow:0 0 28px #fff,inset 0 0 14px rgba(255,255,255,.3),0 7px 0 rgba(0,0,0,.45)}}
+
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:400px;margin:14px auto}
+.key{font:700 1.3rem var(--disp);color:var(--ink);min-height:50px;background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.6);
+border-radius:10px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.5);touch-action:manipulation}
+.key:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.5);background:rgba(0,229,255,.3)}
+
+/* battle */
+.hud{display:flex;justify-content:space-between;align-items:center;font:700 .9rem var(--disp);letter-spacing:.15em;margin-bottom:10px}
+.turn{padding:6px 14px;border-radius:999px;border:1px solid}
+.turn.me{color:var(--lime);border-color:var(--lime);box-shadow:0 0 14px rgba(182,255,59,.5)}
+.turn.cpu{color:var(--red);border-color:var(--red)}
+.round{color:var(--sub)}
+.codes{display:grid;gap:14px}
+.codebox,.guessbox{background:rgba(8,16,44,.72);border:1px solid rgba(0,229,255,.35);border-radius:14px;padding:12px 8px 14px;backdrop-filter:blur(3px)}
+.codebox.enemy{border-color:rgba(255,56,96,.5)}
+.codebox h3,.guessbox h3{font:700 .75rem var(--disp);letter-spacing:.25em;color:var(--sub);margin-bottom:12px}
+.pips{margin-left:8px;letter-spacing:0}
+.pip{margin:0 2px}.pip.used{opacity:.25;filter:grayscale(1)}
+.guessbox{margin-top:14px}
+.modebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:12px;padding:10px;border-radius:10px;
+border:1px solid var(--lime);background:rgba(182,255,59,.1);color:var(--lime);font-weight:bold;font-size:.9rem}
+.mini{font:inherit;font-weight:bold;color:var(--ink);background:transparent;border:1px solid var(--sub);border-radius:8px;padding:6px 14px;min-height:40px;cursor:pointer}
+.mini.ok{color:#02040d;background:var(--lime);border-color:var(--lime)}
+.mini:disabled{opacity:.35;cursor:default}
+
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;perspective:900px}
+.card3d{font:inherit;color:var(--ink);padding:12px 6px;min-height:138px;border-radius:14px;border:2px solid var(--vi);cursor:pointer;
+background:linear-gradient(160deg,rgba(124,77,255,.4),rgba(0,229,255,.12));box-shadow:0 0 18px rgba(124,77,255,.55);
+transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .12s,box-shadow .2s}
+.card3d .ic{display:block;font-size:2.2rem;transform:translateZ(34px)}
+.card3d b{display:block;font:900 .8rem var(--disp);letter-spacing:.12em;margin:4px 0;transform:translateZ(22px)}
+.card3d small{display:block;font-size:.72rem;color:var(--sub);transform:translateZ(12px)}
+.card3d:disabled{cursor:default}
+.card3d.used{opacity:.28;filter:grayscale(1)}
+.card3d.used::after{content:"USED";display:block;font:700 .7rem var(--disp);margin-top:4px}
+.card3d.armed{border-color:var(--mg);box-shadow:0 0 30px var(--mg)}
+.card3d.armed::after{content:"ARMED";display:block;font:700 .7rem var(--disp);color:var(--mg);margin-top:4px}
+.card3d.active{border-color:var(--lime);box-shadow:0 0 28px var(--lime)}
+
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;text-align:left}
+.ev{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:8px 12px;border-radius:8px;background:rgba(8,16,44,.75);border-left:4px solid var(--cy);font-size:.9rem}
+.ev.cpu{border-left-color:var(--red)}
+.ev.card{border-left-color:var(--mg);background:rgba(255,43,214,.1)}
+.ev.end{border-left-color:var(--lime);font-family:var(--disp);font-weight:700}
+.ev b{font:700 .75rem var(--disp);letter-spacing:.1em;min-width:3em}
+.ev .g{font:900 1.15rem var(--disp);letter-spacing:.1em}
+.ev .h{font:700 .9rem var(--disp);color:var(--lime)}
+.ev em{font-style:normal;color:var(--mg);font-size:.8rem;width:100%}
+
+/* overlays */
+.banner{position:fixed;inset:0;z-index:40;display:none;place-items:center;pointer-events:none}
+.banner.on{display:grid;animation:bn 1.1s ease forwards}
+.banner div{padding:22px 44px;text-align:center;background:rgba(4,6,26,.9);border:2px solid var(--mg);box-shadow:0 0 50px var(--mg),inset 0 0 30px rgba(255,43,214,.3)}
+.banner small{display:block;font:700 .8rem var(--disp);letter-spacing:.4em;color:var(--sub)}
+.banner strong{font:900 clamp(1.6rem,8vw,2.6rem) var(--disp);letter-spacing:.12em;color:#fff;text-shadow:0 0 16px var(--mg)}
+@keyframes bn{0%{opacity:0;transform:perspective(600px) rotateX(50deg) scale(1.7)}18%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:scale(.92)}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:45;background:rgba(255,56,96,.92);color:#fff;padding:10px 18px;border-radius:10px;font-weight:bold}
+.result{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(2,4,13,.86);backdrop-filter:blur(5px);perspective:900px}
+.r-box{text-align:center;padding:20px}
+.r-title{font:900 clamp(2.8rem,15vw,6.4rem) var(--disp);letter-spacing:.08em;animation:slam .9s cubic-bezier(.2,1.5,.4,1) both}
+.r-sub{margin:6px 0 18px;color:var(--sub)}
+.win .r-title{color:var(--lime);text-shadow:0 0 22px var(--lime),0 0 70px var(--cy)}
+.lose .r-title{color:var(--red);text-shadow:0 0 22px var(--red),0 0 60px #a00}
+@keyframes slam{from{opacity:0;transform:translateZ(700px) rotateX(70deg)}to{opacity:1;transform:none}}
+.r-box .neon{margin-top:16px}
+body.glitch{animation:shake .12s 14}
+body.glitch::after{content:"";position:fixed;inset:0;z-index:70;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,56,96,.2) 0 2px,transparent 2px 5px);animation:flick .2s steps(2) 12}
+@keyframes shake{25%{transform:translate(-5px,2px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-3px,-3px)}}
+@keyframes flick{50%{opacity:.2}}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (min-width:640px){.codes{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){.cube,.bg-grid::before,.tile.pick{animation:none}.screen.active{animation:none}body.glitch{animation:none}}
+
+.retire{position:fixed;top:12px;right:12px;z-index:30;font:900 .8rem var(--disp);letter-spacing:.15em;color:var(--red);background:rgba(20,4,16,.85);
+border:2px solid var(--red);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer;box-shadow:0 0 14px rgba(255,56,96,.5)}
+.retire:hover{background:var(--red);color:#fff}
+.confirm{position:fixed;inset:0;z-index:55;display:grid;place-items:center;background:rgba(2,4,13,.8);backdrop-filter:blur(4px)}
+.c-box{text-align:center;padding:26px 30px;max-width:340px;background:rgba(8,12,38,.95);border:2px solid var(--red);border-radius:14px;box-shadow:0 0 40px rgba(255,56,96,.5)}
+.c-box h2{font-size:1.3rem;margin-bottom:8px}.c-box p{color:var(--sub);font-size:.9rem}
+.c-btns{display:flex;gap:14px;justify-content:center;margin-top:18px}
+.c-btns .neon{padding:12px 26px;min-height:48px}.c-btns .yes{border-color:var(--red);box-shadow:0 0 18px rgba(255,56,96,.6)}
+.logs{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left}
+.logs h4{font:700 .7rem var(--disp);letter-spacing:.2em;margin:0 0 6px;color:var(--sub)}
+.logs>div:first-child h4{color:var(--red)}
+.logs .ev{padding:6px 8px;font-size:.8rem}
+.key:disabled{opacity:.2;cursor:default}
+
+</style>
+<style>.app{word-break:auto-phrase}.cards small{word-break:keep-all}</style>
+<style>.logo .lw{display:inline-block;white-space:nowrap}.logo{font-size:clamp(2rem,9vw,3.4rem);line-height:1.15}</style>
+</head>
+<body>
+<div class="bg-grid" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<button type="button" class="retire" id="btn-retire" hidden>RETIRE</button>
+<main class="app">
+  <!-- TITLE -->
+  <section class="screen active" id="s-title">
+    <div class="cube" aria-hidden="true"><i>1</i><i>7</i><i>3</i><i>9</i><i>4</i><i>0</i></div>
+    <h1 class="logo"><span class="lw">Hit<span>&amp;</span>Blow</span><wbr><span class="lw"><span>&amp;</span>Skills</span></h1>
+    <p class="tag">CYBER CODE BREAKER</p>
+    <button type="button" class="neon" id="btn-start">START</button>
+    <p class="rec" id="rec"></p>
+    <details class="rules">
+      <summary>RULES / ルール</summary>
+      <ul>
+        <li>0〜9の数字から、<b>重複なし</b>で<b>4桁</b>を決めます（例：1234、7398、0189）。</li>
+        <li>お互いの数字を当て合います。<b>ヒット</b>＝数字も位置も合い、<b>ブロー</b>＝数字だけ合っています。先に4ヒットさせた方の勝ちで、決着するまで続きます。画面右上の<b>RETIRE</b>で降参もできます（相手の勝ちになります）。</li>
+        <li>対戦開始時に、スキルカードが3枚（各1回だけ）配られます。自分の番の回答前に使え、使うと相手に知らされます。</li>
+        <li>🔀 <b>SHUFFLE</b>：自分の数字の位置を好きに入れ替える</li>
+        <li>🔁 <b>CHANGE</b>：自分の数字を1桁だけ、<b>他の桁と重複しない</b>別の数字にする</li>
+        <li>🔒 <b>LOCK</b>：次の回答でヒットした桁を相手の数字から公開し、固定する（固定された桁はSHUFFLE・CHANGEで動かせません）</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- SETUP -->
+  <section class="screen" id="s-setup">
+    <h2 class="head">SET YOUR CODE</h2>
+    <p class="note">あなたの4桁の数字を決めてください（0〜9・同じ数字は使えません／スロットをタップで消去）</p>
+    <div class="tiles" id="setup-slots"></div>
+    <div class="pad"></div>
+    <button type="button" class="neon" id="btn-battle" disabled>決定</button>
+  </section>
+
+  <!-- BATTLE -->
+  <section class="screen" id="s-battle">
+    <header class="hud"><span class="turn" id="turn"></span><span class="round" id="round"></span></header>
+    <div class="codes">
+      <div class="codebox enemy">
+        <h3>ENEMY CODE <span class="pips" id="enemy-cards"></span></h3>
+        <div class="tiles" id="enemy-tiles"></div>
+      </div>
+      <div class="codebox mine">
+        <h3>YOUR CODE</h3>
+        <div class="tiles" id="my-tiles"></div>
+      </div>
+    </div>
+
+    <div class="modebar" id="modebar" hidden>
+      <span id="mode-text"></span>
+      <button type="button" class="mini ok" id="mode-ok">発動</button>
+      <button type="button" class="mini" id="mode-cancel">やめる</button>
+    </div>
+
+    <div class="guessbox">
+      <h3>YOUR ANSWER</h3>
+      <div class="tiles" id="guess-slots"></div>
+      <div class="pad"></div>
+      <button type="button" class="neon" id="btn-guess" disabled>ANSWER</button>
+    </div>
+
+    <h3 class="sec">SKILL CARDS</h3>
+    <div class="cards" id="cards"></div>
+
+    <h3 class="sec">LOG</h3>
+    <div class="logs">
+      <div><h4>ENEMY ANSWERS</h4><ol class="log" id="log-cpu"></ol></div>
+      <div><h4>YOUR ANSWERS</h4><ol class="log" id="log-me"></ol></div>
+    </div>
+  </section>
+</main>
+
+<div class="banner" id="banner" aria-live="assertive"></div>
+<div class="toast" id="toast" role="alert" hidden></div>
+
+<div class="confirm" id="confirm" hidden role="dialog" aria-modal="true" aria-labelledby="c-title">
+  <div class="c-box">
+    <h2 id="c-title">本当によろしいですか？</h2>
+    <p>リタイアすると、その時点で相手の勝ちになります。</p>
+    <div class="c-btns"><button type="button" class="neon yes" id="c-yes">YES</button><button type="button" class="neon" id="c-no">NO</button></div>
+  </div>
+</div>
+
+<div class="result" id="result" hidden>
+  <div class="r-box">
+    <h2 class="r-title" id="r-title"></h2>
+    <p class="r-sub" id="r-sub"></p>
+    <p class="note">ENEMY CODE</p>
+    <div class="tiles" id="r-code"></div>
+    <p class="rec" id="r-rec"></p>
+    <button type="button" class="neon" id="btn-again">REMATCH</button>
+  </div>
+</div>
+<script>
+/* PHP（api.php）の代わりにブラウザ内で同じ処理を行う（GitHub Pagesで動かすため）。
+   CPUの数字は画面側には渡さない。戦績と途中の対戦はこのブラウザに保存する。 */
+const HBAPI = (() => {
+  const LEN = 4, CPU_MISS = 30, CARDS = ['shuffle', 'change', 'lock'], KEY = 'hb_session_v1';
+  const err = (m) => { throw new Error(m); };
+  const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const shuf = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = ri(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pickOne = (a) => a[ri(0, a.length - 1)];
+  let S; try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  function parseInts(s, count, max) { const parts = String(s).split(','); if (parts.length !== count) err('入力が正しくありません。');
+    return parts.map((p) => { if (!/^-?\d+$/.test(p.trim())) err('入力が正しくありません。'); const v = +p; if (v < 0 || v > max) err('入力が正しくありません。'); return v; }); }
+  function parseCode(s) { const c = parseInts(s, LEN, 9); if (new Set(c).size !== LEN) err('同じ数字は使えません。4つとも違う数字にしてください。'); return c; }
+  function judge(secret, guess) { let hit = 0; const cs = Array(10).fill(0), cg = Array(10).fill(0);
+    secret.forEach((s, i) => { if (s === guess[i]) hit++; cs[s]++; cg[guess[i]]++; });
+    let common = 0; for (let k = 0; k < 10; k++) common += Math.min(cs[k], cg[k]); return [hit, common - hit]; }
+  function randomCode(fixed = {}) { const fv = Object.values(fixed); const rest = shuf([0,1,2,3,4,5,6,7,8,9].filter((d) => !fv.includes(d)));
+    const c = []; for (let i = 0; i < LEN; i++) c.push(fixed[i] !== undefined ? fixed[i] : rest.shift()); return c; }
+  const newSide = (secret) => ({ secret, locked: Array(LEN).fill(false), cards: { shuffle: true, change: true, lock: true }, lockArmed: false });
+  const logCard = (g, who, card) => g.log.push({ type: 'card', who, card });
+  function endGame(g, winner) { g.phase = 'over'; g.winner = winner; g.log.push({ type: 'end', winner }); S.stats[winner === 'player' ? 'wins' : 'losses']++; }
+  function applyLock(g, who, guess) { const att = who === 'player' ? 'p' : 'c', def = who === 'player' ? 'c' : 'p', nw = [];
+    if (g[att].lockArmed) { guess.forEach((d, i) => { if (d === g[def].secret[i]) { if (!g[def].locked[i]) nw.push(i); g[def].locked[i] = true; if (who === 'cpu') g.ai.known[i] = d; } }); g[att].lockArmed = false; }
+    return nw; }
+  function doGuess(g, who, guess) { const def = who === 'player' ? 'c' : 'p'; const [hit, blow] = judge(g[def].secret, guess);
+    const locked = applyLock(g, who, guess); const row = { guess, hit, blow };
+    g[who === 'player' ? 'pg' : 'cg'].push(row); g.log.push(Object.assign({ type: 'guess', who }, row, { locked }));
+    if (who === 'cpu') g.ai.hist.push(Object.assign({}, row, { valid: true }));
+    if (hit === LEN) { endGame(g, who); return; } g.turn = who === 'player' ? 'cpu' : 'player'; }
+  function cpuPick(ai) { const cands = [];
+    outer: for (let n = 0; n < 10000; n++) { const d = [Math.floor(n / 1000), Math.floor(n / 100) % 10, Math.floor(n / 10) % 10, n % 10];
+      if (new Set(d).size !== LEN) continue;
+      for (const pos in ai.known) if (d[pos] !== ai.known[pos]) continue outer;
+      for (const h of ai.hist) { const [hit, blow] = judge(d, h.guess);
+        const ok = h.valid ? (hit === h.hit && blow === h.blow) : (hit + blow === h.hit + h.blow); if (!ok) continue outer; }
+      cands.push(d); }
+    return cands.length ? pickOne(cands) : randomCode(ai.known); }
+  function cpuShuffle(s) { const idx = []; s.locked.forEach((l, i) => { if (!l) idx.push(i); }); if (idx.length < 2) return false;
+    const vals = idx.map((i) => s.secret[i]);
+    for (let t = 0; t < 20; t++) { const p = shuf(vals.slice()); if (p.some((v, k) => v !== vals[k])) { idx.forEach((i, k) => { s.secret[i] = p[k]; }); return true; } }
+    return false; }
+  function cpuCards(g) { const last = g.pg.length ? g.pg[g.pg.length - 1] : null; const near = last ? last.hit + last.blow : 0, hits = last ? last.hit : 0;
+    if (g.c.cards.lock && ri(1, 100) <= 40) { g.c.cards.lock = false; g.c.lockArmed = true; logCard(g, 'cpu', 'lock'); }
+    if (g.c.cards.change && near >= 3 && ri(1, 100) <= 55) { const free = []; g.c.locked.forEach((l, i) => { if (!l) free.push(i); });
+      if (free.length) { const pos = pickOne(free); let d; do { d = ri(0, 9); } while (g.c.secret.includes(d)); g.c.secret[pos] = d; g.c.cards.change = false; logCard(g, 'cpu', 'change'); } }
+    if (g.c.cards.shuffle && hits >= 2 && ri(1, 100) <= 50 && cpuShuffle(g.c)) { g.c.cards.shuffle = false; logCard(g, 'cpu', 'shuffle'); } }
+  function cpuTurn(g) { cpuCards(g); const guess = ri(1, 100) <= CPU_MISS ? randomCode(g.ai.known) : cpuPick(g.ai); doGuess(g, 'cpu', guess); }
+  function view(g) { const stats = S.stats; if (g.phase === 'setup') return { phase: 'setup', stats };
+    return JSON.parse(JSON.stringify({ phase: g.phase, turn: g.turn, winner: g.winner,
+      me: { secret: g.p.secret, locked: g.p.locked, cards: g.p.cards, lockArmed: g.p.lockArmed },
+      cpu: { revealed: g.c.secret.map((d, i) => g.c.locked[i] ? d : null), cards: g.c.cards },
+      pg: g.pg, cg: g.cg, log: g.log, cpuSecret: g.phase === 'over' ? g.c.secret : null, stats })); }
+  return function (p) {
+    if (!S.stats) S.stats = { wins: 0, losses: 0 };
+    if (!S.game) S.game = { phase: 'setup' };
+    let g = S.game; const action = p.action || 'state';
+    try {
+      if (action === 'new') g = S.game = { phase: 'setup' };
+      else if (action === 'start') { if (g.phase === 'battle') err('対戦中です。'); const mine = parseCode(p.secret || '');
+        g = S.game = { phase: 'battle', turn: ri(0, 1) ? 'player' : 'cpu', winner: null, p: newSide(mine), c: newSide(randomCode()), pg: [], cg: [], log: [], ai: { hist: [], known: {} } };
+        if (g.turn === 'cpu') cpuTurn(g); }
+      else if (action === 'retire') { if (g.phase !== 'battle') err('対戦中ではありません。'); g.log.push({ type: 'retire', who: 'player' }); endGame(g, 'cpu'); }
+      else if (action === 'card' || action === 'guess') {
+        if (g.phase !== 'battle') err('対戦中ではありません。'); if (g.turn !== 'player') err('あなたの番ではありません。');
+        if (action === 'guess') { doGuess(g, 'player', parseCode(p.guess || '')); if (g.phase === 'battle') cpuTurn(g); }
+        else { const card = p.card || ''; if (!CARDS.includes(card)) err('カードが正しくありません。'); if (!g.p.cards[card]) err('このカードは使用済みです。');
+          if (card === 'shuffle') { const order = parseInts(p.order || '', LEN, LEN - 1);
+            if (order.slice().sort().join() !== '0,1,2,3') err('入れ替えが正しくありません。');
+            g.p.locked.forEach((l, i) => { if (l && order[i] !== i) err('固定された桁は動かせません。'); });
+            const old = g.p.secret.slice(); order.forEach((o, i) => { g.p.secret[i] = old[o]; }); g.ai.hist.forEach((h) => { h.valid = false; }); }
+          else if (card === 'change') { const pos = +p.pos, dig = +p.digit;
+            if (!Number.isInteger(pos) || pos < 0 || pos >= LEN || !Number.isInteger(dig) || dig < 0 || dig > 9) err('入力が正しくありません。');
+            if (g.p.locked[pos]) err('固定された桁は変更できません。'); if (g.p.secret.includes(dig)) err('他の桁と重複しない、新しい数字を選んでください。');
+            g.p.secret[pos] = dig; g.ai.hist = []; }
+          else g.p.lockArmed = true;
+          g.p.cards[card] = false; logCard(g, 'player', card); } }
+      else if (action !== 'state') err('不明な操作です。');
+    } finally { save(); }
+    return view(g);
+  };
+})();
+
+</script>
+<script>
+'use strict';
+
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const CARD = {
+  shuffle: { icon: '🔀', name: 'SHUFFLE', desc: '自分の数字の<wbr>位置を<wbr>入れ替える' },
+  change:  { icon: '🔁', name: 'CHANGE',  desc: '自分の数字を<wbr>1桁、<wbr>別の数字に<wbr>する' },
+  lock:    { icon: '🔒', name: 'LOCK',    desc: '次の回答で<wbr>ヒットした桁を<wbr>公開・固定' },
+};
+const MODE_TEXT = {
+  shuffle: 'SHUFFLE：入れ替えたい2つの桁を順にタップ',
+  change:  'CHANGE：変える桁をタップ → 下の数字キーで新しい数字を選択（他の桁と重複する数字は選べません）',
+  lock:    'LOCK：次の回答でヒットした桁が公開され、固定されます',
+};
+
+let st = null, screen = 'title', mode = 'guess', busy = false, shown = 0;
+let setupD = [], guess = [null, null, null, null], work = [], order = [], sel = null;
+
+/* ---------- 通信 ---------- */
+async function post(params) {
+  // Web公開版：サーバ（PHP）の代わりにブラウザ内で処理する
+  return HBAPI(Object.fromEntries(new URLSearchParams(params)));
+}
+async function act(params) {
+  if (busy) return;
+  busy = true;
+  try {
+    st = await post(params);
+    await update();
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    busy = false;
+  }
+}
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.id);
+  toast.id = setTimeout(() => { t.hidden = true; }, 2200);
+}
+
+/* ---------- 画面切り替え ---------- */
+function show(name) {
+  screen = name;
+  if (name !== 'battle') $('btn-retire').hidden = true;
+  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 's-' + name));
+  updatePad();
+}
+
+/* ---------- タイル描画（値が変わったら3Dフリップ） ---------- */
+function tiles(el, vals, cls) {
+  while (el.children.length < vals.length) {
+    const d = document.createElement('div');
+    d.innerHTML = '<span></span>';
+    el.appendChild(d);
+  }
+  vals.forEach((v, i) => {
+    const n = el.children[i], t = String(v);
+    const flip = n.dataset.v !== undefined && n.dataset.v !== t;
+    if (flip) { n.classList.remove('flip'); void n.offsetWidth; }
+    n.dataset.v = t; n.dataset.i = i;
+    n.firstChild.textContent = t;
+    n.className = 'tile ' + (cls[i] || '') + (flip || n.classList.contains('flip') ? ' flip' : '');
+  });
+}
+
+/* ---------- 数字キー（重複なし：使用済みの数字は押せない） ---------- */
+function updatePad() {
+  let used = [], can = false;
+  if (screen === 'setup') { used = setupD; can = setupD.length < 4; }
+  else if (screen === 'battle' && st) {
+    if (mode === 'guess') { used = guess.filter((v) => v !== null); can = st.turn === 'player' && st.phase === 'battle' && guess.includes(null); }
+    else if (mode === 'change') { used = st.me.secret; can = sel !== null; }
+  }
+  document.querySelectorAll('.key').forEach((k) => { k.disabled = !can || used.includes(Number(k.dataset.d)); });
+}
+
+/* ---------- セットアップ ---------- */
+function renderSetup() {
+  tiles($('setup-slots'), [0, 1, 2, 3].map((i) => setupD[i] ?? '_'), [0, 1, 2, 3].map((i) => (i < setupD.length ? 'slot' : 'slot dim')));
+  $('btn-battle').disabled = setupD.length !== 4;
+  updatePad();
+}
+
+/* ---------- 対戦画面 ---------- */
+function renderBattle() {
+  const me = st.me, over = st.phase === 'over', mine = st.turn === 'player' && !over;
+  $('btn-retire').hidden = st.phase !== 'battle';
+  $('turn').textContent = over ? 'MISSION END' : mine ? 'YOUR TURN' : 'CPU TURN';
+  $('turn').className = 'turn ' + (mine ? 'me' : 'cpu');
+  $('round').textContent = 'ROUND ' + (over ? st.pg.length : st.pg.length + 1);
+
+  tiles($('enemy-tiles'), st.cpu.revealed.map((v) => (v === null ? '?' : v)), st.cpu.revealed.map((v) => (v === null ? 'dim' : 'locked')));
+  $('enemy-cards').innerHTML = Object.keys(CARD).map((k) => `<span class="pip${st.cpu.cards[k] ? '' : ' used'}" title="${CARD[k].name}">${CARD[k].icon}</span>`).join('');
+
+  const skill = mode === 'shuffle' || mode === 'change';
+  const vals = skill ? work : me.secret;
+  tiles($('my-tiles'), vals, vals.map((_, i) => [
+    me.locked[i] ? 'locked' : '', skill && !me.locked[i] ? 'pick' : '', skill && sel === i ? 'sel' : '',
+  ].join(' ')));
+
+  tiles($('guess-slots'), guess.map((v) => (v === null ? '_' : v)), guess.map((v) => 'slot' + (v === null ? ' dim' : '')));
+
+  $('modebar').hidden = mode === 'guess';
+  $('mode-text').textContent = MODE_TEXT[mode] || '';
+  $('mode-ok').disabled = mode === 'change' && (sel === null || work[sel] === me.secret[sel]);
+  $('btn-guess').disabled = !(mine && mode === 'guess' && !guess.includes(null));
+
+  $('cards').innerHTML = Object.keys(CARD).map((k) => {
+    const c = CARD[k], used = !me.cards[k];
+    const cls = ['card3d', used ? 'used' : '', k === 'lock' && me.lockArmed ? 'armed' : '', mode === k ? 'active' : ''].join(' ');
+    return `<button type="button" class="${cls}" data-card="${k}"${used || !mine || mode !== 'guess' ? ' disabled' : ''}>
+<span class="ic">${c.icon}</span><b>${c.name}</b><small>${c.desc}</small></button>`;
+  }).join('');
+
+  const side = (who) => st.log.filter((e) => e.who === who).map(logLine).reverse().join('');
+  $('log-cpu').innerHTML = side('cpu');
+  $('log-me').innerHTML = side('player');
+  updatePad();
+}
+
+function logLine(ev) {
+  if (ev.type === 'card') return `<li class="ev card ${ev.who}">${CARD[ev.card].icon} ${CARD[ev.card].name}</li>`;
+  if (ev.type === 'retire') return '<li class="ev end">🏳 RETIRE</li>';
+  const lk = ev.locked.length ? `<em>🔓 ${ev.locked.map((i) => `${i + 1}桁目＝${ev.guess[i]}`).join('、')} 公開・固定</em>` : '';
+  return `<li class="ev ${ev.who}"><span class="g">${ev.guess.join('')}</span><span class="h">${ev.hit}H ${ev.blow}B</span>${lk}</li>`;
+}
+
+/* ---------- 状態更新と演出 ---------- */
+async function update() {
+  if (st.phase === 'setup') { show('title'); renderRec(); return; }
+  if (screen !== 'battle') show('battle');
+  const events = st.log.slice(shown);
+  shown = st.log.length;
+  renderBattle();
+  for (const ev of events) {
+    if (ev.type === 'card') {
+      await banner(ev.who === 'cpu' ? 'CPU ACTIVATED' : 'YOU ACTIVATED', CARD[ev.card].icon + ' ' + CARD[ev.card].name);
+    } else if (ev.type === 'guess' && ev.locked.length) {
+      const box = ev.who === 'player' ? $('enemy-tiles') : $('my-tiles');
+      ev.locked.forEach((i) => box.children[i] && box.children[i].classList.add('flip'));
+      burstAt(innerWidth / 2, innerHeight / 3, '#ff2bd6', 40);
+    } else if (ev.type === 'end') {
+      await sleep(500);
+      showResult(true);
+    }
+  }
+}
+async function banner(who, name) {
+  const b = $('banner');
+  b.innerHTML = `<div><small>${who}</small><strong>${name}</strong></div>`;
+  b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+  await sleep(1100);
+  b.classList.remove('on');
+}
+function showResult(withFx) {
+  const win = st.winner === 'player';
+  $('result').className = 'result ' + (win ? 'win' : 'lose');
+  $('r-title').textContent = win ? 'WIN' : 'LOSE';
+  $('r-sub').textContent = win ? 'CPUのコードを解読した！' : st.log.some((e) => e.type === 'retire') ? 'リタイアしました' : 'あなたのコードが解読された…';
+  tiles($('r-code'), st.cpuSecret, st.cpuSecret.map(() => ''));
+  $('r-rec').textContent = `WIN ${st.stats.wins} ／ LOSE ${st.stats.losses}`;
+  $('result').hidden = false;
+  if (withFx) (win ? fireworks : defeatFx)();
+}
+function renderRec() {
+  const s = st && st.stats;
+  $('rec').textContent = s && (s.wins || s.losses) ? `WIN ${s.wins} ／ LOSE ${s.losses}` : '';
+}
+
+/* ---------- パーティクル（勝利：花火／敗北：グリッチ） ---------- */
+const fx = $('fx'), g = fx.getContext('2d');
+let parts = [], raf = 0;
+function fit() { fx.width = innerWidth; fx.height = innerHeight; }
+addEventListener('resize', fit); fit();
+function burstAt(x, y, col, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 5;
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 60 + Math.random() * 40, col, s: 2 + Math.random() * 3, gr: 0.06 });
+  }
+  if (!raf) raf = requestAnimationFrame(loop);
+}
+function loop() {
+  g.clearRect(0, 0, fx.width, fx.height);
+  parts = parts.filter((p) => p.life > 0 && p.y < fx.height + 20);
+  for (const p of parts) {
+    p.x += p.vx; p.y += p.vy; p.vy += p.gr; p.life--;
+    g.globalAlpha = Math.min(1, p.life / 30);
+    g.fillStyle = p.col; g.shadowColor = p.col; g.shadowBlur = 10;
+    g.fillRect(p.x, p.y, p.s, p.s * (p.rect ? 2.5 : 1));
+  }
+  g.globalAlpha = 1;
+  raf = parts.length ? requestAnimationFrame(loop) : 0;
+  if (!raf) g.clearRect(0, 0, fx.width, fx.height);
+}
+function fireworks() {
+  const cols = ['#00e5ff', '#ff2bd6', '#b6ff3b', '#ffd23f', '#7c4dff', '#ffffff'];
+  const end = Date.now() + 5000;
+  (function tick() {
+    burstAt(innerWidth * (0.1 + Math.random() * 0.8), innerHeight * (0.1 + Math.random() * 0.45), cols[Math.floor(Math.random() * cols.length)], 80);
+    for (let i = 0; i < 8; i++) parts.push({ x: Math.random() * innerWidth, y: -10, vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 3, life: 200, col: cols[i % cols.length], s: 4, gr: 0.02, rect: true });
+    if (Date.now() < end) setTimeout(tick, 280);
+  })();
+}
+function defeatFx() {
+  document.body.classList.add('glitch');
+  setTimeout(() => document.body.classList.remove('glitch'), 2600);
+  for (let i = 0; i < 160; i++) parts.push({ x: Math.random() * innerWidth, y: -Math.random() * 300, vx: 0, vy: 2 + Math.random() * 5, life: 260, col: i % 3 ? '#ff3860' : '#6b7a99', s: 3 + Math.random() * 4, gr: 0.05, rect: true });
+  if (!raf) raf = requestAnimationFrame(loop);
+}
+
+/* ---------- 入力 ---------- */
+document.querySelectorAll('.pad').forEach((p) => {
+  p.innerHTML = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button type="button" class="key" data-d="${d}">${d}</button>`).join('');
+});
+document.addEventListener('click', (e) => {
+  const k = e.target.closest('.key');
+  if (!k) return;
+  const d = Number(k.dataset.d);
+  if (screen === 'setup') {
+    if (setupD.length < 4 && !setupD.includes(d)) setupD.push(d);
+    renderSetup();
+  } else if (screen === 'battle' && st) {
+    if (mode === 'guess' && st.turn === 'player' && st.phase === 'battle') {
+      const i = guess.indexOf(null);
+      if (i >= 0 && !guess.includes(d)) { guess[i] = d; renderBattle(); }
+    } else if (mode === 'change' && sel !== null && !st.me.secret.includes(d)) {
+      work[sel] = d; renderBattle();
+    }
+  }
+});
+$('setup-slots').addEventListener('click', (e) => {
+  const t = e.target.closest('.tile');
+  if (t && Number(t.dataset.i) < setupD.length) { setupD.splice(Number(t.dataset.i), 1); renderSetup(); }
+});
+$('guess-slots').addEventListener('click', (e) => {
+  const t = e.target.closest('.tile');
+  if (t && mode === 'guess') { guess[Number(t.dataset.i)] = null; renderBattle(); }
+});
+$('my-tiles').addEventListener('click', (e) => {
+  const t = e.target.closest('.tile');
+  if (!t || (mode !== 'shuffle' && mode !== 'change')) return;
+  const i = Number(t.dataset.i);
+  if (st.me.locked[i]) { toast('固定された桁は動かせません'); return; }
+  if (mode === 'change') { work = [...st.me.secret]; sel = i; }
+  else if (sel === null) sel = i;
+  else if (sel === i) sel = null;
+  else {
+    [work[sel], work[i]] = [work[i], work[sel]];
+    [order[sel], order[i]] = [order[i], order[sel]];
+    sel = null;
+  }
+  renderBattle();
+});
+$('cards').addEventListener('click', (e) => {
+  const b = e.target.closest('.card3d');
+  if (!b || b.disabled) return;
+  mode = b.dataset.card; work = [...st.me.secret]; order = [0, 1, 2, 3]; sel = null;
+  renderBattle();
+});
+$('cards').addEventListener('pointermove', (e) => {
+  const b = e.target.closest('.card3d');
+  if (!b) return;
+  const r = b.getBoundingClientRect();
+  b.style.setProperty('--ry', ((e.clientX - r.left) / r.width - 0.5) * 24 + 'deg');
+  b.style.setProperty('--rx', (0.5 - (e.clientY - r.top) / r.height) * 24 + 'deg');
+});
+$('cards').addEventListener('pointerout', (e) => {
+  const b = e.target.closest('.card3d');
+  if (b) { b.style.removeProperty('--rx'); b.style.removeProperty('--ry'); }
+});
+$('mode-cancel').addEventListener('click', () => { mode = 'guess'; sel = null; renderBattle(); });
+$('mode-ok').addEventListener('click', () => {
+  const m = mode;
+  mode = 'guess';
+  if (m === 'shuffle') act({ action: 'card', card: 'shuffle', order: order.join(',') });
+  else if (m === 'change') act({ action: 'card', card: 'change', pos: sel, digit: work[sel] });
+  else act({ action: 'card', card: 'lock' });
+  sel = null;
+});
+$('btn-guess').addEventListener('click', () => {
+  const v = guess.join(',');
+  guess = [null, null, null, null];
+  act({ action: 'guess', guess: v });
+});
+$('btn-retire').addEventListener('click', () => { $('confirm').hidden = false; });
+$('c-no').addEventListener('click', () => { $('confirm').hidden = true; });
+$('c-yes').addEventListener('click', () => { $('confirm').hidden = true; mode = 'guess'; sel = null; act({ action: 'retire' }); });
+$('btn-start').addEventListener('click', () => { setupD = []; renderSetup(); show('setup'); });
+$('btn-battle').addEventListener('click', () => {
+  shown = 0; mode = 'guess'; guess = [null, null, null, null];
+  act({ action: 'start', secret: setupD.join(',') });
+});
+$('btn-again').addEventListener('click', async () => {
+  $('result').hidden = true;
+  parts = [];
+  try { st = await post({ action: 'new' }); } catch (e) { toast(e.message); return; }
+  shown = 0; setupD = []; renderSetup(); renderRec(); show('setup');
+});
+
+/* ---------- 起動：続きから再開 ---------- */
+(async function init() {
+  try { st = await post({ action: 'state' }); } catch (e) { toast(e.message); return; }
+  renderRec();
+  if (st.phase === 'setup') return;
+  shown = st.log.length;
+  show('battle');
+  renderBattle();
+  if (st.phase === 'over') showResult(false);
+})();
+
+</script>
+</body>
+</html>

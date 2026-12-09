@@ -1,133 +1,842 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>防犯カラーボール・ストライク</title>
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;800&display=swap" rel="stylesheet">
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>カラボストライク</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&display=swap" rel="stylesheet">
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%}
-body{font-family:"Genkai Mincho","Shippori Mincho","Hiragino Mincho ProN",serif;background:#cfe3ee;color:#1d2733}
-.s{display:none;max-width:860px;margin:0 auto;padding:16px}.s.on{display:block}
-#home{background:linear-gradient(#bfe0f5,#eaf3f8 55%,#d9d4c7 55%);min-height:100vh;max-width:none}
-#home>div{max-width:860px;margin:auto}
-h1{font-size:30px;margin:8px 0;text-align:center;color:#b3261e;text-shadow:1px 1px #fff}
-.card{background:#fffffff0;border:2px solid #2d6a4f;border-radius:10px;padding:12px;margin:10px 0}
-button{font:inherit;font-weight:800;border:0;border-radius:8px;padding:12px 16px;margin:4px;background:#2d6a4f;color:#fff;cursor:pointer}
-button.o{background:#e8742a}button.g{background:#666}
-.row{display:flex;gap:8px;flex-wrap:wrap}.row>div{flex:1;min-width:200px}
-#play,#res{background:#0e1218;color:#eee;min-height:100vh;max-width:none}
-#play>div,#res>div{max-width:860px;margin:auto}
-canvas{width:100%;display:block;background:#000;touch-action:none;border:2px solid #333;border-radius:6px}
-#hud{display:flex;justify-content:space-between;font-size:14px;margin:4px 0}
-#ab{display:none}#ab.on{display:flex}#ab button{flex:1;padding:18px 4px;font-size:18px}
-.big{font-size:26px;text-align:center;margin:8px}
-.dots{font-size:34px;text-align:center;letter-spacing:6px}.hit{color:#e8742a}
-#cf{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:9}#cf.on{display:flex}
-#cf div{background:#222;color:#fff;padding:24px;border-radius:10px;text-align:center}
-.cel{font-size:28px;text-align:center;color:#ffd54a;animation:p .6s infinite alternate}
-@keyframes p{to{transform:scale(1.15);color:#fff}}
-li{margin:2px 0}small{opacity:.8}
-</style></head><body>
-<div id="home" class="s on"><div>
-<h1>🔴 防犯カラーボール・ストライク</h1>
-<div class="card"><b>ゲームモード</b><div class="row">
-<button onclick="start('p')">練習モード<br><small>オートエイム・5球</small></button>
-<button class="o" onclick="start('r')">実践モード<br><small>マニュアル・5球</small></button>
-<button class="g" onclick="start('e')">エンドレス<br><small>ライフ5・命中数勝負</small></button></div></div>
-<div class="row"><div class="card"><b>🏆 実践ランキング</b><ol id="rk1"></ol></div><div class="card"><b>🏆 エンドレスランキング</b><ol id="rk2"></ol></div></div>
-<details class="card"><summary><b>遊び方</b></summary>
-<p>あなたは強盗に銃を向けられているコンビニ店員です。犯人の逃げる隙を突いて防犯カラーボールをぶつけ、撃退しましょう。</p>
-<ol><li>じっと耐える：犯人が銃を構えている間（フェイントにも注意）に投げると撃たれます。</li>
-<li>逃げ出したらチャンス：犯人が背を向けて走り出したら投球。2人のときは「2人とも」走り出してから。どちらかに当てればOK。</li>
-<li>予測して投げる：ボールは飛ぶのに時間がかかります。進む先を狙い、腕力が弱い店員は山なりに落ちるので少し上を狙おう。</li></ol>
-<p>店員は毎回ランダム：パートのおばちゃん（弱）／女性学生バイト（中）／男性学生バイト（強）／店長（最強・一瞬）</p>
-<p>得点：ヘッド510／上半身110／下半身100／インク飛び散り10。操作：画面をタップ（クリック）した位置へ投げる。練習は左右ボタン。</p></details>
-</div></div>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#0a1218; --panel:#101b24; --line:#2b3f4c; --text:#e4f3ee; --muted:#8aa3b0;
+  --ball:#ff6a00; --ballhi:#ff9a3d; --danger:#ef3b47; --mint:#7ff0c3;
+  --display:'Dela Gothic One','Hiragino Sans','Yu Gothic',Meiryo,sans-serif;
+  --body:'DotGothic16','Hiragino Kaku Gothic ProN','Yu Gothic',Meiryo,sans-serif;
+  color-scheme:dark;
+}
+html{ scroll-padding-top:env(safe-area-inset-top,0px); height:100%; }
+*,*::before,*::after{ box-sizing:border-box; }
+body{
+  margin:0; height:100%; background:var(--bg); color:var(--text);
+  font-family:var(--body); overflow:hidden;
+  -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
+}
+button{ font-family:inherit; }
+button:focus-visible{ outline:3px solid var(--mint); outline-offset:2px; }
 
-<div id="play" class="s"><div>
-<div id="hud"><span id="h1"></span><span id="h2"></span><button class="g" style="padding:4px 10px" onclick="cf.classList.add('on')">RETIRE</button></div>
-<canvas id="cv" width="800" height="450"></canvas>
-<div id="ab" class="row"><button onclick="auto(-1)">◀ 左へ逃げた</button><button onclick="auto(1)">右へ逃げた ▶</button></div>
-</div></div>
+.app{ height:100%; display:flex; flex-direction:column; max-width:1000px; margin:0 auto; }
+.top{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; }
+.top h1{ font-family:var(--display); font-weight:400; font-size:16px; margin:0; }
+.top .btns{ display:flex; gap:8px; }
+.mini{
+  background:transparent; color:var(--muted); border:1px solid var(--line);
+  border-radius:8px; padding:5px 10px; font-size:13px; cursor:pointer;
+}
+.mini:hover{ color:var(--text); border-color:var(--muted); }
+.mini[hidden]{ display:none; }
 
-<div id="res" class="s"><div>
-<h1 id="rt" style="color:#ffd54a"></h1><div id="rc" class="cel"></div>
-<div id="rd" class="dots"></div><div id="rs" class="big"></div>
-<div id="rr" class="card" style="color:#222"></div>
-<div class="row" style="justify-content:center"><button class="o" onclick="start(G.mode)">もう一度遊ぶ</button><button onclick="home()">ホームに戻る</button></div>
-</div></div>
-<div id="cf"><div>リタイアしてホームに戻りますか？<br><br><button class="o" onclick="cf.classList.remove('on');home()">はい</button><button class="g" onclick="cf.classList.remove('on')">いいえ</button></div></div>
+.wrap{ position:relative; flex:1 1 0; min-height:0; display:flex; align-items:center; justify-content:center; padding:0 8px; }
+.stage{
+  position:relative; overflow:hidden; border-radius:10px; border:1px solid var(--line);
+  background:#000; touch-action:none; --s:.5;
+}
+canvas{ display:block; width:100%; height:100%; }
+.fx{ position:absolute; inset:0; pointer-events:none; }
+.scan{ background:repeating-linear-gradient(to bottom, rgba(255,255,255,.035) 0 1px, transparent 1px 3px); }
+.vig{ background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); }
+.flash{ position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .4s ease-out; }
+.flash.red{ background:rgba(239,59,71,.55); opacity:1; transition:none; }
+.flash.orange{ background:rgba(255,106,0,.35); opacity:1; transition:none; }
 
+.hud{
+  position:absolute; inset:0; pointer-events:none; display:flex; justify-content:space-between; align-items:flex-start;
+  padding:calc(var(--s)*14px) calc(var(--s)*18px);
+  font-size:max(11px,calc(var(--s)*24px)); text-shadow:0 1px 3px #000;
+}
+.hud .score{ font-family:var(--display); font-size:max(14px,calc(var(--s)*34px)); color:var(--text); }
+.dots{ display:flex; gap:calc(var(--s)*8px); margin-top:calc(var(--s)*8px); }
+.dot{ width:max(8px,calc(var(--s)*16px)); height:max(8px,calc(var(--s)*16px)); border-radius:50%; border:2px solid #5b7686; }
+.stats .dots{ gap:8px; margin:4px 0; }
+.stats .dot{ width:16px; height:16px; }
+.dot.cur{ border-color:var(--text); }
+.dot.hit{ background:var(--ball); border-color:var(--ball); }
+.dot.fail{ background:var(--danger); border-color:var(--danger); }
+.dot.miss{ background:#3a4d59; border-color:var(--muted); }
+.cam{
+  position:absolute; left:calc(var(--s)*18px); bottom:calc(var(--s)*12px); pointer-events:none;
+  font-size:max(10px,calc(var(--s)*20px)); color:#d3e6df; opacity:.85; text-shadow:0 1px 3px #000;
+}
+.cam i{ color:var(--danger); font-style:normal; }
+
+.banner{
+  position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; pointer-events:none; gap:calc(var(--s)*10px); padding:0 12px;
+}
+.banner.show{ display:flex; animation:pop .2s ease-out; }
+.banner h2{
+  font-family:var(--display); font-weight:400; margin:0; line-height:1.1;
+  font-size:max(26px,calc(var(--s)*84px)); text-shadow:0 3px 0 #000, 0 0 24px rgba(0,0,0,.7);
+}
+.banner p{ margin:0; font-size:max(12px,calc(var(--s)*26px)); text-shadow:0 1px 4px #000, 0 0 12px #000; }
+.banner.hit h2{ color:var(--ball); }
+.banner.fail h2{ color:var(--danger); }
+.banner.miss h2, .banner.intro h2{ color:var(--text); }
+@keyframes pop{ from{ transform:scale(.82); opacity:0; } to{ transform:none; opacity:1; } }
+@media (prefers-reduced-motion: reduce){ .banner.show{ animation:none; } .flash{ transition:none; } }
+
+.overlay{
+  position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+  padding:14px; background:rgba(7,13,18,.92); overflow-y:auto;
+}
+.overlay.show{ display:flex; }
+.card{ width:100%; max-width:520px; display:flex; flex-direction:column; gap:14px; margin:auto; }
+.card h2{ font-family:var(--display); font-weight:400; font-size:clamp(26px,7vw,40px); margin:0; line-height:1.15; }
+.lead{ margin:0; color:var(--muted); font-size:15px; line-height:1.7; }
+.rules{ margin:0; padding:0 0 0 12px; list-style:none; border-left:3px solid var(--ball); font-size:15px; line-height:1.8; }
+.modes{ display:grid; gap:10px; }
+.mode{
+  text-align:left; background:#15242e; color:var(--text); border:1px solid var(--line);
+  border-radius:12px; padding:12px 14px; cursor:pointer; font-size:inherit;
+}
+.mode b{ display:block; font-family:var(--display); font-weight:400; font-size:20px; margin-bottom:4px; }
+.mode span{ color:var(--muted); font-size:14px; line-height:1.5; }
+.mode:hover{ border-color:var(--ball); }
+.mode.real b{ color:var(--ball); }
+.record{ margin:0; color:var(--muted); font-size:14px; line-height:1.6; min-height:1.6em; }
+.stats{ display:grid; gap:4px; font-size:16px; line-height:1.7; }
+.stats .big{ font-family:var(--display); font-size:clamp(28px,8vw,44px); color:var(--ball); line-height:1.2; }
+.row{ display:flex; gap:10px; }
+.btn{
+  flex:1; background:var(--ball); color:#1b0b00; border:0; border-radius:12px; padding:13px 10px;
+  font-family:var(--display); font-size:18px; cursor:pointer;
+}
+.btn.ghost{ background:#15242e; color:var(--text); border:1px solid var(--line); }
+
+.ctl{ padding:10px 12px 14px; display:flex; flex-direction:column; gap:8px; }
+#throw{
+  height:76px; border:0; border-radius:16px; background:var(--ball); color:#1b0b00;
+  font-family:var(--display); font-size:32px; cursor:pointer; box-shadow:0 5px 0 #a64300;
+  touch-action:manipulation;
+}
+#throw:active:not(:disabled){ transform:translateY(3px); box-shadow:0 2px 0 #a64300; }
+#throw:disabled{ background:#22323c; color:#5c717d; box-shadow:0 5px 0 #17242c; cursor:default; }
+.hint{ margin:0; font-size:13px; color:var(--muted); line-height:1.5; text-align:center; min-height:2.6em; }
+
+@media (max-height:480px){
+  .top{ padding:4px 12px; }
+  .ctl{ flex-direction:row; align-items:center; padding:6px 12px 8px; }
+  #throw{ height:52px; flex:0 0 40%; font-size:24px; }
+  .hint{ flex:1; text-align:left; min-height:0; }
+}
+
+/* ---- ストライク追加分 ---- */
+.top h1{font-size:15px}
+.sub-row{display:flex;gap:8px;flex-wrap:wrap}.sub-row .btn{font-size:14px;padding:10px 8px}
+.infoBody{max-height:62vh;overflow:auto;text-align:left;font-size:14px;line-height:1.75;color:var(--text)}
+.infoBody h3{font-family:var(--display);font-weight:400;color:var(--ball);font-size:16px;margin:.9em 0 .2em}
+.infoBody ul,.infoBody ol{margin:.3em 0;padding-left:1.3em}
+.dirs{display:flex;gap:10px}.dirs[hidden],#throw[hidden]{display:none}
+.dirs button{flex:1;height:76px;border:0;border-radius:16px;background:var(--ball);color:#1b0b00;font-family:var(--display);font-size:24px;cursor:pointer;box-shadow:0 5px 0 #a64300}
+.dirs button:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #a64300}
+.dirs button:disabled{background:#22323c;color:#5c717d;box-shadow:0 5px 0 #17242c;cursor:default}
+.rk{margin:4px 0;padding:0;list-style:none}.rk li{font-size:16px}
+.newrec{font-family:var(--display);font-size:20px;color:#ffd54f;animation:pn .8s infinite alternate}@keyframes pn{to{transform:scale(1.08)}}
+.cf{position:fixed;top:-10px;width:10px;height:14px;animation:cff 3s linear forwards;z-index:9;pointer-events:none}@keyframes cff{to{transform:translateY(110vh) rotate(720deg)}}
+.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media (max-height:480px){.dirs button{height:52px;font-size:18px}}
+
+</style>
+<style>#menu .card,#menu .card *{word-break:keep-all;overflow-wrap:anywhere}</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>カラボストライク</h1>
+    <div class="btns">
+      <button class="mini" id="quit" hidden>RETIRE</button>
+      <button class="mini" id="snd" aria-pressed="true">音 ON</button>
+    </div>
+  </header>
+  <main class="wrap" id="wrap">
+    <div class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <div class="fx scan"></div><div class="fx vig"></div>
+      <div class="flash" id="flash"></div>
+      <div class="hud">
+        <div><div id="hudRound">ラウンド 1/5</div><div class="dots" id="hudDots"></div></div>
+        <div class="score" id="hudScore">0点</div>
+      </div>
+      <div class="cam" id="cam"></div>
+      <div class="banner" id="banner"><h2 id="bnTitle"></h2><p id="bnSub"></p></div>
+    </div>
+
+    <div class="overlay show" id="menu">
+      <div class="card">
+        <h2>カラボ<wbr>ストライク</h2>
+        <p class="lead">深夜の<wbr>コンビニ。<wbr>拳銃を<wbr>向けた<wbr>強盗が、<wbr>逃げ出す<wbr>隙を<wbr>うかがっている。</p>
+        <ul class="rules">
+          <li>構えている間は<wbr>投げない。<wbr>撃たれる。</li>
+          <li>背を向けて<wbr>走り出したら<wbr>投げる。</li>
+          <li>2人組は<wbr>「2人とも」<wbr>走り出してから。</li>
+        </ul>
+        <div class="modes">
+          <button class="mode" id="mPractice"><b>練習モード</b><span>オートエイム。<wbr>逃げた方向の<wbr>ボタンを<wbr>押すだけ。<wbr>全5ラウンド。</span></button>
+          <button class="mode real" id="mReal"><b>実践モード</b><span>照準も<wbr>自分で<wbr>合わせる。<wbr>ボール5球、<wbr>部位で<wbr>得点が<wbr>変わる。</span></button>
+          <button class="mode real" id="mEndless"><b>エンドレスモード</b><span>ライフ5。<wbr>命中回数を<wbr>競う<wbr>サバイバル。</span></button>
+        </div>
+        <div class="sub-row">
+          <button class="btn ghost" id="rkReal">実践<wbr>ランキング</button>
+          <button class="btn ghost" id="rkEnd">エンドレス<wbr>ランキング</button>
+          <button class="btn ghost" id="how">遊び方</button>
+        </div>
+        <p class="hint">※ 画面をクリックするとBGMが流れます（右上で音のON/OFF）</p>
+      </div>
+    </div>
+
+    <div class="overlay" id="end">
+      <div class="card">
+        <h2 id="endRank"></h2>
+        <p class="lead" id="endSub"></p>
+        <div class="stats">
+          <div class="big" id="endScore"></div>
+          <div id="endHits"></div>
+          <div class="dots" id="endDots"></div>
+          <div id="endBest"></div>
+          <div id="endTotal"></div>
+        </div>
+        <div class="row">
+          <button class="btn" id="again">もう一度遊ぶ</button>
+          <button class="btn ghost" id="toMenu">ホームに戻る</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="info">
+      <div class="card"><div class="infoBody" id="infoBody"></div><div class="row" id="infoBtns"></div></div>
+    </div>
+  </main>
+  <footer class="ctl">
+    <button id="throw" disabled>投げる</button>
+    <div class="dirs" id="dirs" hidden><button id="bL" disabled>◀ 左へ逃げた</button><button id="bR" disabled>右へ逃げた ▶</button></div>
+    <p class="hint" id="hint"></p>
+  </footer>
+</div>
 <script>
-const $=i=>document.getElementById(i),cv=$('cv'),c=cv.getContext('2d'),cf=$('cf');
-const CH=[{n:'パートのおばちゃん',T:1.1,D:130,col:'#c77dba'},{n:'女性学生アルバイト',T:.75,D:55,col:'#e07a5f'},{n:'男性学生アルバイト',T:.45,D:20,col:'#3d85c6'},{n:'ムキムキ店長',T:.1,D:0,col:'#2d6a4f'}];
-const LS={get(k){try{return JSON.parse(localStorage.getItem(k))||[0,0,0]}catch(e){return[0,0,0]}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let G=null,ptr={x:400,y:200},last=0;
-const show=i=>{document.querySelectorAll('.s').forEach(e=>e.classList.toggle('on',e.id==i))};
-function rank(){['rk1','rk2'].forEach((id,i)=>{$(id).innerHTML=LS.get('cb'+(i+1)).map(v=>`<li>${v}${i?'回':'点'}</li>`).join('')})}
-function home(){G&&(G.over=1);show('home');rank()}
-rank();
-function start(m){const ch=CH[Math.random()*4|0];G={mode:m,ch,round:0,life:5,hits:0,score:0,hist:[],ph:'x',over:0};show('play');$('ab').classList.toggle('on',m=='p');round()}
-function round(){const n=Math.random()<.5?1:2,xs=n==1?[400]:[330,470],fa=1+Math.random()*3;
-G.rb=xs.map((x,i)=>({x,dir:Math.random()<.5?-1:1,spd:120+(Math.random()*20|0)*25,run:0,gone:0,fe:0,fall:0,wf:Math.random()<.05,mv:0,ink:[],st:0}));
-const w=2+Math.random()*13;G.rb.forEach((r,i)=>r.st=w+(i?.3+Math.random()*.8:0));
-G.clk=0;G.fa=Math.random()<.4?Math.min(fa,w-.8):-9;G.ph='act';G.ball=null;G.msg=null;hud()}
-function hud(){const g=G;$('h1').textContent=g.ch.n+'　'+(g.mode=='e'?'ROUND '+(g.round+1):'ROUND '+(g.round+1)+'/5');
-$('h2').textContent=g.mode=='e'?'❤'.repeat(Math.max(g.life,0))+'　命中 '+g.hits:g.mode=='r'?'得点 '+g.score:'命中 '+g.hits}
-cv.addEventListener('pointermove',e=>pt(e));
-cv.addEventListener('pointerdown',e=>{pt(e);if(G&&G.mode!='p')throw_(ptr.x,ptr.y)});
-function pt(e){const b=cv.getBoundingClientRect();ptr={x:(e.clientX-b.left)*800/b.width,y:(e.clientY-b.top)*450/b.height}}
-function auto(d){if(!G||G.ph!='act')return;const r=G.rb.find(r=>r.dir==d&&!r.gone),T=G.ch.T;
-if(r&&r.run)throw_(r.x+d*r.spd*T,275-G.ch.D);else throw_(400,275-G.ch.D)}
-function throw_(ax,ay){if(!G||G.ph!='act')return;
-if(!G.rb.every(r=>r.run))return fin({m:'撃たれた',s:'構えている間は投げてはいけない。',shot:1});
-G.ph='fly';G.ft=0;G.ball={ax,ay}}
-function land(){const{ax,ay}=G.ball,bx=ax,by=ay+G.ch.D,L=G.rb.filter(r=>!r.gone);
-if(!L.length)return fin({m:'逃げられた',s:'ボールが届く前に店を出た。'});
-for(const r of L){const d=Math.hypot(bx-r.x,by-205);
-let p=0,pt=0;if(d<=24){p='頭';pt=510}else if(Math.abs(bx-r.x)<26&&by>=225&&by<290){p='上半身';pt=110}else if(Math.abs(bx-r.x)<24&&by>=290&&by<=348){p='下半身';pt=100}
-if(p){r.ink.push([bx-r.x,by]);return fin(p=='頭'?{m:'頭に命中！',s:'逃げても目立つ！',hit:1,pt}:{m:'命中！',s:p+'にべったり。',hit:1,pt})}}
-const r=L.reduce((a,b)=>Math.abs(a.x-bx)<Math.abs(b.x-bx)?a:b),dx=bx-r.x;
-if(Math.abs(dx)<55&&by>348&&by<405){r.ink.push([dx,345]);return fin({m:'インクが飛び散った！',s:'足元で破裂、犯人にかかった。',hit:1,pt:10})}
-if(Math.abs(dx)<45){if(by<190)return fin({m:'頭の上を越えた',s:'もう少し低く。'});if(by>=345)return fin({m:'足元に落ちた',s:'もう少し高く。'})}
-fin(dx*r.dir>0?{m:'前に投げすぎ',s:'そこまで犯人は来ていない。'}:{m:'後ろに外れた',s:'走る先を狙おう。ボールは飛ぶのに時間がかかる。'})}
-function fin(o){const g=G;g.ph='res';g.rt=1.9;g.msg=o;g.round++;g.hist.push(o.hit?1:0);
-if(o.hit){g.hits++;g.score+=o.pt||0}else if(g.mode=='e'||o.shot)g.life-=(g.mode=='e'?1:0);
-if(g.mode=='e'&&o.shot==undefined&&!o.hit){}hud()}
-function end(){const g=G;g.over=1;show('res');let nr=0,m=g.mode;
-$('rt').textContent=m=='p'?'練習 終了':m=='r'?'実践 終了':'エンドレス 終了';
-if(m=='e'){$('rd').textContent='';$('rs').textContent='命中回数：'+g.hits+'回'}
-else{$('rd').innerHTML=g.hist.map(h=>`<span class="${h?'hit':''}">${h?'●':'○'}</span>`).join('');
-$('rs').textContent='命中 '+g.hits+'/5'+(m=='r'?'　得点 '+g.score+'点':'')}
-if(m!='p'){const k=m=='r'?'cb1':'cb2',v=m=='r'?g.score:g.hits,old=LS.get(k);
-const a=[...old,v].sort((x,y)=>y-x).slice(0,3);nr=v>old[2];LS.set(k,a);
-$('rr').innerHTML='<b>ランキング TOP3</b><ol>'+a.map(x=>`<li>${x}${m=='r'?'点':'回'}</li>`).join('')+'</ol>'}
-else $('rr').textContent='練習モードはランキングに記録されません。';
-$('rc').textContent=nr?'🎉🎊 ランキング更新！おめでとう！ 🎊🎉':'';rank()}
-function upd(dt){const g=G;if(!g||g.over)return;
-if(g.ph=='act'||g.ph=='fly'){g.clk+=dt;const any=g.rb.some(r=>r.run);
-g.rb.forEach(r=>{if(!r.run&&g.clk>=r.st)r.run=1;r.fe=!any&&g.clk>g.fa&&g.clk<g.fa+.7;
-if(r.run&&!r.gone){if(r.fall>0)r.fall-=dt;else{r.x+=r.dir*r.spd*dt;r.mv+=r.spd*dt;if(r.wf&&r.mv>90){r.wf=0;r.fall=1.2}}
-if(r.x<-30||r.x>830)r.gone=1}});
-if(g.ph=='act'&&g.rb.every(r=>r.gone))fin({m:'逃げられた',s:'投げる前に店を出た。'});
-else if(g.ph=='fly'){g.ft+=dt;if(g.ft>=g.ch.T)land()}}
-else if(g.ph=='res'){g.rt-=dt;if(g.rt<=0){if(g.mode=='e'?g.life<=0:g.round>=5)end();else round()}}}
-function man(r){const x=r.x,f=!r.run&&!r.fe,t=performance.now()/90;c.save();
-if(r.fall>0){c.translate(x,345);c.rotate(r.dir*1.4);c.translate(-x,-345)}
-c.fillStyle='#111';const w=f?0:Math.sin(t+x)*7;c.fillRect(x-22,290,18,55+w);c.fillRect(x+4,290,18,55-w);
-c.fillStyle='#222';c.fillRect(x-26,225,52,70);c.fillStyle='#d9a066';c.beginPath();c.arc(x,205,20,0,7);c.fill();
-c.fillStyle='#111';if(f){c.fillRect(x-20,192,40,12);c.fillStyle='#fff';c.fillRect(x-12,197,6,3);c.fillRect(x+6,197,6,3);
-c.fillStyle='#222';c.fillRect(x-6,250,12,60);c.fillStyle='#555';c.fillRect(x-8,300,16,16)}else c.beginPath(),c.arc(x,203,20,Math.PI,0),c.fill();
-c.fillStyle='#ff8c1a';r.ink.forEach(([dx,y])=>{c.beginPath();c.arc(x+dx,y,10,0,7);c.fill()});c.restore()}
-function draw(){const g=G;c.fillStyle='#1a2230';c.fillRect(0,0,800,450);c.fillStyle='#2b313a';c.fillRect(0,340,800,110);
-c.fillStyle='#3a4658';[[110,150],[290,150],[470,150],[650,150]].forEach(([x,y])=>{c.fillRect(x,y,70,100)});
-c.fillStyle='#fff3';c.fillRect(0,20,800,6);
-[0,740].forEach(x=>{c.fillStyle='#3a5a6a';c.fillRect(x,120,60,230);c.fillStyle='#2f2';c.fillRect(x+10,128,40,10)});
-if(!g)return;g.rb.forEach(r=>!r.gone&&man(r));
-c.fillStyle='#4a3b2f';c.fillRect(0,385,800,65);c.fillStyle='#6b5846';c.fillRect(0,380,800,8);c.fillStyle='#889';c.fillRect(560,350,70,32);
-c.fillStyle=g.ch.col;c.fillRect(360,420,80,30);
-if(g.ph=='fly'&&g.ball){const p=Math.min(g.ft/g.ch.T,1),b=g.ball,D=g.ch.D;
-const x=400+(b.ax-400)*p,y=430+(b.ay-430)*p+D*p*p-Math.sin(Math.PI*p)*D*.6;c.fillStyle='#ff8c1a';c.beginPath();c.arc(x,y,9-4*p,0,7);c.fill()}
-if(g.ph=='act'&&g.mode!='p'){c.strokeStyle='#f33';c.lineWidth=2;c.beginPath();c.arc(ptr.x,ptr.y,16,0,7);c.moveTo(ptr.x-24,ptr.y);c.lineTo(ptr.x+24,ptr.y);c.moveTo(ptr.x,ptr.y-24);c.lineTo(ptr.x,ptr.y+24);c.stroke()}
-if(g.msg){const o=g.msg;c.fillStyle=o.shot?'#a00c':'#000b';c.fillRect(120,150,560,110);c.textAlign='center';c.fillStyle=o.hit?'#ffb347':'#fff';
-c.font='800 36px "Shippori Mincho",serif';c.fillText(o.m+(o.pt?' +'+o.pt:''),400,200);c.font='500 18px "Shippori Mincho",serif';c.fillStyle='#fff';c.fillText(o.s,400,238)}}
-function loop(t){const dt=Math.min((t-last)/1000,.05);last=t;upd(dt);draw();requestAnimationFrame(loop)}
-requestAnimationFrame(t=>{last=t;loop(t)});
-</script></body></html>
+(() => {
+'use strict';
+// --- 1. ユーティリティ関数と基本設定 ---
+// DOM要素取得、値の制限(clamp)、乱数生成(rand)
+const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), rand = (a, b) => a + Math.random() * (b - a);
+// 画面サイズ(W:幅, H:高さ)、足元のY座標(FEET)、画面左右の退出判定X座標(EXL, EXR)
+const W = 720, H = 450, FEET = 372, EXL = 14, EXR = 706;
+let AC = null, soundOn = true, scale = 1;
+// キャンバスや各種UI要素の取得
+const cv = $('cv'), ctx = cv.getContext('2d'), wrap = $('wrap'), stage = $('stage'), throwBtn = $('throw');
+// 十字キー（照準）の初期座標
+const cross = { x: 360, y: 200 };
+
+// --- 2. 音声(Web Audio API)関連 ---
+// AudioContextの初期化と取得
+function ac() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+// 単音を鳴らす関数(オシレーター使用)
+function tone(f1, f2, dur, type, vol, delay) {
+  if (!soundOn) return; const a = ac(); if (!a) return;
+  const t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(f1, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur); // 周波数を滑らかに変化
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur); // 音量を減衰させる
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.03);
+}
+// ノイズ音を鳴らす関数(バッファ使用)
+function noise(dur, vol, lp) {
+  if (!soundOn) return; const a = ac(); if (!a) return;
+  const n = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; // ランダムなノイズデータ生成
+  const s = a.createBufferSource(); s.buffer = buf;
+  const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; // ローパスフィルタ
+  const g = a.createGain(); const t = a.currentTime;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  s.connect(f); f.connect(g); g.connect(a.destination); s.start(t);
+}
+// 各種効果音(SFX)の定義
+const sfx = {
+  throw() { tone(300, 900, .25, 'triangle', .08); noise(.2, .05, 3000); }, // 投げる音
+  splat() { noise(.25, .25, 900); tone(180, 60, .2, 'sine', .2); }, // 割れる(弾ける)音
+  hit()   { tone(660, 660, .1, 'square', .06); tone(990, 990, .22, 'square', .06, .1); }, // 命中時の音
+  shot()  { noise(.35, .5, 2500); tone(120, 40, .3, 'sawtooth', .22); }, // 撃たれた時の音
+  miss()  { tone(220, 110, .25, 'sawtooth', .07); } // 外した時の音
+};
+
+/* ---------- scene data ---------- */
+// --- 3. 背景・ステージのデータ生成 ---
+// シード付き疑似乱数生成器
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rng = mulberry(7); // シード値を固定して常に同じ配置を生成
+const PROD = ['#3f7480', '#a97b32', '#7d4152', '#4f6e46', '#5c5f8c', '#aeb7bd', '#8a5a34']; // 商品の色
+const shelf = [];
+// 棚に並ぶ商品の配置データを生成
+for (let row = 0; row < 3; row++) {
+  let x = 246; const items = [];
+  while (x < 606) { const w = 16 + (rng() * 22 | 0), h = 20 + (rng() * 18 | 0); items.push({ x, w, h, c: PROD[rng() * PROD.length | 0] }); x += w + 3; }
+  shelf.push(items);
+}
+const rack = [];
+// ラックに並ぶ商品の配置データを生成
+for (let row = 0; row < 4; row++) for (let col = 0; col < 11; col++) rack.push({ x: 22 + col * 18, y: 84 + row * 20, c: PROD[rng() * PROD.length | 0] });
+
+/* ---------- helpers ---------- */
+// --- 4. 描画用のヘルパー関数 ---
+function line(a, b, c, d) { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); } // 直線の描画
+function rr(x, y, w, h, rad) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, rad); else ctx.rect(x, y, w, h); } // 角丸矩形の描画
+function circ(x, y, rad) { ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); } // 円の描画
+// インクの飛び散り(シミ)データを生成
+function makeBlob(s) {
+  const drops = [];
+  for (let i = 0; i < 9; i++) drops.push({ a: rand(0, 6.283), d: rand(.9, 1.9), r: rand(.14, .34) });
+  return { s, drops };
+}
+// インクの飛び散り(シミ)を描画
+function drawBlob(x, y, b) {
+  ctx.fillStyle = '#c94f00'; circ(x, y, b.s * 1.06); ctx.fill();
+  ctx.fillStyle = '#ff6a00'; circ(x, y, b.s); ctx.fill();
+  for (const d of b.drops) {
+    ctx.fillStyle = '#ff6a00'; circ(x + Math.cos(d.a) * d.d * b.s, y + Math.sin(d.a) * d.d * b.s, d.r * b.s); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255,190,120,.7)'; circ(x - b.s * .3, y - b.s * .3, b.s * .28); ctx.fill();
+}
+
+/* ---------- robber ---------- */
+// --- 5. キャラクタ・背景の描画関数 ---
+
+// 出入り口のドアの描画
+function door(x, flip) {
+  let g = ctx.createLinearGradient(0, 60, 0, FEET); g.addColorStop(0, '#1d3b4d'); g.addColorStop(1, '#6fb3cf');
+  ctx.fillStyle = g; ctx.fillRect(x, 60, 88, FEET - 60);
+  ctx.strokeStyle = '#0d1a22'; ctx.lineWidth = 5; ctx.strokeRect(x - 6, 60, 100, FEET - 60);
+  const m = x + 44; line(m, 60, m, FEET);
+  ctx.fillStyle = '#c6d6dd'; ctx.fillRect(m - 9, 220, 4, 40); ctx.fillRect(m + 5, 220, 4, 40);
+  ctx.fillStyle = '#2e9e5b'; rr(x + 14, 66, 60, 16, 3); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = '12px sans-serif'; ctx.fillText('EXIT', x + 30, 78);
+}
+// 背景全体の描画(床、壁、棚など)
+function drawBG() {
+  // 背景グラデーション
+  let g = ctx.createLinearGradient(0, 0, 0, 290); g.addColorStop(0, '#1c2d37'); g.addColorStop(1, '#13212a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 290);
+  g = ctx.createLinearGradient(0, 290, 0, H); g.addColorStop(0, '#2b3d47'); g.addColorStop(1, '#1a2831');
+  ctx.fillStyle = g; ctx.fillRect(0, 290, W, H - 290);
+  ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1;
+  // 床の模様（パース）
+  for (let i = 0; i < 7; i++) { const y = 290 + Math.pow(i / 6, 1.6) * 160; line(0, y, W, y); }
+  for (let i = -8; i <= 8; i++) line(360 + i * 28, 290, 360 + i * 120, H);
+  ctx.fillStyle = '#0f1a21'; ctx.fillRect(0, 284, W, 10);
+  // 商品棚の描画
+  ctx.save(); ctx.translate(-68, 0);
+  [130, 186, 242].forEach((by, i) => {
+    for (const it of shelf[i]) { ctx.fillStyle = it.c; ctx.globalAlpha = .8; ctx.fillRect(it.x, by - it.h, it.w, it.h); }
+    ctx.globalAlpha = 1; ctx.fillStyle = '#263944'; ctx.fillRect(240, by, 376, 6);
+  });
+  ctx.fillStyle = '#1a2a33'; ctx.fillRect(240, 70, 4, 190); ctx.fillRect(612, 70, 4, 190);
+  ctx.restore();
+  // 照明効果(ライト)
+  [190, 530].forEach(cx => {
+    const gg = ctx.createRadialGradient(cx, 26, 4, cx, 26, 190);
+    gg.addColorStop(0, 'rgba(200,255,240,.28)'); gg.addColorStop(1, 'rgba(200,255,240,0)');
+    ctx.fillStyle = gg; ctx.fillRect(cx - 200, 0, 400, 230);
+    ctx.fillStyle = '#f2fffb'; rr(cx - 70, 20, 140, 8, 3); ctx.fill();
+    const fg = ctx.createRadialGradient(cx, 390, 4, cx, 390, 150);
+    fg.addColorStop(0, 'rgba(200,255,240,.09)'); fg.addColorStop(1, 'rgba(200,255,240,0)');
+    ctx.fillStyle = fg; ctx.fillRect(cx - 160, 300, 320, 150);
+  });
+  door(0); door(632); // 両端のドア
+}
+// 店員キャラクターの描画 (ch: 選択されたキャラクターデータ)
+function drawClerk(ch) {
+  const w = ch.big ? 40 : 24, x = 285;
+  ctx.fillStyle = ch.uc; rr(x - w, 232, w * 2, 50, 12); ctx.fill(); // 制服
+  if (ch.big) { ctx.fillStyle = '#e0b08c'; circ(x - w, 244, 14); ctx.fill(); circ(x + w, 244, 14); ctx.fill(); } // 筋肉
+  ctx.fillStyle = '#ead2b4'; circ(x, 212, 17); ctx.fill(); // 顔
+  ctx.fillStyle = ch.hc; ctx.beginPath(); ctx.arc(x, 209, 18, Math.PI, 0); ctx.closePath(); ctx.fill(); // 髪
+  if (ch.n[0] === 'パ') { circ(x - 12, 202, 8); ctx.fill(); circ(x + 12, 202, 8); ctx.fill(); circ(x, 196, 9); ctx.fill(); } // パーマ特徴
+  if (ch.n[0] === '女') { ctx.fillRect(x + 14, 204, 7, 30); } // ポニーテール特徴
+  if (ch.big) { ctx.fillStyle = '#c62828'; ctx.fillRect(x - 18, 200, 36, 5); } // バンダナ特徴
+  ctx.fillStyle = '#10131a'; circ(x + 5, 214, 1.8); ctx.fill(); circ(x + 11, 214, 1.8); ctx.fill(); // 目
+}
+// レジカウンターの描画
+function drawCounter() {
+  ctx.fillStyle = '#2e414c'; ctx.fillRect(226, 266, 268, 106);
+  ctx.fillStyle = '#d7e3e8'; ctx.fillRect(220, 258, 280, 12);
+  ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1; line(360, 270, 360, FEET); line(226, 320, 494, 320);
+  ctx.fillStyle = '#3a4852'; rr(420, 222, 62, 36, 6); ctx.fill(); // レジスター
+  ctx.fillStyle = '#8ee8c5'; rr(428, 229, 30, 14, 3); ctx.fill();
+}
+// 犯人の描画 (r: 状態データ)
+function drawRobber(r) {
+  // 状態(フェイント、走りなど)に応じたアニメーションの計算
+  const dx = r.phase === 'flinch' ? r.amp * Math.sin(Math.PI * r.fu) : 0;
+  const x = r.x + dx, f = r.f, run = r.phase === 'run';
+  const glance = r.phase === 'flinch' ? Math.sin(Math.PI * r.fu) : 0;
+  const lf = glance > 0.35 ? 1 : f;
+  const cyc = run ? Math.sin(r.t * 20) : 0;
+  const bob = run ? Math.abs(Math.cos(r.t * 20)) * 5 : Math.sin(r.t * 2.2) * 1.2;
+  
+  ctx.save(); ctx.globalAlpha = r.alpha;
+  ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(x, FEET + 3, 36, 8, 0, 0, 7); ctx.fill(); // 影
+  ctx.translate(x, FEET);
+  
+  // 体のパーツ描画 (足、胴体、頭、腕など)
+  ctx.lineCap = 'round'; ctx.lineWidth = 15; ctx.strokeStyle = '#1d2330';
+  const hipY = -66 - bob * 0.3; // 腰の位置
+  let f1, f2; // 足の座標
+  if (run) { f1 = [f * 24 * cyc, -Math.max(0, -cyc) * 16]; f2 = [-f * 24 * cyc, -Math.max(0, cyc) * 16]; }
+  else { f1 = [-10, 0]; f2 = [12, 0]; }
+  line(-4, hipY, f1[0], f1[1] - 4); line(4, hipY, f2[0], f2[1] - 4); // 足を描画
+  ctx.fillStyle = '#e6ecef';
+  ctx.beginPath(); ctx.ellipse(f1[0] + f * 4, f1[1] - 3, 9, 5, 0, 0, 7); ctx.fill(); // 靴
+  ctx.beginPath(); ctx.ellipse(f2[0] + f * 4, f2[1] - 3, 9, 5, 0, 0, 7); ctx.fill(); // 靴
+
+  ctx.save(); ctx.translate(0, hipY); ctx.rotate(run ? 0.16 * f : 0);
+  let hB; // 奥の腕
+  if (run) hB = [-f * (14 + 14 * cyc), -30]; else hB = [-f * 12, -12];
+  ctx.lineWidth = 11; ctx.strokeStyle = '#262d39'; line(0, -50, hB[0], hB[1]); // 奥の腕描画
+  // バッグの描画
+  ctx.fillStyle = '#bfae4f'; ctx.beginPath(); ctx.ellipse(hB[0] - f * 2, hB[1] + 14, 15, 17, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#8c7d2e'; ctx.fillRect(hB[0] - f * 2 - 5, hB[1] - 2, 10, 6);
+  // 胴体
+  ctx.fillStyle = '#303847'; rr(-22, -62, 44, 64, 12); ctx.fill();
+  ctx.fillStyle = '#262d39'; rr(-14, -20, 28, 14, 5); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, -62, 19, 7, 0, 0, 7); ctx.fill();
+  // 頭と目出し帽
+  const hx = glance * 5;
+  ctx.fillStyle = '#14171d'; circ(hx, -80, 17); ctx.fill(); // 頭
+  ctx.fillStyle = '#7a2230'; ctx.beginPath(); ctx.arc(hx, -84, 17.5, Math.PI, 0); ctx.closePath(); ctx.fill(); // 帽子
+  ctx.fillRect(hx - 17.5, -86, 35, 5);
+  ctx.fillStyle = '#ead2b4'; rr(hx + lf * 6 - 8, -83, 16, 8, 4); ctx.fill(); // 肌が見える部分
+  ctx.fillStyle = '#10131a'; circ(hx + lf * 6 - 3.5, -79, 1.8); ctx.fill(); circ(hx + lf * 6 + 3.5, -79, 1.8); ctx.fill(); // 目
+  // 手前の腕と銃
+  let hA;
+  if (run) hA = [f * (18 + 16 * cyc), -36 - Math.abs(cyc) * 4];
+  else hA = [f * 46, -46 + Math.sin(r.t * 40) * 1.2];
+  ctx.lineWidth = 11; ctx.strokeStyle = '#303847'; line(0, -50, hA[0], hA[1]); // 手前の腕
+  ctx.fillStyle = '#0a0c10';
+  const gx = f > 0 ? hA[0] : hA[0] - 28;
+  ctx.fillRect(gx, hA[1] - 7, 28, 9); // 銃身
+  ctx.fillRect(hA[0] - 3, hA[1], 8, 13); // グリップ
+  ctx.fillStyle = '#14171d'; circ(hA[0], hA[1], 6); ctx.fill(); // 手
+  ctx.restore();
+  ctx.restore();
+
+  // 命中した際のインク汚れ描画
+  if (r.stain) {
+    ctx.save(); ctx.globalAlpha = r.alpha;
+    drawBlob(r.x + dx + r.stain.ox, FEET + r.stain.oy, r.stain.blob);
+    ctx.restore();
+  }
+  // 銃を撃ったときのマズルフラッシュ描画
+  if (r.shoot > 0) {
+    const mx = x + f * 76, my = FEET + hipY - 46;
+    ctx.fillStyle = '#ffe27a'; ctx.beginPath();
+    for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, rad = i % 2 ? 11 : 28; ctx.lineTo(mx + Math.cos(a) * rad, my + Math.sin(a) * rad); }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; circ(mx, my, 8); ctx.fill();
+  }
+}
+
+
+/* ---------- game ---------- */
+// --- 6. ゲーム状態・ロジック ---
+// 店員キャラクターのステータス定義 (T:投擲到達時間, d:高さ補正, a:放物線軌道補正, hc/uc:色情報)
+const CH = [
+  { n: 'パートのおばちゃん', p: '弱', T: 1.3, d: 95, a: 70, hc: '#8a5a9a', uc: '#d99a2b' },
+  { n: '女性学生アルバイト', p: '中', T: .85, d: 42, a: 35, hc: '#5a3018', uc: '#2e9e5b' },
+  { n: '男性学生アルバイト', p: '強', T: .5, d: 14, a: 12, hc: '#14171d', uc: '#2e9e5b' },
+  { n: 'ムキムキ店長', p: '最強', T: .12, d: 0, a: 0, hc: '#222', uc: '#c62828', big: 1 }];
+const NAME = { practice: '練習モード', practical: '実践モード', endless: 'エンドレスモード' };
+// 転ぶ確率(通常5%)。テスト用: index.html?fall=100 で100%、?fall=0 で0%
+const FALL_RATE = (() => { const q = new URLSearchParams(location.search).get('fall'); return q !== null && q !== '' && !isNaN(+q) ? clamp(+q, 0, 100) / 100 : .05; })();
+const O = { x: 305, y: 240 }; // 投げる始点(店員の位置)
+let G = null, splats = []; // G: ゲーム状態オブジェクト, splats: 外れたインク跡
+
+/* ランキング: PHP優先、失敗時はlocalStorage(ブラウザ保存)を利用 */
+async function rank(mode, ci, score) {
+  // Web公開版：ランキングはこのブラウザに保存（PHPサーバなしで動く）
+  const k = 'cb_' + mode + '_' + ci; let l = [0, 0, 0];
+  try { l = JSON.parse(localStorage.getItem(k) || '[0,0,0]'); } catch (e) {} let u = false, rk = 0;
+  if (score != null && score > l[2]) { l.push(score); l.sort((a, b) => b - a); l.length = 3; u = true; rk = l.indexOf(score) + 1; try { localStorage.setItem(k, JSON.stringify(l)); } catch (e) {} }
+  return { ranking: l, updated: u, rank: rk };
+}
+// 全ランキングのHTML生成
+async function rankAll(m) {
+  const rs = await Promise.all(CH.map((c, i) => rank(m, i)));
+  return '<h3>' + (m === 'endless' ? 'エンドレス' : '実践') + 'ランキング（使用キャラ別）</h3>' + CH.map((c, i) => '<p style="margin:.8em 0 0"><b>' + c.n + '</b>（腕力：' + c.p + '）</p>' + rkHtml(rs[i].ranking, m)).join('');
+}
+const rkHtml = (l, m) => '<ul class="rk">' + l.map((s, i) => `<li>${i + 1}位 ${s}${m === 'endless' ? '回' : '点'}</li>`).join('') + '</ul>';
+
+/* UI操作関数群 */
+function showBanner(cls, t, s) { $('banner').className = 'banner show ' + cls; $('bnTitle').innerHTML = t; $('bnSub').textContent = s || ''; }
+function hideBanner() { $('banner').className = 'banner'; }
+function flash(c) { $('flash').className = 'flash ' + c; setTimeout(() => { $('flash').className = 'flash'; }, 60); }
+// 残機やスコア状況のドット表示
+function dotsHTML(arr, cur) { let h = ''; for (let i = 0; i < 5; i++) h += '<span class="dot ' + (arr[i] || (i === cur ? 'cur' : '')) + '"></span>'; return h; }
+// HUD(ヘッドアップディスプレイ=画面情報)の更新
+function setHud() {
+  if (!G) return; const e = G.mode === 'endless';
+  $('hudRound').textContent = NAME[G.mode] + ' ' + (e ? 'ROUND ' + G.round : 'ラウンド ' + Math.min(G.round, 5) + '/5');
+  $('hudScore').textContent = e ? '命中 ' + G.hits : G.mode === 'practical' ? G.score + '点' : '命中 ' + G.hits;
+  $('hudDots').innerHTML = e ? '<span style="color:#ef3b47">' + '❤'.repeat(Math.max(0, G.lives)) + '</span>' : dotsHTML(G.log, G.round - 1);
+}
+// モーダル情報ダイアログの表示
+function info(html, btns) {
+  $('infoBody').innerHTML = html; const b = $('infoBtns'); b.innerHTML = '';
+  btns.forEach(([t, f, g]) => { const e = document.createElement('button'); e.className = 'btn' + (g ? ' ghost' : ''); e.textContent = t; e.onclick = () => { $('info').classList.remove('show'); f && f(); }; b.append(e); });
+  $('info').classList.add('show');
+}
+const CLOSE = [['閉じる', 0, 1]];
+// 紙吹雪アニメーション
+function confetti() { for (let i = 0; i < 70; i++) { const e = document.createElement('i'); e.className = 'cf'; e.style.left = Math.random() * 100 + 'vw'; e.style.background = ['#ff6a00', '#ffd54f', '#7ff0c3', '#ef3b47'][i % 4]; e.style.animationDelay = Math.random() * 1.2 + 's'; document.body.append(e); setTimeout(() => e.remove(), 4600); } }
+
+const HOW = `<h3>遊び方</h3><p>あなたは犯人に銃を向けられている店員。犯人が銃口を逸らしたらカラーボールを投げよう。いつ逃げるかは分からない。</p>
+<ul><li>背を向けて走り出したら投げる。構えている間（フェイント中も）に投げるとアウト。※フェイントは左右の2通り。</li>
+<li>犯人が2人のときは、2人とも走り出してからでないとアウト。どちらか1人に当てればOK。</li>
+<li>店員によって腕力が変化！ボールの速さと軌道が変わるため注意。</li></ul>`;
+
+/* ---------- ホーム画面BGM（WebAudioで生成） ---------- */
+let bgm = null;
+function beat(a, dst, t, v) { const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(35, t + .2); g.gain.setValueAtTime(v * .5, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g); g.connect(dst); o.start(t); o.stop(t + .25); } // バスドラム的な音
+function ping(a, dst, t) { [1244, 1760].forEach(fr => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = fr; g.gain.setValueAtTime(.014, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.7); o.connect(g); g.connect(dst); o.start(t); o.stop(t + 1.8); }); } // 高音のアクセント
+// BGMの生成と再生開始
+function bgmStart() {
+  if (bgm || !soundOn) return; const a = ac(); if (!a) return;
+  const m = a.createGain(); m.gain.value = 0; m.connect(a.destination); m.gain.linearRampToValueAtTime(.55, a.currentTime + 2.5);
+  const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260; f.connect(m);
+  // メロディ用オシレータのセットアップ
+  const os = [[55, 'sawtooth', .07], [55.7, 'sawtooth', .07], [82.4, 'triangle', .04]].map(([fr, ty, v]) => { const o = a.createOscillator(), g = a.createGain(); o.type = ty; o.frequency.value = fr; g.gain.value = v; o.connect(g); g.connect(f); o.start(); return o; });
+  const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = .12; lg.gain.value = 90; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+  let n = 0;
+  // リズムループの設定
+  const hb = setInterval(() => { if (!soundOn) return; const t = a.currentTime; beat(a, m, t, .9); beat(a, m, t + .28, .6); if (++n % 4 === 0) ping(a, m, t + .6); }, 1400);
+  bgm = { m, os: os.concat([lfo]), hb };
+}
+// BGM停止処理
+function bgmStop() {
+  if (!bgm) return; const b = bgm, a = AC; bgm = null; clearInterval(b.hb);
+  b.m.gain.cancelScheduledValues(a.currentTime); b.m.gain.setTargetAtTime(0, a.currentTime, .25); // フェードアウト
+  setTimeout(() => { b.os.forEach(o => { try { o.stop(); } catch (e) {} }); b.m.disconnect(); }, 1200);
+}
+// 初回クリック/キー入力でオーディオコンテキストを有効化
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, e => { if (!G && !(e.target.closest && e.target.closest('.mode,#snd'))) bgmStart(); }));
+
+/* ---------- 聴覚フェイント（コンビニで聞こえても不自然でない音） ---------- */
+function whoosh(dur, fa, fb, vol, lp, type) {   // 通過音: 周波数が滑り、音量が山なりに上下する（車・バイクなど）
+  if (!soundOn) return; const a = ac(); if (!a) return; const t = a.currentTime;
+  const o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain();
+  o.type = type || 'sawtooth'; o.frequency.setValueAtTime(fa, t); o.frequency.linearRampToValueAtTime(fb, t + dur);
+  f.type = 'lowpass'; f.frequency.value = lp;
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * .45); g.gain.linearRampToValueAtTime(.0001, t + dur);
+  o.connect(f); f.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .05);
+}
+// 環境音(フェイント音)の配列。プレイヤーを焦らせるための偽音。
+const FAKE = [
+  () => { tone(988, 988, .5, 'sine', .07); tone(784, 784, .75, 'sine', .07, .45); },                            // 入店チャイム
+  () => { tone(2400, 2400, .09, 'square', .03); },                                                              // レジのバーコード「ピッ」
+  () => { tone(2400, 2400, .08, 'square', .03); tone(2400, 2400, .08, 'square', .03, .22); },                   // 「ピッピッ」
+  () => { noise(1.1, .05, 300); tone(98, 92, 1.0, 'sawtooth', .02); },                                          // 冷蔵ケースのモーター音
+  () => { tone(260, 520, .5, 'triangle', .04); tone(520, 260, .5, 'triangle', .04, .9); },                      // 自動ドアの開閉
+  () => { noise(.4, .06, 5000); setTimeout(() => noise(.3, .05, 5000), 260); },                                 // レジ袋のガサガサ
+  () => { [3200, 4100, 3600].forEach((f, i) => tone(f, f * .97, .18, 'sine', .03, i * .09)); },                 // 小銭の音
+  () => { for (let i = 0; i < 4; i++) setTimeout(() => { noise(.07, .12, 500); tone(90, 50, .08, 'sine', .08); }, i * 170); }, // 足音（走り出しに聞こえる）
+  () => { [659, 784, 1047].forEach((f, i) => tone(f, f, .35, 'sine', .04, i * .22)); },                         // 店内放送のジングル
+  () => { tone(1047, 1047, .22, 'sine', .07); tone(784, 784, .22, 'sine', .07, .22); tone(1047, 1047, .5, 'sine', .07, .44); },  // 入店音（3音）
+  () => { for (let i = 0; i < 2; i++) { tone(988, 988, .3, 'sine', .06, i * .6); tone(740, 740, .45, 'sine', .06, i * .6 + .28); } },  // 入店音（ピンポンピンポン）
+  () => { whoosh(2.4, 95, 70, .05, 500); noise(2.2, .03, 1500); },                                              // 車が通り過ぎる音
+  () => { whoosh(1.7, 150, 85, .05, 1600); tone(160, 340, .45, 'sawtooth', .025, .1); setTimeout(() => tone(150, 360, .4, 'sawtooth', .025), 650); },  // バイク
+  () => { noise(3, .05, 450); for (let i = 0; i < 9; i++) setTimeout(() => { noise(.08, .1, 300); tone(75, 50, .1, 'sine', .07); }, i * 300); },  // 電車の走行音（ガタンゴトン）
+  () => { for (let i = 0; i < 9; i++) tone(i % 2 ? 1450 : 1700, i % 2 ? 1450 : 1700, .16, 'square', .018, i * .36); },  // 踏切の警報音
+  () => { [960, 770, 960, 770].forEach((f, i) => tone(f, f, .42, 'sawtooth', .012, i * .5)); },                 // 遠くの救急車
+  () => { tone(3500, 3300, .45, 'sine', .05); tone(3500, 3300, .45, 'sine', .05, .25); }                        // 自転車のベル
+];
+
+// ゲーム開始処理
+function start(mode) {
+  // キャラクターをランダムに決定し、初期状態を構築
+  const ci = Math.floor(Math.random() * 4); G = { mode, ci, ch: CH[ci], round: 0, hits: 0, score: 0, lives: 5, log: [], ph: '', rb: [], ball: null, t: 0, bn: 0, rt: 0 };
+  splats = []; ['menu', 'end'].forEach(i => $(i).classList.remove('show')); $('quit').hidden = false;
+  const pr = mode === 'practice'; $('dirs').hidden = !pr; throwBtn.hidden = pr;
+  $('cam').innerHTML = '<i>●</i> REC 店員：' + G.ch.n + '（腕力：' + G.ch.p + '）';
+  $('hint').textContent = pr ? '狙いはオート。犯人が走り出した方向のボタンを押す。構えている間に押すと撃たれる。' : '照準を動かし、走る先（と放物線の落下）を読んで投げる。マウス移動＋クリック／スペースキー。';
+  ac(); bgmStop(); nextRound(); // ラウンド開始
+}
+// ホーム画面(メニュー)へ戻る
+function toMenu() { G = null; bgmStart(); hideBanner(); $('end').classList.remove('show'); $('menu').classList.add('show'); $('quit').hidden = true; $('cam').innerHTML = ''; $('hudRound').textContent = ''; $('hudDots').innerHTML = ''; $('hudScore').textContent = ''; }
+
+// 次のラウンドへ進む処理
+function nextRound() {
+  G.round++; G.t = 0; G.ph = 'tense'; G.ball = null;
+  if (G.mode === 'endless') splats = [];   // エンドレスは前ROUNDのインク跡を消す
+  // 犯人の人数(1or2)と出現位置、走る方向やスピード、フェイント設定などのパラメーターを決定
+  const n = Math.random() < .5 ? 1 : 2, w = rand(2, 15), xs = n == 1 ? [380] : [345, 415]; G.rb = [];
+  xs.forEach((x, i) => {
+    const dir = Math.random() < .5 ? -1 : 1, run = Math.round(rand(1.6, 6) * 100) / 100;   // 出口までの所要時間(0.01秒刻み)
+    // rb配列に犯人オブジェクトを登録
+    G.rb.push({ x, st: 'aim', go: w + (i ? rand(.3, 1) : 0), dir, sp: (dir < 0 ? x - EXL : EXR - x) / run, fe: i == 0 && Math.random() < .4 && w > 3 ? rand(1, w - 1.2) : -1, fz: 0, famp: Math.random() < .5 ? -12 : 12, fall: Math.random() < FALL_RATE, fa: rand(.3, 1), rt: 0, ft: 0, mk: [], shoot: 0 });
+  });
+  // 構えている間に鳴らす偽の音を、走り出し前のランダムな時刻に1〜3個仕込む
+  { const gmin = Math.min(...G.rb.map(r => r.go)); G.fake = [];
+    for (let i = 0, n = Math.floor(rand(1, 4)); i < n; i++) G.fake.push({ t: rand(1, gmin - .3), k: Math.floor(Math.random() * FAKE.length) });
+    G.fake.sort((a, b) => a.t - b.t); }
+  showBanner('intro', 'ROUND ' + G.round, '犯人が銃を構えている…'); G.bn = 1.3; setHud();
+}
+
+// カラーボールを投げる処理
+function throwB(dir) {
+  if (!G || G.ph !== 'tense') return; // 「緊張(構え)」状態でのみ投げられる
+  // 犯人が構えている(aim)かフェイント中(feint)に投げると撃たれてゲームオーバー
+  if (G.rb.some(r => r.st === 'aim' || r.st === 'feint')) { G.rb[0].shoot = .4; return finish('shot'); }
+  const ch = G.ch; let ax = cross.x, ay = cross.y;
+  // 練習モードの場合は自動で狙いをつける
+  if (G.mode === 'practice') {
+    const r = G.rb.find(r => r.st !== 'gone' && r.dir === (dir === 'L' ? -1 : 1));
+    ax = r ? r.x + r.dir * r.sp * ch.T : (dir === 'L' ? 120 : 600); ay = FEET - 95 - ch.d;
+  }
+  // ボールの状態を初期化して「飛行(flight)」フェーズへ移行
+  G.ball = { t: 0, lx: ax, ly: ay + ch.d }; G.ph = 'flight'; sfx.throw();
+}
+const doThrow = () => { if (G && G.mode !== 'practice') throwB(); };
+
+// フレームごとの更新処理 (dt: デルタタイム=経過時間)
+function update(dt) {
+  if (!G || !G.ph || G.ph === 'over') return;
+  G.t += dt; // ゲーム内タイマー進行
+  // フェイント音の再生
+  while (G.ph === 'tense' && G.fake && G.fake.length && G.fake[0].t <= G.t) FAKE[G.fake.shift().k](); if (G.bn > 0 && (G.bn -= dt) <= 0 && G.ph !== 'result') hideBanner();
+  
+  // 犯人の状態更新
+  for (const r of G.rb) {
+    if (r.shoot > 0) r.shoot -= dt;
+    if (r.st === 'aim') { // 構え状態
+      if (G.t >= r.go) r.st = 'run'; // 走る時間になった
+      else if (r.fe >= 0 && G.t >= r.fe) { r.st = 'feint'; r.fz = G.t + .7; r.fe = -1; r.fd = Math.random() < .5 ? -1 : 1; /* fd: -1=左 / 1=右へのフェイント */ }
+    }
+    else if (r.st === 'feint' && G.t >= r.fz) r.st = 'aim'; // フェイント終了後再び構えへ
+    else if (r.st === 'run') { // 走り状態
+      r.x += r.dir * r.sp * dt; r.rt += dt;
+      if (r.fall && r.rt > r.fa) { r.st = 'fall'; r.fall = false; r.ft = 0; } // 転倒判定
+      if (r.x < EXL || r.x > EXR) r.st = 'gone'; // 画面外へ消えた
+    }
+    else if (r.st === 'fall') { r.ft += dt; if (r.ft > 1) r.st = 'run'; } // 転倒からの復帰
+  }
+  // 全員の犯人が逃げ切った場合
+  if (G.ph === 'tense' && G.rb.every(r => r.st === 'gone')) finish('escape');
+  // ボール飛行中の処理(設定された到達時間 `T` に達したら着弾)
+  if (G.ph === 'flight') { G.ball.t += dt; if (G.ball.t >= G.ch.T) land(); }
+  // リザルト表示後の次ラウンド・ゲームオーバー移行
+  if (G.ph === 'result' && (G.rt -= dt) <= 0) { (G.mode === 'endless' ? G.lives <= 0 : G.round >= 5) ? over() : nextRound(); }
+}
+
+const HIT_PAD = 3;   // 当たり判定の拡張(px)
+// 命中判定関数 (r: 犯人データ, x/y: ボールの着弾座標)
+function hitTest(r, x, y) {
+  const dx = Math.abs(x - r.x), P = HIT_PAD;
+  // 転倒時の判定
+  if (r.st === 'fall') return dx <= 150 + P && y >= FEET - 50 - P && y <= FEET + 50 + P ? ['ドジな犯人', 5103] : null;   // 転んでいる犯人はどこに当たっても5103点
+  // 通常時の部位ごとの判定
+  if (Math.hypot(x - r.x, y - (FEET - 146)) <= 19 + P) return ['頭', 510];
+  if (dx <= 30 + P && y >= FEET - 128 - P && y <= FEET - 64) return ['上半身', 110];
+  if (dx <= 20 + P && y > FEET - 64 && y <= FEET + 2 + P) return ['下半身', 100];
+  return null;
+}
+
+// ボール着弾時の処理
+function land() {
+  const { lx: x, ly: y } = G.ball, al = G.rb.filter(r => r.st !== 'gone'); G.ball = null;
+  const yy = Math.min(y, FEET - 4); // 床より下には行かないよう補正
+  // 既に全員逃げている場合は失敗
+  if (!al.length) { splats.push({ x, y: yy, blob: makeBlob(rand(14, 22)) }); return finish('away'); }
+  
+  let best = null;
+  // 命中判定テスト（複数人いる場合はより高得点部位を優先）
+  for (const r of al) { const h = hitTest(r, x, y); if (h && (!best || h[1] > best[0][1])) best = [h, r]; }
+  
+  // 命中した場合
+  if (best) { const [h, r] = best; r.mk.push({ ox: x - r.x, y: yy, blob: makeBlob(rand(13, 18)) }); return finish(h[0] === '頭' ? 'head' : h[0] === 'ドジな犯人' ? 'doji' : 'hit', h[1], h[0]); }
+  
+  // 外れた場合の処理（なぜ外れたかを判定してフィードバック）
+  al.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x)); const tr = al[0], dx = x - tr.x, ad = Math.abs(dx);
+  splats.push({ x, y: yy, blob: makeBlob(rand(14, 22)) }); // 外れたインク跡を残す
+  // 足元至近弾（スプラッシュダメージ扱い）
+  if (y > FEET && ad <= 45) { tr.mk.push({ ox: dx, y: FEET - 8, blob: makeBlob(12) }); return finish('splash', 10); }
+  if (ad <= 110 && y > FEET) return finish('low'); // 低すぎる
+  if (ad <= 110 && y < FEET - 170) return finish('high'); // 高すぎる
+  finish(dx * tr.dir > 0 ? 'front' : 'back'); // 前後へのズレ
+}
+
+// 判定結果によるメッセージ定義
+const MSG = {
+  shot: ['撃たれた', '構えている間は投げてはいけない。'], head: ['頭に命中！', '逃げても目立つ！'], high: ['頭の上を越えた', 'もう少し低く。'],
+  low: ['足元に落ちた', 'もう少し高く。'], front: ['前に投げすぎ', 'そこまで犯人は来ていない。'], back: ['後ろに外れた', '走る先を狙おう。ボールは飛ぶのに時間がかかる。'],
+  doji: ['ドジな犯人を<br>撃退！', 'あちゃー。残念な強盗さん'],
+  escape: ['逃げられた', 'ボールが届く前に店を出た。'], away: ['逃げられた', 'ボールが届く前に店を出た。'], splash: ['足元に落ちた！インクが跳ねた！', '犯人にインクがかかった（命中扱い）。']
+};
+
+// リザルト確定と演出処理
+function finish(k, pts, part) {
+  const hit = ['head', 'hit', 'splash', 'doji'].includes(k);
+  if (hit) { G.hits++; G.score += pts; } else if (G.mode === 'endless') G.lives--; // スコア加算/ライフ減少
+  G.log.push(hit ? 'hit' : k === 'shot' ? 'fail' : 'miss');
+  
+  // メッセージの組み立て
+  let [t, s] = MSG[k] || ['命中！', part + 'にべったり。'];
+  if (k === 'hit') s = part + 'にべったり。';
+  if (hit && G.mode === 'practical') s = (s + ' +' + pts + '点').trim();
+  
+  // 音響・視覚エフェクト(フラッシュ、画面揺れ等)
+  if (hit) { sfx.splat(); sfx.hit(); flash('orange'); } else if (k === 'shot') { sfx.shot(); flash('red'); document.body.classList.add('shake'); setTimeout(() => document.body.classList.remove('shake'), 400); } else { sfx.splat(); sfx.miss(); }
+  showBanner(hit ? 'hit' : k === 'shot' ? 'fail' : 'miss', t, s); G.bn = 0; G.ph = 'result'; G.rt = 2.3; setHud();
+}
+
+// ゲームオーバー処理とリザルト画面表示
+async function over() {
+  G.ph = 'over'; const m = G.mode, e = m === 'endless'; hideBanner();
+  $('endRank').textContent = e ? 'ゲームオーバー' : ['逃げられた…', 'かすった程度', 'まずまず', 'なかなかの腕', '見事な腕前', '完璧！'][G.hits];
+  $('endSub').textContent = NAME[m] + ' 店員：' + G.ch.n;
+  $('endScore').textContent = m === 'practical' ? G.score + '点' : '';
+  $('endHits').textContent = e ? '命中回数 ' + G.hits + '回' : '命中 ' + G.hits + ' / 5';
+  $('endDots').innerHTML = e ? '' : dotsHTML(G.log, -1);
+  $('endBest').innerHTML = '';$('endTotal').innerHTML = '';
+  $('end').classList.add('show');$('quit').hidden = true;
+  // 練習モード以外はランキングを更新・表示
+  if (m !== 'practice') {
+    const r = await rank(m, G.ci, e ? G.hits : G.score);
+    $('endBest').innerHTML = (e ? 'エンドレス' : '実践') + 'ランキング（' + G.ch.n + '）' + rkHtml(r.ranking, m);
+    if (r.updated) { $('endTotal').innerHTML = '<span class="newrec">🎉 ランキング更新！ ' + r.rank + '位にランクイン！ 🎉</span>'; confetti(); }
+  }
+}
+
+/* ---------- draw ---------- */
+// --- 7. メイン描画処理 ---
+// 犯人描画の中継関数
+function drawR(r) {
+  if (r.st === 'gone') return;
+  const run = r.st === 'run' || r.st === 'fall';
+  // 犯人の状態(走る、転ぶ、フェイント等)をオブジェクト化してdrawRobberに渡す
+  const o = { x: r.x, f: run ? r.dir : -1, phase: r.st === 'feint' ? (r.fd > 0 ? 'flinch' : 'run') : run ? 'run' : 'aim', t: run ? r.rt * r.sp / 120 : (r.st === 'feint' && r.fd < 0 ? G.t * .9 : G.t),
+    fu: r.st === 'feint' ? clamp(1 - (r.fz - G.t) / .7, 0, 1) : 0, amp: 12, alpha: 1, stain: null, shoot: r.shoot };
+  if (r.st === 'fall') { ctx.save(); ctx.translate(r.x, FEET); ctx.rotate(-r.dir * 1.45); ctx.translate(-r.x, -FEET - 4); drawRobber(o); ctx.restore(); } // 転倒
+  else if (r.st === 'feint' && r.fd < 0) { ctx.save(); ctx.translate(-16 * Math.sin(Math.PI * o.fu), 0); drawRobber(o); ctx.restore(); }   // 左へのフェイント: 左へ踏み出す
+  else drawRobber(o); // 通常描画
+  // 命中したインクの描画
+  for (const m of r.mk) drawBlob(r.x + m.ox, m.y, m.blob);
+}
+
+// 飛行中のカラーボール描画（軌跡つき）
+function drawBall() {
+  if (!G || !G.ball) return; const b = G.ball, T = G.ch.T, a = G.ch.a;
+  // 進行度合い u に応じて放物線を計算する関数
+  const P = u => { const k = clamp(u, 0, 1); return { x: O.x + (b.lx - O.x) * k, y: O.y + (Math.min(b.ly, FEET - 4) - O.y) * k - a * 4 * k * (1 - k), r: 16 - 7 * k }; };
+  const q = b.t / T;
+  // 残像の描画
+  for (let i = 3; i >= 1; i--) { const p = P(q - i * .05); ctx.globalAlpha = .14 * (4 - i); ctx.fillStyle = '#ff6a00'; circ(p.x, p.y, p.r * .9); ctx.fill(); }
+  // ボール本体の描画(グラデーション)
+  ctx.globalAlpha = 1; const p = P(q), g = ctx.createRadialGradient(p.x - 3, p.y - 3, 2, p.x, p.y, p.r);
+  g.addColorStop(0, '#ffc07a'); g.addColorStop(.5, '#ff6a00'); g.addColorStop(1, '#b84500'); ctx.fillStyle = g; circ(p.x, p.y, p.r); ctx.fill();
+}
+
+// 照準(クロスヘア)の描画
+function drawAim() {
+  if (!G || G.mode === 'practice' || (G.ph !== 'tense' && G.ph !== 'flight')) return;
+  const { x, y } = cross;
+  for (let pass = 0; pass < 2; pass++) { // 黒フチと黄色の2回描画
+    ctx.lineWidth = pass ? 1.8 : 4; ctx.strokeStyle = pass ? '#fff1a8' : 'rgba(0,0,0,.6)';
+    circ(x, y, 22); ctx.stroke(); line(x - 34, y, x - 10, y); line(x + 10, y, x + 34, y); line(x, y - 34, x, y - 10); line(x, y + 10, x, y + 34);
+  }
+  ctx.fillStyle = '#fff1a8'; circ(x, y, 2); ctx.fill(); // 中心点
+}
+
+// フレーム毎の全描画呼び出し
+function draw() {
+  ctx.setTransform(scale, 0, 0, scale, 0, 0); // スケール適用
+  drawBG(); for (const s of splats) drawBlob(s.x, s.y, s.blob); // 背景と床のインク
+  drawClerk(G ? G.ch : CH[1]); drawCounter(); // 店員とカウンター
+  if (G) G.rb.slice().sort((a, b) => a.x - b.x).forEach(drawR); // 犯人 (奥から描画)
+  drawBall(); drawAim(); // ボールと照準
+}
+
+/* ---------- layout / input ---------- */
+// --- 8. 入力処理とメインループ ---
+// 画面リサイズへの追従とキャンバスサイズの調整
+function fit() {
+  const cs = getComputedStyle(wrap);
+  const aw = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const ah = wrap.clientHeight;
+  let w = Math.min(aw, ah * 1.6); if (w < 200) w = Math.max(200, aw); // アスペクト比1.6を保つ
+  const h = w / 1.6, dpr = Math.min(window.devicePixelRatio || 1, 2); // 高解像度ディスプレイ対応
+  stage.style.width = w + 'px'; stage.style.height = h + 'px';
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  scale = cv.width / W; // 描画用スケールの更新
+  stage.style.setProperty('--s', (w / W).toFixed(4));
+}
+if (window.ResizeObserver) new ResizeObserver(fit).observe(wrap);
+window.addEventListener('resize', fit);
+let lastP = null;
+
+// 入力座標から照準の内部座標(W, Hスケール)を計算
+function setCrossAbs(e) {
+  const b = stage.getBoundingClientRect();
+  cross.x = clamp((e.clientX - b.left) / b.width * W, 20, W - 20);
+  cross.y = clamp((e.clientY - b.top) / b.height * H, 40, H - 20);
+}
+// マウス・タッチ操作イベントリスナ
+stage.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') { setCrossAbs(e); if (e.button === 0) doThrow(); } // クリックで投擲
+  else { lastP = { x: e.clientX, y: e.clientY, id: e.pointerId }; try { stage.setPointerCapture(e.pointerId); } catch (err) {} }
+});
+stage.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') setCrossAbs(e); // マウス移動で照準移動
+  else if (lastP && lastP.id === e.pointerId) { // タッチスワイプ(相対移動)で照準移動
+    const k = W / stage.getBoundingClientRect().width * 1.25;
+    cross.x = clamp(cross.x + (e.clientX - lastP.x) * k, 20, W - 20);
+    cross.y = clamp(cross.y + (e.clientY - lastP.y) * k, 40, H - 20);
+    lastP.x = e.clientX; lastP.y = e.clientY;
+  }
+});
+['pointerup', 'pointercancel'].forEach(t => stage.addEventListener(t, () => { lastP = null; }));
+throwBtn.addEventListener('pointerdown', e => { e.preventDefault(); doThrow(); }); // 「投げる」ボタン
+
+/* ---------- wiring ---------- */
+// 各種ボタンのイベント紐付け
+$('mPractice').onclick = () => start('practice');$('mReal').onclick = () => start('practical'); $('mEndless').onclick = () => start('endless');$('rkReal').onclick = async () => info(await rankAll('practical'), CLOSE);
+$('rkEnd').onclick = async () => info(await rankAll('endless'), CLOSE);$('how').onclick = () => info(HOW, CLOSE);
+$('again').onclick = () => start(G.mode);$('toMenu').onclick = toMenu;
+$('quit').onclick = () => { if (!G || G.ph === 'over') return; info('<h3>RETIRE</h3><p>ゲームを中断してホームに戻りますか？（記録は残りません）</p>', [['ホームに戻る', toMenu], ['続ける', 0, 1]]); };
+$('bL').onclick = () => throwB('L'); $('bR').onclick = () => throwB('R');$('snd').onclick = () => { soundOn = !soundOn; $('snd').textContent = soundOn ? '音 ON' : '音 OFF'; $('snd').setAttribute('aria-pressed', soundOn); if (!soundOn) bgmStop(); else if (!G) bgmStart(); }; // サウンド切り替え
+
+// キーボード操作対応
+addEventListener('keydown', e => {
+  if (!G || G.ph === 'over' || $('info').classList.contains('show')) return;
+  if (G.mode === 'practice') { if (e.key === 'ArrowLeft') throwB('L'); if (e.key === 'ArrowRight') throwB('R'); } // 練習用左右投げ
+  else if (e.code === 'Space') { e.preventDefault(); throwB(); } // スペースキーで投擲
+});
+
+// アニメーションループ(requestAnimationFrame)
+let last = 0;
+function frame(ts) {
+  const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; update(dt); draw(); // 更新と描画
+  // ボタン状態(無効化/有効化)の切り替え
+  const can = !!G && G.ph === 'tense'; ['throw', 'bL', 'bR'].forEach(i => { if ($(i).disabled === can)$(i).disabled = !can; });
+  requestAnimationFrame(frame); // 次フレームの予約
+}
+fit(); requestAnimationFrame(frame); // 初回呼び出し
+})();
+</script>
+</body>
+</html>

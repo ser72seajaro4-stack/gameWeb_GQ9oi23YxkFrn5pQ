@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>はこむす</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Yu Gothic",Meiryo,sans-serif;background:linear-gradient(135deg,#fff7e8,#f3e9ff);color:#382d36;min-height:100vh;display:flex;justify-content:center;padding:28px 12px}
+.wrap{width:min(900px,100%);background:#fff;border-radius:24px;padding:26px;box-shadow:0 14px 45px #0002}
+h1{text-align:center;margin:0 0 4px;font-size:32px}
+.note{text-align:center;color:#766b73;margin:0 0 20px}
+.game{display:flex;gap:30px;justify-content:center;align-items:center;flex-wrap:wrap}
+.board-wrap{position:relative;padding-bottom:38px}
+.exit-label{position:absolute;bottom:0;left:25%;width:50%;height:34px;background:#5d3d2d;color:#fff;border-radius:0 0 10px 10px;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.board{width:360px;height:450px;background:#c89b67;border:10px solid #7b5134;border-radius:14px;position:relative;box-shadow:inset 0 0 0 3px #e4c394}
+.exit-opening{position:absolute;bottom:-3px;left:25%;width:50%;height:12px;background:#fff;border-radius:6px 6px 0 0;z-index:5}
+.cell{position:absolute;padding:4px}
+.piece{width:100%;height:100%;border-radius:10px;border:3px solid #5d3d2d;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:bold;user-select:none;cursor:grab;touch-action:none;box-shadow:0 4px 7px #0003;transition:transform .12s}
+.piece:active{cursor:grabbing}
+.ko{background:#f4c76b;color:#633f20;font-size:28px}
+.small{background:#9ec8ef;color:#23496b;font-size:17px}
+.tall{background:#d9a5d8;color:#633c62;font-size:17px}
+.info{width:300px;max-width:100%}
+.card{background:#faf7f3;border-radius:16px;padding:18px;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#fff;border-radius:12px;padding:12px;text-align:center;border:1px solid #eadfd5}
+.stat b{display:block;font-size:24px;margin-top:4px}
+button{border:0;border-radius:12px;padding:12px 16px;font-weight:bold;font-size:16px;cursor:pointer;background:#6d4c41;color:white;margin:4px}
+button:hover{filter:brightness(1.08)}
+button.secondary{background:#eee4dc;color:#4d3b34}
+#message{font-size:20px;font-weight:bold;text-align:center;min-height:30px}
+@media(max-width:500px){.board{width:300px;height:375px}.wrap{padding:18px}.ko{font-size:22px}}
+</style>
+<style>
+#prStart{position:fixed;inset:0;z-index:9999;background:#fff7e8;color:#382d36;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Yu Gothic","Hiragino Sans",Meiryo,sans-serif}
+#prStart.hide{display:none}
+.pr-box{width:min(560px,100%);text-align:center}
+.pr-box h1{font-size:clamp(34px,9vw,56px);margin:0 0 8px;letter-spacing:.06em;word-break:keep-all}
+.pr-box p.pr-sub{margin:0 0 28px;opacity:.8;word-break:keep-all;line-height:1.7}
+.pr-btn{display:block;width:min(300px,100%);margin:12px auto;padding:15px;border:0;border-radius:999px;font:700 18px inherit;font-family:inherit;cursor:pointer;background:#7b5134;color:#fff7e8}
+.pr-btn.g{background:transparent;color:#382d36;border:2px solid #7b5134}
+#prHow{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
+#prHow.show{display:flex}
+.pr-how{background:#ffffff;color:#382d36;border-radius:20px;padding:22px;width:min(640px,100%);max-height:92vh;overflow:auto;text-align:center;font-family:"Yu Gothic","Hiragino Sans",Meiryo,sans-serif}
+.pr-how h2{margin:0 0 14px}
+.pr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:16px}
+.pr-card{background:#fff7e8;border-radius:14px;padding:10px 8px 12px;display:flex;flex-direction:column;gap:4px;align-items:center}
+.pr-card svg{width:100%;max-width:150px;height:auto}
+.pr-card b{font-size:15px;word-break:keep-all}
+.pr-card span{font-size:13px;opacity:.85;word-break:keep-all;line-height:1.5}
+</style>
+</head>
+<body>
+<div id="prStart"><div class="pr-box"><h1>🏯 はこむす</h1><p class="pr-sub">大きな「娘」を<wbr>出口から<wbr>脱出させよう</p>
+<button class="pr-btn" id="prGo">スタート</button><button class="pr-btn g" id="prHowBtn">遊び方</button></div></div>
+<div id="prHow"><div class="pr-how"><h2>遊び方</h2><div class="pr-grid"><div class="pr-card"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="30" y="8" width="60" height="74" rx="5" fill="#c89b67" stroke="#7b5134" stroke-width="4"/><rect x="45" y="14" width="30" height="28" rx="4" fill="#f4c76a" stroke="#5d3d2d" stroke-width="2"/><text x="60" y="33" font-size="11" text-anchor="middle" font-weight="bold">娘</text><rect x="45" y="48" width="14" height="14" rx="3" fill="#9fc8ef" stroke="#5d3d2d" stroke-width="2"/><path d="M66 55 h16 m-5 -5 l5 5 l-5 5" stroke="#e5533d" stroke-width="3" fill="none"/></svg><b>ドラッグで動かす</b><span>上下左右に<wbr>スライド</span></div><div class="pr-card"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="30" y="8" width="60" height="74" rx="5" fill="#c89b67" stroke="#7b5134" stroke-width="4"/><rect x="35" y="30" width="14" height="28" rx="3" fill="#dba5d8" stroke="#5d3d2d" stroke-width="2"/><rect x="52" y="37" width="14" height="14" rx="3" fill="#9fc8ef" stroke="#5d3d2d" stroke-width="2"/><path d="M70 44 l12 0" stroke="#999" stroke-width="3"/><text x="60" y="76" font-size="13" text-anchor="middle" fill="#e5533d" font-weight="bold">✕</text><path d="M55 30 v-8" stroke="#e5533d" stroke-width="3"/></svg><b>すり抜け不可</b><span>ほかの駒は<wbr>通れない</span></div><div class="pr-card"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="30" y="8" width="60" height="74" rx="5" fill="#c89b67" stroke="#7b5134" stroke-width="4"/><rect x="45" y="50" width="30" height="28" rx="4" fill="#f4c76a" stroke="#5d3d2d" stroke-width="2"/><text x="60" y="68" font-size="11" text-anchor="middle" font-weight="bold">娘</text><rect x="45" y="82" width="30" height="6" fill="#5d3d2d"/></svg><b>出口から脱出</b><span>娘を<wbr>下の出口へ</span></div></div><button class="pr-btn" id="prHowClose">とじる</button></div></div>
+<script>(()=>{const s=document.getElementById('prStart'),h=document.getElementById('prHow');
+document.getElementById('prGo').onclick=()=>s.classList.add('hide');
+document.getElementById('prHowBtn').onclick=()=>h.classList.add('show');
+document.getElementById('prHowClose').onclick=()=>h.classList.remove('show');
+h.onclick=e=>{if(e.target===h)h.classList.remove('show')};})();</script>
+<div class="wrap">
+<h1>🏯 はこむす</h1>
+<p class="note" style="word-break:keep-all">駒を<wbr>動かして<wbr>「娘」を<wbr>出口から<wbr>脱出させよう！</p>
+<div class="game">
+  <div class="board-wrap">
+      <div id="board" class="board" aria-label="はこむすゲーム盤"></div>
+      <div class="exit-label">🚪 出口</div>
+    </div>
+  <div class="info">
+    <div class="card">
+      <div id="message">娘を出口へ導こう！</div>
+    </div>
+    <div class="card stats">
+      <div class="stat">手数<b id="moves">0</b></div>
+      <div class="stat">ベスト<b id="best">—</b></div>
+    </div>
+    <div class="card">
+      <b>操作方法</b>
+      <p style="word-break:keep-all">駒を<wbr>マウスまたは<wbr>指で<wbr>ドラッグして、<wbr>上下左右に<wbr>動かします。</p>
+      <p style="word-break:keep-all">駒は<wbr>他の駒を<wbr>通り抜けられません。</p>
+    </div>
+    <div style="text-align:center">
+      <button onclick="resetGame()">最初から</button>
+      <button class="secondary" onclick="undo()">1手戻す</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const W=4,H=5;
+const start=[
+ {id:"ko",name:"娘",x:1,y:0,w:2,h:2,type:"ko"},
+ {id:"a",name:"",x:0,y:0,w:1,h:2,type:"tall"},
+ {id:"b",name:"",x:3,y:0,w:1,h:2,type:"tall"},
+ {id:"c",name:"",x:0,y:2,w:1,h:2,type:"tall"},
+ {id:"d",name:"",x:3,y:2,w:1,h:2,type:"tall"},
+ {id:"e",name:"",x:1,y:2,w:1,h:1,type:"small"},
+ {id:"f",name:"",x:2,y:2,w:1,h:1,type:"small"},
+ {id:"g",name:"",x:1,y:3,w:1,h:1,type:"small"},
+ {id:"h",name:"",x:2,y:3,w:1,h:1,type:"small"},
+ {id:"i",name:"",x:0,y:4,w:1,h:1,type:"small"},
+ {id:"j",name:"",x:3,y:4,w:1,h:1,type:"small"},
+];
+let pieces=[],history=[],moves=0,best=localStorage.getItem("hakoiriBest");
+
+function clone(){return JSON.parse(JSON.stringify(pieces))}
+function resetGame(){pieces=cloneStart();history=[];moves=0;render();message("娘を出口へ導こう！")}
+function cloneStart(){return JSON.parse(JSON.stringify(start))}
+function message(t){document.getElementById("message").textContent=t}
+function render(){
+ const board=document.getElementById("board"); board.innerHTML="";
+ const exit=document.createElement("div"); exit.className="exit-opening"; board.appendChild(exit);
+ const cw=100/4,ch=100/5;
+ pieces.forEach(p=>{
+   const cell=document.createElement("div"); cell.className="cell";
+   cell.style.left=(p.x*cw)+"%";cell.style.top=(p.y*ch)+"%";
+   cell.style.width=(p.w*cw)+"%";cell.style.height=(p.h*ch)+"%";
+   const el=document.createElement("div");el.className="piece "+p.type;
+   el.textContent=p.name;el.dataset.id=p.id;
+   el.addEventListener("pointerdown",startDrag);
+   cell.appendChild(el);board.appendChild(cell);
+ });
+ document.getElementById("moves").textContent=moves;
+ document.getElementById("best").textContent=best??"—";
+}
+function occupied(p,skip){
+ const cells=new Set();
+ pieces.forEach(q=>{
+  if(q.id===skip) return;
+  for(let y=q.y;y<q.y+q.h;y++)for(let x=q.x;x<q.x+q.w;x++)cells.add(x+","+y);
+ });
+ for(let y=p.y;y<p.y+p.h;y++)for(let x=p.x;x<p.x+p.w;x++){
+   if(x<0||x>=W||y<0||y>=H)return true;
+   if(cells.has(x+","+y))return true;
+ }
+ return false;
+}
+function canMove(p,dx,dy){
+ const q={...p,x:p.x+dx,y:p.y+dy};
+ return !occupied(q,p.id);
+}
+function move(p,dx,dy){
+ if(!canMove(p,dx,dy))return false;
+ history.push(clone());
+ p.x+=dx;p.y+=dy;moves++;
+ render();
+ checkWin();
+ return true;
+}
+function startDrag(ev){
+ const id=ev.currentTarget.dataset.id;
+ const p=pieces.find(x=>x.id===id);
+ const sx=ev.clientX,sy=ev.clientY;
+ let done=false;
+ ev.currentTarget.setPointerCapture(ev.pointerId);
+ function up(e){
+  if(done)return;done=true;
+  const dx=e.clientX-sx,dy=e.clientY-sy;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<15)return;
+  if(Math.abs(dx)>Math.abs(dy)) move(p,dx>0?1:-1,0);
+  else move(p,0,dy>0?1:-1);
+  ev.currentTarget.removeEventListener("pointerup",up);
+ }
+ ev.currentTarget.addEventListener("pointerup",up,{once:true});
+}
+function undo(){
+ if(!history.length)return;
+ pieces=history.pop();moves=Math.max(0,moves-1);message("1手戻しました");render();
+}
+function checkWin(){
+ const p=pieces.find(x=>x.id==="ko");
+ if(p.x===1&&p.y===3){
+   message("🎉 クリア！娘が脱出しました！");
+   if(best===null||moves<Number(best)){best=moves;localStorage.setItem("hakoiriBest",best)}
+   render();
+ }
+}
+resetGame();
+</script>
+</body>
+</html>
