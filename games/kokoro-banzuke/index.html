@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  ココロ番付 ― あの人の 1着・2着・3着 を当てろ！
+  ------------------------------------------------------------
+  お題・プログラム・得点ルール・性格診断はすべてオリジナルです。
+  © 2026 ibuki_Sunsea All Rights Reserved.
+  ============================================================
+-->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ココロ番付</title>
+<style>
+  :root{
+    --bg:#fff8ef; --ink:#2b2340; --sub:#6d6585; --card:#ffffff;
+    --gold:#e8b62c; --silver:#a9b3c2; --bronze:#c98450;
+    --accent:#ff6b6b; --ok:#2fb67c; --warn:#f2a93b; --line:#eadfce;
+    --couple:#ff7aa2; --family:#ff9f43; --friend:#3fa7ff; --honne:#e0475b; --psy:#9b6bff; --mix:#2b2340;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+    background:var(--bg); color:var(--ink);
+    background-image:radial-gradient(circle at 15% 10%,#ffe3c2 0,transparent 35%),radial-gradient(circle at 90% 85%,#ffd6e0 0,transparent 35%);
+    background-attachment:fixed;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));min-height:100%}
+  .screen{display:none;animation:fade .35s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  h1,h2,h3{margin:0}
+  .btn{
+    display:block;width:100%;border:none;border-radius:14px;padding:15px 18px;
+    font:inherit;font-weight:700;font-size:17px;cursor:pointer;
+    background:var(--ink);color:#fff;box-shadow:0 4px 0 #120d22;transition:transform .08s, box-shadow .08s, opacity .2s;
+  }
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #120d22}
+  .btn.accent{background:var(--accent);box-shadow:0 4px 0 #c94848}
+  .btn.ghost{background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--line);border:2px solid var(--line)}
+  .btn.small{padding:10px 14px;font-size:14px;width:auto;display:inline-block}
+  .btn:disabled{opacity:.35;pointer-events:none}
+  .stack>*+*{margin-top:12px}
+  .card{background:var(--card);border-radius:var(--radius);padding:18px;box-shadow:0 6px 20px rgba(43,35,64,.08);border:1px solid var(--line)}
+  .muted{color:var(--sub);font-size:14px}
+  .center{text-align:center}
+
+  /* ---------- スタート画面 ---------- */
+  .title-area{text-align:center;padding:26px 0 10px}
+  .hero-ice{display:flex;justify-content:center;margin:0 auto 10px;height:150px}
+  .hero-ice .cone{animation:rise .6s cubic-bezier(.2,1.4,.4,1) both}
+  .hero-ice .scoop{animation:drop .6s cubic-bezier(.3,1.5,.5,1) both}
+  .hero-ice .scoop:nth-child(1){animation-delay:.45s}
+  .hero-ice .scoop:nth-child(2){animation-delay:.8s}
+  .hero-ice .scoop:nth-child(3){animation-delay:1.15s}
+  .hero-ice .cherry{animation:pop .5s cubic-bezier(.3,1.8,.5,1) 1.55s both}
+  .hero-ice .ice{animation:sway 2.8s ease-in-out 2.2s infinite;transform-origin:bottom center}
+  @keyframes rise{from{transform:scaleY(0);transform-origin:top}to{transform:scaleY(1);transform-origin:top}}
+  @keyframes pop{from{transform:scale(0) translateY(-30px)}to{transform:none}}
+  @keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+  .copy{font-size:12px;color:var(--sub);text-align:center;margin-top:18px;line-height:1.6}
+  .logo{font-size:44px;font-weight:900;letter-spacing:.06em;line-height:1.1}
+  .logo span{color:var(--accent)}
+  .tagline{margin-top:8px;font-weight:700;color:var(--sub)}
+  .notice{border:2px dashed #e07a3f;background:#fff3e6;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.65;color:#7a3b12}
+  .notice b{display:block;font-size:15px;margin-bottom:4px;color:#c4461a}
+
+  /* ---------- アイス ---------- */
+  .ice{display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+  .ice .stack-s{display:flex;flex-direction:column-reverse;align-items:center}
+  .scoop{width:46px;height:38px;border-radius:50% 50% 44% 44%/60% 60% 40% 40%;margin-top:-12px;position:relative;box-shadow:inset -5px -6px 0 rgba(0,0,0,.10), inset 4px 4px 0 rgba(255,255,255,.35);border:1.5px solid rgba(0,0,0,.08)}
+  .scoop.drop{animation:drop .55s cubic-bezier(.3,1.5,.5,1) both}
+  @keyframes drop{from{transform:translateY(-90px);opacity:0}to{transform:none;opacity:1}}
+  .cone{width:0;height:0;border-left:22px solid transparent;border-right:22px solid transparent;border-top:50px solid #d9a25b;position:relative;margin-top:-6px;filter:drop-shadow(0 2px 0 #b07a36)}
+  .cherry{width:16px;height:16px;border-radius:50%;background:#d7263d;margin-bottom:-8px;position:relative;z-index:2;box-shadow:inset -3px -3px 0 rgba(0,0,0,.15)}
+  .cherry::before{content:"";position:absolute;width:2px;height:12px;background:#4b7a2a;left:9px;top:-10px;transform:rotate(18deg)}
+  .sprinkles{font-size:11px;font-weight:800;color:var(--sub);min-height:16px}
+  .ice.big .scoop{width:58px;height:48px;margin-top:-15px}
+  .ice.big .cone{border-left-width:28px;border-right-width:28px;border-top-width:64px}
+  .ice.mini .scoop{width:30px;height:25px;margin-top:-8px}
+  .ice.mini .cone{border-left-width:14px;border-right-width:14px;border-top-width:32px}
+
+  .ice .body{position:relative;display:flex;flex-direction:column;align-items:center}
+  .whip{width:40px;height:26px;position:relative;margin-bottom:-14px;z-index:2}
+  .whip::before,.whip::after{content:"";position:absolute;background:#fffefa;border:1.5px solid #ece4d6;border-radius:50%}
+  .whip::before{width:40px;height:18px;left:0;bottom:0}
+  .whip::after{width:22px;height:20px;left:9px;bottom:8px;border-radius:50% 50% 40% 40%}
+  .sauce{position:absolute;left:50%;top:-8px;width:44px;height:var(--sh);overflow:hidden;transform:translateX(-50%);z-index:1;pointer-events:none;
+    background:repeating-linear-gradient(-35deg,transparent 0 9px,var(--sc) 9px 15px);
+    -webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent);border-radius:50% 50% 30% 30%;opacity:.92}
+  .ice .cherry{z-index:3}
+  .top-pop{animation:pop .5s cubic-bezier(.3,1.8,.5,1) both}
+  .sauce.top-pop{animation:sauce .7s ease both}
+  @keyframes sauce{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+
+  /* ---------- 設定画面 ---------- */
+  .label{font-weight:800;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .player-row{display:flex;gap:8px;margin-bottom:8px}
+  .player-row input{flex:1;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:2px solid var(--line);background:#fffdf9;outline:none}
+  .player-row input:focus{border-color:var(--ink)}
+  .player-row button{width:46px;border:none;border-radius:12px;background:#f3ece2;font-size:20px;cursor:pointer;color:var(--sub)}
+  .genres{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .genre{border:3px solid transparent;border-radius:16px;padding:14px 10px;text-align:center;cursor:pointer;color:#fff;font-weight:800;user-select:none;transition:transform .1s}
+  .genre .em{font-size:28px;display:block}
+  .genre small{display:block;font-weight:500;font-size:11px;opacity:.9;margin-top:2px}
+  .genre.sel{border-color:var(--ink);transform:scale(1.03);box-shadow:0 0 0 3px #fff inset}
+  .g-head{grid-column:1/-1;font-size:12px;font-weight:800;color:var(--sub);margin:6px 0 -2px 2px}
+  .genre{position:relative}
+  .genre .ck{position:absolute;top:6px;right:8px;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--ink);font-size:13px;display:flex;align-items:center;justify-content:center}
+  .genre:not(.sel){opacity:.55}
+  .genre.psy{grid-column:1/-1}
+  .seg{display:flex;background:#f3ece2;border-radius:12px;padding:4px}
+  .seg button{flex:1;border:none;background:transparent;padding:10px;font:inherit;font-weight:700;border-radius:9px;cursor:pointer;color:var(--sub)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+  .check{display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer}
+  .check input{width:22px;height:22px;accent-color:var(--accent)}
+
+  /* ---------- ゲーム共通 ---------- */
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .pill{display:inline-block;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:800;color:#fff}
+  .home-btn{position:fixed;z-index:40;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:none;align-items:center;gap:6px;border:2px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-weight:800;font-size:14px;padding:8px 14px;border-radius:999px;cursor:pointer;box-shadow:0 4px 12px rgba(43,35,64,.12)}
+  .home-btn:active{transform:scale(.96)}
+  body.ingame .home-btn{display:flex}
+  body.ingame .wrap{padding-top:calc(60px + env(safe-area-inset-top))}
+  .quit{background:none;border:none;color:var(--sub);font:inherit;font-size:14px;cursor:pointer;padding:6px}
+  .hero{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:20px;flex-shrink:0}
+  .lens{display:inline-block;font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px;background:#f3ece2;color:var(--sub)}
+  .qtext{font-size:22px;font-weight:900;line-height:1.45;margin:6px 0 14px}
+  .opts{display:grid;gap:8px}
+  .opt{position:relative;display:flex;align-items:center;gap:12px;background:#fffdf9;border:2px solid var(--line);border-radius:14px;padding:11px 14px;font-weight:700;font-size:16px;cursor:pointer;user-select:none;transition:transform .08s,border-color .15s,background .15s}
+  .opt .lt{width:30px;height:30px;border-radius:50% 50% 44% 44%/60% 60% 40% 40%;flex-shrink:0;border:1.5px solid rgba(0,0,0,.12);box-shadow:inset -3px -4px 0 rgba(0,0,0,.10), inset 3px 3px 0 rgba(255,255,255,.35)}
+  .opt .fl{font-size:10px;color:var(--sub);font-weight:700;display:block;line-height:1}
+  .opt.readonly{cursor:default}
+  .opt:not(.readonly):active{transform:scale(.98)}
+  .opt .rk{margin-left:auto;min-width:52px;text-align:center;border-radius:10px;padding:4px 8px;font-size:14px;font-weight:900;color:#fff;display:none}
+  .opt.r1{border-color:var(--gold);background:#fff8dd} .opt.r1 .rk{display:block;background:var(--gold)}
+  .opt.r2{border-color:var(--silver);background:#f3f6fa} .opt.r2 .rk{display:block;background:var(--silver)}
+  .opt.r3{border-color:var(--bronze);background:#fbefe6} .opt.r3 .rk{display:block;background:var(--bronze)}
+  .picked-bar{display:flex;gap:8px;margin:14px 0}
+  .picked-bar div{flex:1;border-radius:12px;padding:8px 6px;text-align:center;font-size:12px;font-weight:800;border:2px dashed var(--line);color:var(--sub);min-height:56px}
+  .picked-bar div.f1{border:2px solid var(--gold);background:#fff8dd;color:var(--ink)}
+  .picked-bar div.f2{border:2px solid var(--silver);background:#f3f6fa;color:var(--ink)}
+  .picked-bar div.f3{border:2px solid var(--bronze);background:#fbefe6;color:var(--ink)}
+  .picked-bar span{display:block;font-size:14px;margin-top:3px}
+
+  /* ---------- お題発表（主役と問題文を主役に） ---------- */
+  .qp-hero{text-align:center;padding:6px 0 4px;position:relative}
+  .qp-genre{position:absolute;right:0;top:0}
+  .qp-label{font-weight:800;color:var(--sub);font-size:14px;letter-spacing:.1em}
+  .qp-avatar{width:88px;height:88px;border-radius:50%;margin:10px auto 8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:40px;border:5px solid #fff;box-shadow:0 8px 22px rgba(43,35,64,.18);animation:pop .5s cubic-bezier(.3,1.8,.5,1) both}
+  .qp-name{font-size:30px;font-weight:900;line-height:1.2}
+  .qp-name small{font-size:16px;color:var(--sub);margin-left:4px}
+  .qp-q{margin:16px 0 14px;background:var(--ink);color:#fff;border-radius:22px;padding:20px 18px 22px;text-align:center;box-shadow:0 8px 0 #120d22;position:relative}
+  .qp-q::before{content:"";position:absolute;top:-10px;left:50%;transform:translateX(-50%);border:10px solid transparent;border-top:0;border-bottom-color:var(--ink)}
+  .qp-q .lens{background:rgba(255,255,255,.14);color:#fff}
+  .qp-text{font-size:26px;font-weight:900;line-height:1.45;margin-top:10px}
+  .qp-opts-title{font-size:12px;font-weight:800;color:var(--sub);margin:0 0 6px 4px}
+  .qp-opts{display:flex;flex-wrap:wrap;gap:6px}
+  .qp-opts span.o{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--sub);background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 5px}
+  .qp-opts i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.15);flex-shrink:0}
+
+  /* ---------- 受け渡し画面 ---------- */
+  .handoff{text-align:center;padding:40px 10px}
+  .phone{font-size:72px;animation:wob 1.6s ease-in-out infinite}
+  @keyframes wob{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+  .handoff .who{font-size:30px;font-weight:900;margin:14px 0 6px}
+  .secret{display:inline-block;background:#2b2340;color:#fff;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:700;margin-top:6px}
+
+  /* ---------- 結果発表 ---------- */
+  .reveal-slots{display:grid;gap:10px;margin:16px 0}
+  .slot{perspective:800px;height:60px}
+  .slot-inner{position:relative;width:100%;height:100%;transition:transform .7s cubic-bezier(.3,1.4,.5,1);transform-style:preserve-3d}
+  .slot.open .slot-inner{transform:rotateX(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;display:flex;align-items:center;padding:0 16px;font-weight:900;font-size:18px;gap:12px}
+  .face.front{background:#2b2340;color:#fff;justify-content:center;letter-spacing:.2em}
+  .face.back{transform:rotateX(180deg);color:var(--ink);border:3px solid}
+  .slot.s1 .back{background:#fff8dd;border-color:var(--gold)}
+  .slot.s2 .back{background:#f3f6fa;border-color:var(--silver)}
+  .slot.s3 .back{background:#fbefe6;border-color:var(--bronze)}
+  .medal{min-width:42px;height:38px;border-radius:19px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;flex-shrink:0;padding:0 6px}
+  .s1 .medal{background:var(--gold)} .s2 .medal{background:var(--silver)} .s3 .medal{background:var(--bronze)}
+  .parlor{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:flex-end;background:linear-gradient(#fff,#fff6ea);border:2px solid var(--line);border-radius:16px;padding:16px 8px 10px;margin:4px 0 14px;min-height:150px}
+  .parlor .col{display:flex;flex-direction:column;align-items:center;width:72px}
+  .parlor .nm{font-size:12px;font-weight:800;margin-top:6px;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .results{display:grid;gap:10px}
+  .res{background:#fffdf9;border:2px solid var(--line);border-radius:14px;padding:12px;animation:fade .4s both}
+  .res-head{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+  .res-pts{font-size:22px;font-weight:900;color:var(--accent)}
+  .chips{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .chip{font-size:12px;font-weight:800;padding:5px 9px;border-radius:9px;background:#eee;color:#888}
+  .chip.hit{background:var(--ok);color:#fff}
+  .chip.near{background:var(--warn);color:#fff}
+  .badge{font-size:12px;font-weight:900;padding:3px 9px;border-radius:999px;background:var(--ink);color:#fff;margin-left:6px}
+  .badge.perfect{background:linear-gradient(90deg,#ff6b6b,#e8b62c);animation:pulse 1s infinite}
+  @keyframes pulse{50%{transform:scale(1.08)}}
+  .bonus{background:#f4efff;border:2px solid #d9c8ff;border-radius:14px;padding:12px;font-weight:700;font-size:14px}
+  .board{display:grid;gap:6px;margin-top:8px}
+  .board-row{display:flex;align-items:center;gap:10px;font-weight:700}
+  .bar{flex:1;height:10px;background:#f3ece2;border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;transition:width .8s ease}
+  .confetti{position:fixed;top:-10px;width:10px;height:14px;z-index:99;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+
+  .topmark{font-size:16px;margin-top:4px}
+  .topmark small{font-size:11px;color:var(--sub);font-weight:800}
+  .sprinkles{font-size:15px}
+  .pf-overlay{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(43,35,64,.72);overflow:hidden}
+  .pf-overlay.show{display:flex;animation:fade .2s}
+  .pf-rays{position:absolute;width:200vmax;height:200vmax;background:repeating-conic-gradient(rgba(255,214,90,.35) 0 10deg,transparent 10deg 20deg);animation:spin 6s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .pf-box{position:relative;text-align:center;color:#fff;animation:boom .7s cubic-bezier(.2,1.8,.4,1) both}
+  @keyframes boom{0%{transform:scale(.2) rotate(-20deg);opacity:0}100%{transform:none;opacity:1}}
+  .pf-ice{font-size:110px;animation:bounce 1s ease-in-out .7s infinite;filter:drop-shadow(0 8px 16px rgba(0,0,0,.35))}
+  @keyframes bounce{50%{transform:translateY(-14px) scale(1.06)}}
+  .pf-title{font-size:64px;font-weight:900;letter-spacing:.08em;background:linear-gradient(90deg,#ff6b6b,#ffd25a,#7ee0ff,#ff7aa2);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #fff}
+  .pf-sub{font-weight:800;opacity:.9}
+  .pf-who{font-size:24px;font-weight:900;margin-top:8px}
+
+  /* ---------- 最終結果 ---------- */
+  .tower{display:flex;gap:8px;justify-content:center;align-items:flex-end;flex-wrap:wrap;padding:10px 0}
+  .tower .col{display:flex;flex-direction:column;align-items:center;width:70px}
+  .tower .nm{font-size:12px;font-weight:800;margin-top:6px;text-align:center}
+  .tower .sc{font-size:18px;font-weight:900;color:var(--accent)}
+  .rank-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:#fffdf9;border:2px solid var(--line);margin-bottom:8px;font-weight:800}
+  .rank-row .no{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:var(--sub);flex-shrink:0;font-size:13px}
+  .rank-row.n1 .no{background:var(--gold)} .rank-row.n2 .no{background:var(--silver)} .rank-row.n3 .no{background:var(--bronze)}
+  .rank-row .sc{margin-left:auto;font-size:20px}
+  .psy-card{border-radius:16px;padding:16px;color:#fff;margin-bottom:10px;background:linear-gradient(135deg,#7b4dff,#c56bff)}
+  .psy-card h3{font-size:20px;margin:4px 0 6px}
+  .psy-card p{margin:6px 0 0;font-size:14px;line-height:1.6;opacity:.95}
+  .axis{margin-top:8px;font-size:12px;font-weight:700}
+  .axis .ab{display:flex;justify-content:space-between}
+  .axis .track{height:9px;border-radius:9px;background:rgba(255,255,255,.3);overflow:hidden;margin-top:3px}
+  .axis .track i{display:block;height:100%;background:#fff;border-radius:9px}
+  .psy-other{margin-top:10px;background:rgba(255,255,255,.18);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.6}
+  .psy-note{font-size:11px;opacity:.8;margin-top:8px}
+
+  /* ---------- モーダル ---------- */
+  .modal{position:fixed;inset:0;background:rgba(20,14,35,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal.show{display:flex}
+  .modal .card{max-width:520px;width:100%;max-height:86vh;overflow:auto}
+  .rules h3{font-size:16px;margin:14px 0 6px}
+  .rules p,.rules li{font-size:14px;line-height:1.7}
+  .rules ul{padding-left:20px;margin:4px 0}
+  table.pts{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+  table.pts td{padding:7px 6px;border-bottom:1px solid var(--line)}
+  table.pts td:last-child{text-align:right;font-weight:900;white-space:nowrap}
+  .flv-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .flv-list span{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;background:#fffdf9;border:1px solid var(--line);border-radius:999px;padding:3px 9px 3px 4px}
+  .flv-list i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ================= スタート画面 ================= -->
+  <section id="s-start" class="screen active">
+    <div class="title-area">
+      <div class="hero-ice" id="heroIce"></div>
+      <h1 class="logo">ココロ<span>番付</span></h1>
+      <p class="tagline">― あの人の 1着・2着・3着 を当てろ！ ―</p>
+    </div>
+    <div class="stack">
+      <button class="btn accent" onclick="show('s-setup')">はじめる</button>
+      <button class="btn ghost" onclick="openRules()">あそびかた</button>
+    </div>
+    <p class="copy">2〜8人／ジャンルは複数選べる（デフォルト・場面別・性格診断）<br>© 2026 ibuki_Sunsea All Rights Reserved.</p>
+  </section>
+
+  <!-- ================= 設定画面 ================= -->
+  <section id="s-setup" class="screen">
+    <div class="topbar">
+      <button class="quit" onclick="show('s-start')">← もどる</button>
+      <span class="muted">ゲーム設定</span>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <div class="label">プレイヤー <span class="muted" id="pcount"></span></div>
+        <div id="players"></div>
+        <button class="btn ghost small" id="addP" onclick="addPlayer()">＋ プレイヤーを追加</button>
+      </div>
+      <div class="card">
+        <div class="label">ジャンル</div>
+        <div class="genres" id="genres"></div>
+        <p class="muted" id="g-note" style="margin:10px 0 0"></p>
+      </div>
+      <div class="card">
+        <div class="label">1人あたりの主役回数</div>
+        <div class="seg" id="perSeg"></div>
+        <p class="muted" id="qinfo" style="margin:8px 0 0"></p>
+        <hr style="border:none;border-top:1px solid var(--line);margin:14px 0">
+        <label class="check"><input type="checkbox" id="dbl" checked> 各プレイヤーの最終問題は得点2倍</label>
+      </div>
+      <button class="btn accent" onclick="startGame()">ゲームスタート！</button>
+    </div>
+  </section>
+
+  <!-- ================= お題発表 ================= -->
+  <section id="s-question" class="screen">
+    <div class="topbar"><span id="q-progress" class="muted"></span></div>
+    <div class="qp-hero">
+      <span class="pill qp-genre" id="q-genre"></span>
+      <div class="qp-label">今回の主役は</div>
+      <div class="qp-avatar" id="q-avatar"></div>
+      <div class="qp-name" id="q-name"></div>
+    </div>
+    <div class="qp-q">
+      <span class="lens" id="q-lens"></span>
+      <div class="qp-text" id="q-text"></div>
+    </div>
+    <div class="qp-opts-title">選択肢</div>
+    <div class="qp-opts" id="q-opts"></div>
+    <p class="muted center" style="margin:12px 0 0;font-size:13px">主役は本当の 1着〜3着 を、ほかの人はそれを予想します</p>
+    <div class="stack" style="margin-top:14px">
+      <button class="btn accent" onclick="goAnswer()">主役が答える →</button>
+      <button class="btn ghost" id="reroll" onclick="reroll()">🔄 お題をチェンジ（1問につき1回）</button>
+    </div>
+  </section>
+
+  <!-- ================= 受け渡し ================= -->
+  <section id="s-handoff" class="screen">
+    <div class="handoff">
+      <div class="phone" id="h-icon">📱</div>
+      <div class="muted" id="h-pre"></div>
+      <div class="who" id="h-who"></div>
+      <div id="h-msg" class="muted"></div>
+      <div id="h-secret" class="secret">🤫 ほかの人は画面を見ないでね</div>
+      <div style="margin-top:34px"><button class="btn accent" id="h-ok">準備OK</button></div>
+    </div>
+  </section>
+
+  <!-- ================= 選択 ================= -->
+  <section id="s-pick" class="screen">
+    <div class="topbar"><span class="pill" id="p-role" style="background:var(--ink)"></span><span class="muted" id="p-who"></span></div>
+    <div class="card">
+      <div class="muted" id="p-sub"></div>
+      <span class="lens" id="p-lens" style="margin-top:6px"></span>
+      <div class="qtext" id="p-text" style="font-size:19px"></div>
+      <div class="opts" id="p-opts"></div>
+      <div class="picked-bar" id="p-bar"></div>
+      <p class="muted center" style="margin:0">1着 → 2着 → 3着 の順にタップ。もう一度タップで取り消し</p>
+    </div>
+    <div class="stack" style="margin-top:14px">
+      <button class="btn accent" id="p-ok" disabled>これで決定！</button>
+    </div>
+  </section>
+
+  <!-- ================= 結果発表 ================= -->
+  <section id="s-reveal" class="screen">
+    <div class="topbar"><span id="r-progress" class="muted"></span><span class="pill" id="r-mult" style="background:var(--accent);display:none">得点2倍！</span></div>
+    <div class="card">
+      <div class="muted"><b id="r-name"></b> さんの本当の答えは…</div>
+      <div class="qtext" id="r-text" style="font-size:18px;margin-bottom:4px"></div>
+      <div class="reveal-slots" id="r-slots"></div>
+      <div class="muted" style="font-weight:800">🍦 当てた着順だけ、アイスが積み上がる！</div>
+      <div class="parlor" id="r-parlor"></div>
+      <button class="btn" id="r-open">めくる！</button>
+      <div id="r-results" style="display:none" class="stack"></div>
+    </div>
+    <div class="stack" style="margin-top:14px">
+      <button class="btn accent" id="r-next" style="display:none" onclick="nextTurn()">次の問題へ →</button>
+    </div>
+  </section>
+
+  <!-- ================= 最終結果 ================= -->
+  <section id="s-final" class="screen">
+    <div class="title-area" style="padding-top:10px">
+      <div style="font-size:54px">🏆</div>
+      <h2 style="font-size:28px;font-weight:900">最終結果</h2>
+    </div>
+    <div class="stack">
+      <div class="card"><div class="label">🍨 アイスタワー</div><div class="tower" id="f-tower"></div><div id="f-rank"></div></div>
+      <div class="card" id="f-pair-card"><div class="label">💞 いちばんの理解者</div><div id="f-pair"></div></div>
+      <div class="card" id="f-psy-card"><div class="label">🔮 ココロ性格診断</div><div id="f-psy"></div></div>
+      <button class="btn accent" onclick="startGame()">同じメンバーでもう一度</button>
+      <button class="btn ghost" onclick="show('s-setup')">設定を変える</button>
+      <button class="btn ghost" onclick="show('s-start')">タイトルへ</button>
+    </div>
+  </section>
+</div>
+
+<div id="perfect" class="pf-overlay"><div class="pf-rays"></div><div class="pf-box"><div class="pf-ice">🍨</div><div class="pf-title">満点！</div><div class="pf-sub">3つとも着順までピッタリ</div><div class="pf-who" id="pf-who"></div></div></div>
+<button class="home-btn" onclick="askQuit()" aria-label="ホームに戻る">🏠 ホーム</button>
+
+<!-- ================= モーダル ================= -->
+<div class="modal" id="m-rules" onclick="if(event.target===this)closeModal('m-rules')">
+  <div class="card rules">
+    <h2>あそびかた</h2>
+    <p>毎回ひとりが「主役」。お題の7つの選択肢から、主役が<b>本当に思う 1着〜3着</b>をこっそり決めます。ほかの人は、主役がどう着順をつけるか<b>予想</b>します。</p>
+    <p class="muted">選択肢の印は定番アイス7種です。</p>
+    <div class="flv-list" id="flvList"></div>
+    <h3>ジャンルについて</h3>
+    <p>ジャンルは「誰を思い浮かべて・どんな場面で答えるか」の目安です。同じような質問でも、恋人と行くなら・親友と行くなら、で答えが変わります。ジャンルは複数選べます（性格診断だけは単独）。</p>
+    <p><b>デフォルト：</b>カップル・家族・親友・本音トーク<br><b>場面別：</b>初対面・飲み会・旅行先・職場・誕生日会・帰省・もしもの世界</p>
+    <h3>1問の流れ</h3>
+    <ul>
+      <li>お題をみんなで読む（気に入らなければ1回だけチェンジOK）</li>
+      <li>スマホを主役に渡して、本当の1着〜3着を入力</li>
+      <li>予想する人に順番に回して、それぞれ予想を入力</li>
+      <li>みんなで画面を見て、3着→2着→1着の順にめくる。当てた分だけアイスが積み上がる！</li>
+    </ul>
+    <h3>得点（予想した人）</h3>
+    <table class="pts">
+      <tr><td>🍦 シングル（着順まで1つ的中）</td><td>2点</td></tr>
+      <tr><td>🍦🍦 ダブル（着順まで2つ的中）</td><td>4点</td></tr>
+      <tr><td>🍨 満点（3つとも着順まで的中）</td><td>10点</td></tr>
+      <tr><td>トッピング（3着以内だけど着順ちがい）<br><small>🍒さくらんぼ → 🌈ソース → ☁ホイップ</small></td><td>1つにつき +1点</td></tr>
+    </table>
+    <h3>得点（主役）</h3>
+    <table class="pts">
+      <tr><td>4点以上とった人（わかってくれた人）</td><td>1人につき 1点</td></tr>
+      <tr><td>💞 以心伝心ボーナス（誰かが満点）</td><td>+3点</td></tr>
+    </table>
+    <h3>ラスト1周は得点2倍</h3>
+    <p>それぞれのプレイヤーが主役になる最後の問題（最後の1周）は、その問題の得点がすべて2倍になります。</p>
+    <h3>本音トーク</h3>
+    <p>答えにくい・気まずくなりやすいお題を集めたジャンルです。全員がOKのときだけ選んでください。</p>
+    <h3>性格診断</h3>
+    <p>「エネルギーの向き・ものの見方・決め方・進め方」の4つの軸で、主役の答えからタイプを診断します。精度のため、ほかのジャンルとは一緒に遊べません。主役は1人8問以上（各軸2問ずつ）出題されます。みんなの予想から「まわりから見たあなた」もわかります。遊びのための診断です。</p>
+    <button class="btn" style="margin-top:14px" onclick="closeModal('m-rules')">とじる</button>
+  </div>
+</div>
+
+<div class="modal" id="m-honne" onclick="if(event.target===this)closeModal('m-honne')">
+  <div class="card center">
+    <div style="font-size:40px">🌶️</div>
+    <h3 style="margin:6px 0 8px">本音トークで遊びますか？</h3>
+    <p class="muted" style="line-height:1.7">お金・見た目・恋愛観など、答えにくいお題が出ます。<br>参加する<b>全員がOK</b>のときだけ選んでください。</p>
+    <div class="stack" style="margin-top:14px">
+      <button class="btn accent" onclick="closeModal('m-honne');setup.genres=setup.genres.filter(x=>x!=='psy').concat('honne');renderSetup()">全員OK！ 本音トークにする</button>
+      <button class="btn ghost" onclick="closeModal('m-honne')">やめておく</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="m-quit" onclick="if(event.target===this)closeModal('m-quit')">
+  <div class="card center">
+    <h3 style="margin-bottom:8px">ホームに戻りますか？</h3>
+    <p class="muted">ゲームを中断すると、ここまでの得点は消えてしまいます</p>
+    <div class="stack" style="margin-top:14px">
+      <button class="btn accent" onclick="closeModal('m-quit');show('s-start')">🏠 ホームに戻る</button>
+      <button class="btn ghost" onclick="closeModal('m-quit')">ゲームをつづける</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   ココロ番付  © 2026 ibuki_Sunsea All Rights Reserved.
+   お題・診断はすべてオリジナル
+   ========================================================= */
+
+/* ---------- 選択肢の印：定番アイス7種 ---------- */
+const FLAVORS = [
+  {name:"バニラ",       color:"#FFF8E7"},
+  {name:"ストロベリー", color:"#F7A8B8"},
+  {name:"チョコレート", color:"#4A2C22"},
+  {name:"チョコミント", color:"#3E8FE0"},
+  {name:"抹茶",         color:"#6F8F3A"},
+  {name:"キャラメル",   color:"#C8913F"},
+  {name:"ソーダ",       color:"#A8E2F5"}
+];
+
+const GENRES = {
+  couple:  {grp:"default", name:"カップル",   em:"💑", color:"#ff7aa2", desc:"恋人を想定して答える", lens:"💑 恋人とのことで答えてね"},
+  family:  {grp:"default", name:"家族",       em:"🏠", color:"#ff9f43", desc:"家族を想定して答える", lens:"🏠 家族とのことで答えてね"},
+  friend:  {grp:"default", name:"親友",       em:"🤝", color:"#3fa7ff", desc:"親友・友だちを想定して答える", lens:"🤝 親友・友だちとのことで答えてね"},
+  honne:   {grp:"default", name:"本音トーク", em:"🌶️", color:"#e0475b", desc:"シビア・大人な質問（全員OK時のみ）", lens:"🌶️ 本音で答えてね"},
+  first:   {grp:"scene", name:"初対面",       em:"👋", color:"#14b8a6", desc:"アイスブレイク・自己紹介に", lens:"👋 自己紹介のつもりで答えてね"},
+  drink:   {grp:"scene", name:"飲み会",       em:"🍻", color:"#d98a1f", desc:"お酒の席で盛り上がる", lens:"🍻 飲み会のノリで答えてね"},
+  travel:  {grp:"scene", name:"旅行先",       em:"🧳", color:"#2f9e6b", desc:"旅先・お泊まり・合宿の夜に", lens:"🧳 旅の空気で答えてね"},
+  work:    {grp:"scene", name:"職場・チーム", em:"💼", color:"#4a6fa5", desc:"研修・チームビルディングに", lens:"💼 仕事のことで答えてね"},
+  birthday:{grp:"scene", name:"誕生日会",     em:"🎂", color:"#f06292", desc:"主役のことを掘り下げる", lens:"🎂 今日の主役のことを掘り下げるよ"},
+  kisei:   {grp:"scene", name:"帰省・親戚",   em:"🏡", color:"#a0703c", desc:"世代をこえて話せる", lens:"🏡 世代をこえて答えてね"},
+  moshimo: {grp:"scene", name:"もしもの世界", em:"💭", color:"#7c83db", desc:"空想で答える", lens:"💭 想像して答えてね"},
+  psy:     {grp:"diag",  name:"性格診断",     em:"🔮", color:"#9b6bff", desc:"単独モード・1人8問以上で精度アップ", lens:"🔮 自分の素直な気持ちで答えてね"}
+};
+const GROUPS = [["default","デフォルト"],["scene","場面別"],["diag","診断（単独モード）"]];
+
+/* ---------- お題（すべてオリジナル・各7択・粒度をそろえる） ---------- */
+const Q = {
+  couple:[
+    ["一緒に行きたい場所は？",["水族館","遊園地","温泉旅館","夜景スポット","動物園","美術館","キャンプ場"]],
+    ["ふたりで食べに行きたいのは？",["焼肉","お寿司","イタリアン","ラーメン","韓国料理","カフェのランチ","食べ放題"]],
+    ["もらってうれしいプレゼントは？",["アクセサリー","花束","手紙","服","香水","財布","手作りのお菓子"]],
+    ["恋人に求めるものは？",["やさしさ","ユーモア","誠実さ","包容力","マメさ","価値観の近さ","向上心"]],
+    ["キュンとする恋人のしぐさは？",["寝起きの顔","真剣な横顔","照れ笑い","子どもにやさしい","車道側を歩く","話を覚えている","おいしそうに食べる"]],
+    ["ケンカしたあとの仲直り方法は？",["すぐ謝る","時間をおく","とことん話す","甘いものを渡す","手紙で伝える","何もなかったように話す","ハグする"]],
+    ["理想の連絡のしかたは？",["こまめなメッセージ","毎晩の通話","おはよう・おやすみだけ","写真を送り合う","ビデオ通話","用事があるときだけ","会ったときにまとめて"]],
+    ["休日の過ごし方は？",["遠出のドライブ","おうちで映画","ショッピング","一緒に料理","ゲーム","散歩","カフェめぐり"]],
+    ["モヤっとする恋人の行動は？",["遅刻","既読スルー","スマホばかり見る","約束を忘れる","店員さんへの態度","お金にルーズ","話を聞いていない"]],
+    ["言われてうれしい言葉は？",["ありがとう","大好き","かわいい／かっこいい","尊敬してる","一緒にいると楽しい","がんばってるね","会いたい"]],
+    ["記念日の過ごし方は？",["高級レストラン","日帰り旅行","手料理でお祝い","思い出の場所へ","プレゼント交換","テーマパーク","ホテルでのんびり"]],
+    ["一緒に挑戦したいことは？",["海外旅行","料理教室","マラソン","ダンス","陶芸","資格の勉強","家庭菜園"]],
+    ["一緒に住むなら大事にしたいのは？",["寝室は一緒","家事の分担","ひとりの時間","部屋の広さ","駅からの近さ","キッチンの使いやすさ","ペットを飼えること"]],
+    ["恋人と見たい映画のジャンルは？",["恋愛","アクション","ホラー","コメディ","アニメ","ミステリー","ヒューマンドラマ"]]
+  ],
+  family:[
+    ["家族で行きたい場所は？",["北海道","沖縄","京都","温泉地","テーマパーク","海外リゾート","キャンプ場"]],
+    ["家族そろって食べたい夕ごはんは？",["焼肉","手巻き寿司","お鍋","カレー","お好み焼き","ピザ","すき焼き"]],
+    ["家の中でいちばん落ち着く場所は？",["自分の部屋","リビングのソファ","お風呂","こたつ","ベッド","ダイニング","ベランダ"]],
+    ["できれば担当したくない家事は？",["皿洗い","洗濯物たたみ","お風呂掃除","ゴミ出し","料理","掃除機かけ","トイレ掃除"]],
+    ["家族に言われてうれしい言葉は？",["ありがとう","おかえり","おいしい","助かった","えらいね","大好き","無理しないでね"]],
+    ["休日の朝ごはんは？",["ごはんと味噌汁","トースト","パンケーキ","おにぎり","ヨーグルト","卵かけごはん","サンドイッチ"]],
+    ["家族でやりたい遊びは？",["ボードゲーム","トランプ","テレビゲーム","カラオケ","ボウリング","映画鑑賞","スポーツ観戦"]],
+    ["お正月の楽しみは？",["おせち","お雑煮","お年玉","初詣","福袋","お正月番組","親戚の集まり"]],
+    ["家族で飼いたいペットは？",["犬","猫","うさぎ","ハムスター","インコ","熱帯魚","カメ"]],
+    ["家族で住んでみたい家は？",["海の近く","山の近く","都会のマンション","庭つき一戸建て","古民家","二世帯住宅","離島の家"]],
+    ["疲れて帰ってきたときにうれしいのは？",["ごはんができている","お風呂が沸いている","話を聞いてもらう","そっとしておいてもらう","肩もみ","甘いもの","部屋が片付いている"]],
+    ["家族で見たいテレビは？",["バラエティ","ドラマ","クイズ番組","スポーツ中継","アニメ","動物番組","旅番組"]],
+    ["家族のルールで大事にしたいのは？",["あいさつ","ごはんは一緒に","うそをつかない","帰る時間を連絡","ありがとうを言う","片付けは自分で","ケンカは当日中に仲直り"]],
+    ["家族旅行での楽しみは？",["ご当地グルメ","温泉","観光名所","おみやげ選び","ホテルの部屋","移動中の会話","写真を撮ること"]]
+  ],
+  friend:[
+    ["一緒に行きたい場所は？",["カラオケ","遊園地","食べ放題","温泉","ライブ会場","ショッピングモール","海"]],
+    ["一緒に食べに行きたいのは？",["ラーメン","焼肉","回転寿司","カフェ","ファミレス","韓国料理","スイーツビュッフェ"]],
+    ["夜通し語りたいテーマは？",["恋バナ","将来の夢","昔の思い出","好きな作品","仕事・勉強の話","こわい話","最近ハマっていること"]],
+    ["親友にあったらうれしい才能は？",["料理上手","聞き上手","盛り上げ上手","物知り","運転上手","写真上手","段取り上手"]],
+    ["友だち付き合いで大事なことは？",["秘密を守る","時間を守る","本音で話す","ほどよい距離感","笑いのツボ","助け合い","連絡がマメ"]],
+    ["お泊まり会でやりたいことは？",["夜ふかしトーク","ゲーム大会","映画を見る","お菓子パーティー","一緒に料理","写真撮影会","朝まで歌う"]],
+    ["されたらうれしいことは？",["誕生日を祝ってくれる","急に連絡をくれる","悩みを聞いてくれる","一緒に怒ってくれる","ほめてくれる","そばにいてくれる","おみやげをくれる"]],
+    ["旅行で重視するのは？",["ご当地グルメ","観光名所","宿のよさ","写真映え","安さ","のんびりできる","アクティビティ"]],
+    ["一緒にやってみたいチャレンジは？",["バンジージャンプ","富士山登山","動画投稿","フルマラソン","脱出ゲーム","スカイダイビング","一緒にバイト"]],
+    ["ケンカの原因になりそうなのは？",["遅刻","お金の貸し借り","恋愛がらみ","秘密をばらす","返信が遅い","ドタキャン","悪口"]],
+    ["卒業旅行で行きたいのは？",["韓国","台湾","ハワイ","ヨーロッパ","タイ","国内の温泉","テーマパーク"]],
+    ["お揃いにしたいものは？",["キーホルダー","Tシャツ","スマホケース","マグカップ","スニーカー","ブレスレット","パーカー"]],
+    ["遊ぶ約束の決め方は？",["当日のノリ","前日","1週間前","1か月前","自分から誘う","誘われるのを待つ","グループで投票"]],
+    ["言われたら刺さる言葉は？",["いてくれてよかった","さすがだね","一緒にいると楽","変わってないね","いつでも呼んで","尊敬してる","また会おうね"]]
+  ],
+  first:[
+    ["休みの日の過ごし方は？",["カフェでのんびり","買い物","映画・ドラマ","スポーツ","ゲーム","ひたすら寝る","友だちと遊ぶ"]],
+    ["好きな季節のイベントは？",["お花見","夏祭り","花火大会","紅葉狩り","ハロウィン","クリスマス","お正月"]],
+    ["よく食べるジャンルは？",["和食","中華","イタリアン","韓国料理","エスニック","ファストフード","スイーツ"]],
+    ["好きな飲み物は？",["コーヒー","紅茶","緑茶","炭酸飲料","ジュース","水","ミルク系"]],
+    ["行ってみたい国は？",["アメリカ","フランス","イタリア","韓国","タイ","オーストラリア","エジプト"]],
+    ["休日に行きたい場所は？",["海","山","街中","温泉","テーマパーク","美術館","図書館"]],
+    ["子どものころ好きだった遊びは？",["鬼ごっこ","かくれんぼ","おままごと","テレビゲーム","ドッジボール","お絵かき","秘密基地づくり"]],
+    ["得意な家事は？",["料理","掃除","洗濯","片付け","買い出し","アイロンがけ","ゴミ出し"]],
+    ["好きな動物は？",["犬","猫","うさぎ","パンダ","ペンギン","イルカ","ハリネズミ"]],
+    ["朝の過ごし方に近いのは？",["早起きして朝活","ギリギリまで寝る","朝ごはんはしっかり","コーヒーで目覚める","ニュースを見る","音楽を聴く","二度寝する"]],
+    ["好きな映画のジャンルは？",["アクション","コメディ","恋愛","ホラー","アニメ","SF","ドキュメンタリー"]],
+    ["ハマりやすいものは？",["推し活","ゲーム","料理","筋トレ","読書","旅行","カフェめぐり"]]
+  ],
+  drink:[
+    ["最初の一杯は？",["ビール","ハイボール","レモンサワー","梅酒","カクテル","日本酒","ソフトドリンク"]],
+    ["好きなおつまみは？",["枝豆","唐揚げ","焼き鳥","だし巻き卵","ポテトフライ","刺身","チーズ"]],
+    ["シメに食べたいのは？",["ラーメン","お茶漬け","雑炊","パフェ","アイス","焼きおにぎり","何も食べない"]],
+    ["酔うとどうなる？",["よくしゃべる","よく笑う","眠くなる","甘えたくなる","泣き上戸","説教したくなる","まったく変わらない"]],
+    ["飲み会でのポジションは？",["盛り上げ役","聞き役","注文係","取り分け係","幹事","写真係","マイペースに飲む"]],
+    ["行きたいお店は？",["大衆居酒屋","おしゃれなバー","焼肉屋","焼き鳥屋","宅飲み","立ち飲み","ビアガーデン"]],
+    ["二次会に行くなら？",["カラオケ","バー","ラーメン屋","ダーツ","カフェ","もう一軒居酒屋","帰る"]],
+    ["飲み会で盛り上がる話題は？",["恋バナ","昔の失敗談","仕事のグチ","推しの話","旅行の話","最近の悩み","くだらない話"]],
+    ["乾杯の言葉にしたいのは？",["おつかれさま","かんぱーい","今日もえらい","明日もがんばろう","出会いに感謝","いえーい","よろしくお願いします"]],
+    ["飲み会でやりがちなことは？",["写真を撮りまくる","同じ話を繰り返す","頼みすぎる","寝落ちする","スマホをなくしかける","終電を逃す","記憶がとぶ"]],
+    ["好きな飲み会のスタイルは？",["少人数でしっぽり","大人数でワイワイ","ふたりで語る","食べ放題・飲み放題","テーマのある会","ゲームしながら","オンライン飲み"]],
+    ["翌朝の過ごし方は？",["しじみ汁","ひたすら寝る","スポーツドリンク","昼まで布団","朝から元気","反省会","次の飲み会の計画"]]
+  ],
+  travel:[
+    ["旅先でまずしたいことは？",["ご当地グルメ","観光名所めぐり","温泉に入る","おみやげ探し","写真を撮る","街を散歩","宿でのんびり"]],
+    ["旅先の朝ごはんは？",["旅館の和朝食","ホテルのビュッフェ","地元のパン屋","市場の海鮮丼","カフェのモーニング","コンビニ","食べずに寝る"]],
+    ["移動手段で好きなのは？",["新幹線","飛行機","車","夜行バス","フェリー","ローカル線","自転車"]],
+    ["旅先で買いがちなものは？",["ご当地お菓子","キーホルダー","地酒","食器","Tシャツ","ご当地コスメ","絵はがき"]],
+    ["泊まりたい宿は？",["老舗旅館","高級ホテル","ゲストハウス","グランピング","古民家の宿","カプセルホテル","コテージ"]],
+    ["お泊まりの夜にしたいことは？",["夜ふかしトーク","トランプ","まくら投げ","夜食パーティー","星を見る","映画鑑賞","すぐ寝る"]],
+    ["夜にじっくり話したいのは？",["恋の話","10年後の自分","今の悩み","子どものころの話","忘れられない思い出","好きな人のタイプ","人生の目標"]],
+    ["旅先で撮りたい写真は？",["絶景","グルメ","みんなの集合写真","自撮り","街並み","動物","夜景"]],
+    ["旅のトラブルで困るのは？",["雨","渋滞","忘れ物","迷子","寝坊","予約ミス","財布をなくす"]],
+    ["眠れない夜にすることは？",["スマホを見る","音楽を聴く","誰かと話す","本を読む","外を散歩","羊を数える","目をつぶり続ける"]],
+    ["旅の最後に寄りたいのは？",["おみやげ屋","温泉","展望台","カフェ","駅弁売り場","もう一度名所","まっすぐ帰る"]],
+    ["旅行の楽しみ方は？",["予定をぎっしり","気ままにぶらぶら","食べ歩き中心","写真中心","体験・アクティビティ中心","温泉でまったり","人との出会い"]]
+  ],
+  work:[
+    ["理想の上司のタイプは？",["やさしい","厳しいけど公平","任せてくれる","よく教えてくれる","話しやすい","仕事ができる","ほめてくれる"]],
+    ["仕事がはかどる時間帯は？",["早朝","午前中","お昼すぎ","夕方","夜","深夜","締め切り直前"]],
+    ["仕事で大事にしたいのは？",["やりがい","給料","人間関係","成長","休みの多さ","安定","社会への貢献"]],
+    ["チームでの役割は？",["リーダー","アイデア担当","調整役","職人タイプ","ムードメーカー","サポート役","分析担当"]],
+    ["集中できる作業環境は？",["静かな個室","カフェ","オフィスのにぎやかさ","自宅","音楽を聴きながら","図書館","コワーキングスペース"]],
+    ["仕事のモチベーションは？",["お給料","ほめられること","目標の達成","仲間の存在","ごほうびのおやつ","成長の実感","休日の予定"]],
+    ["苦手な仕事は？",["電話対応","資料づくり","人前で話す","細かいチェック","数字の計算","アイデア出し","単純作業"]],
+    ["会議で多いのは？",["意見をどんどん言う","メモに集中","まとめ役","質問する","聞き役","資料をつくる","眠気と戦う"]],
+    ["ランチの過ごし方は？",["同僚とおしゃべり","ひとりでゆっくり","デスクで食べる","外のお店","お弁当","昼寝","仕事しながら"]],
+    ["仕事でうれしい瞬間は？",["ありがとうと言われる","目標達成","新しいことを覚える","チームで成功","ほめられる","定時で帰れる","給料日"]],
+    ["チームの雰囲気で大事なのは？",["相談しやすい","目標がはっきり","失敗を責めない","ほどよい距離感","にぎやか","スピード感","ルールが明確"]],
+    ["リフレッシュ方法は？",["コーヒー休憩","散歩","ストレッチ","甘いもの","同僚と雑談","仮眠","音楽"]]
+  ],
+  birthday:[
+    ["今年かなえたいことは？",["旅行","資格取得","恋人をつくる","引っ越し","趣味を始める","貯金","体づくり"]],
+    ["もらってうれしいサプライズは？",["サプライズパーティー","手紙","動画メッセージ","花束","ケーキ","プレゼント","旅行"]],
+    ["誕生日に食べたいのは？",["焼肉","お寿司","ケーキ","ステーキ","イタリアン","中華","手料理"]],
+    ["誕生日の過ごし方は？",["友だちとパーティー","恋人とデート","家族とごはん","ひとりでゆっくり","いつも通り","旅行先で","推しのライブ"]],
+    ["誕生日ケーキは？",["ショートケーキ","チョコケーキ","チーズケーキ","フルーツタルト","アイスケーキ","モンブラン","ケーキより和菓子"]],
+    ["自分の好きなところは？",["やさしさ","明るさ","まじめさ","行動力","ユーモア","粘り強さ","マイペースさ"]],
+    ["去年いちばん楽しかったのは？",["旅行","友だちとの時間","新しい趣味","仕事・勉強の成果","家族との時間","推し活","恋愛"]],
+    ["今ほしいものは？",["新しいスマホ","服","時間","お金","旅行","家具","睡眠"]],
+    ["この1年で挑戦したいことは？",["一人旅","料理","楽器","スポーツ","語学","副業","資格"]],
+    ["言われてうれしいお祝いの言葉は？",["おめでとう","生まれてきてくれてありがとう","いつもありがとう","これからもよろしく","大好き","最高の1年に","尊敬してる"]],
+    ["誕生日に行きたい場所は？",["テーマパーク","高級レストラン","温泉","水族館","カラオケ","夜景スポット","家"]],
+    ["今年のテーマにしたい言葉は？",["挑戦","健康","感謝","自由","成長","笑顔","ゆとり"]]
+  ],
+  kisei:[
+    ["子どものころの夢は？",["スポーツ選手","先生","お医者さん","パン屋さん","歌手","パイロット","社長"]],
+    ["ふるさとの好きなところは？",["自然","食べ物","人のあたたかさ","静かさ","お祭り","景色","星空"]],
+    ["家族の集まりで楽しみなのは？",["ごちそう","おしゃべり","昔のアルバム","お年玉","子どもと遊ぶ","みんなでテレビ","お酒"]],
+    ["おばあちゃん・おじいちゃんの得意料理といえば？",["煮物","おはぎ","漬物","炊き込みごはん","天ぷら","カレー","手打ちそば"]],
+    ["子どものころ好きだった食べ物は？",["ハンバーグ","オムライス","カレー","唐揚げ","グラタン","ナポリタン","プリン"]],
+    ["昔はやった遊びは？",["けん玉","あやとり","めんこ","ゴム跳び","ベーゴマ","ゲーム機","カードゲーム"]],
+    ["年末年始の楽しみは？",["紅白歌合戦","年越しそば","おせち","初詣","箱根駅伝","福袋","親戚との再会"]],
+    ["家族にまつわる思い出の場所は？",["実家","おばあちゃんの家","近所の公園","よく行った海","家族旅行の宿","通った学校","お祭りの神社"]],
+    ["家族の中で自分の役割は？",["まとめ役","盛り上げ役","聞き役","料理担当","しっかり者","甘え上手","マイペース"]],
+    ["子どものころに習いたかったことは？",["ピアノ","水泳","サッカー","書道","そろばん","バレエ","英会話"]],
+    ["家族に伝えたい言葉は？",["ありがとう","いつも元気でね","また来るね","ごめんね","大好き","体に気をつけて","これからもよろしく"]],
+    ["実家に帰ったらすることは？",["ひたすら寝る","ごはんをたくさん食べる","昔の友だちに会う","部屋の片付け","家の手伝い","ペットと遊ぶ","散歩"]]
+  ],
+  moshimo:[
+    ["1日だけ動物になれるなら？",["鳥","猫","イルカ","ライオン","ナマケモノ","犬","パンダ"]],
+    ["タイムマシンで行くなら？",["恐竜時代","江戸時代","100年後","10年前の自分","自分が生まれた日","古代エジプト","1000年後"]],
+    ["超能力がひとつ使えるなら？",["空を飛ぶ","瞬間移動","透明人間","時間を止める","心を読む","未来予知","動物と話す"]],
+    ["無人島にひとつ持っていくなら？",["ナイフ","テント","スマホ","大量の食料","本","釣り道具","ライター"]],
+    ["宝くじで10億円当たったら？",["家を買う","世界一周","全部貯金","寄付する","会社をつくる","仕事をやめる","家族にプレゼント"]],
+    ["魔法の国で住むなら？",["お城","森の小屋","雲の上","海の底","お菓子の家","空飛ぶ船","図書館"]],
+    ["生まれ変わるなら？",["お金持ちの家","天才科学者","世界的スター","スポーツ選手","猫","鳥","もう一度自分"]],
+    ["1日だけ職業を体験できるなら？",["宇宙飛行士","パティシエ","俳優","パイロット","医者","漫画家","探偵"]],
+    ["ロボットを1台もらえるなら？",["家事ロボ","料理ロボ","勉強を教えるロボ","話し相手ロボ","運転ロボ","ペットロボ","護衛ロボ"]],
+    ["好きな時代の有名人に会えるなら？",["織田信長","坂本龍馬","紫式部","レオナルド・ダ・ヴィンチ","クレオパトラ","アインシュタイン","聖徳太子"]],
+    ["地球最後の日に食べたいのは？",["お寿司","焼肉","母の手料理","ラーメン","カレー","ケーキ","白いごはん"]],
+    ["体がひとつ増えたら何をさせる？",["仕事","勉強","家事","代わりに寝る","遊びに行かせる","運動","推し活"]]
+  ],
+  honne:[
+    ["恋人に求める条件は？",["見た目","経済力","学歴","身長","年齢","家柄","職業"]],
+    ["正直、気になる相手のポイントは？",["顔","スタイル","服のセンス","におい","声","手","髪型"]],
+    ["パートナーの年収、気になる？",["とても気になる","やや気になる","自分と同じくらいならOK","自分より上がいい","自分より下でもOK","まったく気にしない","生活できればOK"]],
+    ["恋人に許せないのは？",["浮気","うそ","借金","ギャンブル","束縛","元恋人との連絡","金づかいの荒さ"]],
+    ["付き合う前に知りたいことは？",["貯金額","過去の恋愛","家族のこと","将来の夢","休日の過ごし方","友人関係","結婚願望"]],
+    ["結婚相手に求めるのは？",["経済力","家事能力","子育て力","見た目","性格の相性","実家との距離","仕事への理解"]],
+    ["自分のコンプレックスに近いのは？",["顔","体型","身長","声","肌","髪","性格"]],
+    ["友だちに言えない本音は？",["実は苦手な人がいる","お金がきつい","恋愛がうまくいっていない","嫉妬している","将来が不安","さみしい","実は疲れている"]],
+    ["恋人の過去、気になるのは？",["元恋人の人数","元恋人との別れ方","元恋人との写真","元恋人からのプレゼント","過去の失敗","昔の写真","昔の交友関係"]],
+    ["デート代はどうしたい？",["全部おごってほしい","全部おごりたい","きっちり割り勘","多くもらう方が多めに出す","交互に払う","共通の財布をつくる","その場の流れ"]],
+    ["恋人の何を見て冷める？",["食べ方","店員への態度","金銭感覚","言葉づかい","清潔感","SNSの使い方","時間の守り方"]],
+    ["正直、譲れない条件は？",["住む場所","子どもの有無","共働きかどうか","宗教観","お金の管理","親との同居","仕事を続けるか"]]
+  ],
+  /* 性格診断：各選択肢に [選択肢, 軸の向き, 強さ(1〜2)]。1問で測る軸は1つ */
+  psy:{
+    EI:[
+      ["休みの日、いちばんエネルギーが回復するのは？",[["友だちと遊ぶ","E",2],["大人数のイベント","E",2],["誰かと電話する","E",1],["にぎやかなカフェ","E",1],["家でひとりで過ごす","I",2],["本や動画にひたる","I",2],["静かに散歩する","I",1]]],
+      ["パーティーの帰り道、思うことは？",[["次はいつ集まる？","E",2],["もっと話したかった","E",1],["新しい知り合いができた","E",1],["楽しかったけど疲れた","I",1],["早く家でゆっくりしたい","I",2],["あの会話、変じゃなかったかな","I",1],["今日のことを日記に書きたい","I",1]]],
+      ["考えごとをまとめたいときは？",[["誰かに話しながら考える","E",2],["みんなで意見を出し合う","E",2],["とりあえず動いてみる","E",1],["話しながら紙に書く","E",1],["ひとりでじっくり考える","I",2],["ノートに書き出す","I",1],["一晩寝かせる","I",1]]],
+      ["初対面の人が多い場では？",[["自分から話しかける","E",2],["場を盛り上げる","E",2],["知り合いを紹介してまわる","E",1],["話しかけられたら話す","I",1],["ひとりの人とじっくり話す","I",1],["料理や景色を楽しむ","I",1],["すみっこで様子を見る","I",2]]]
+    ],
+    SN:[
+      ["料理をするときのスタイルは？",[["レシピどおりにきっちり","S",2],["分量をしっかり量る","S",1],["いつもの得意料理","S",1],["冷蔵庫の中身でアレンジ","N",1],["思いつきで新メニュー","N",2],["見た目からイメージして作る","N",1],["名前のない創作料理","N",2]]],
+      ["説明を聞くときにわかりやすいのは？",[["具体的な例","S",2],["手順を順番に","S",2],["実物を見せてもらう","S",1],["数字やデータ","S",1],["全体像をひとことで","N",2],["たとえ話","N",1],["それが何につながるか","N",1]]],
+      ["旅行先を選ぶポイントは？",[["評判のいい定番スポット","S",2],["行ったことのある安心な場所","S",1],["アクセスのよさ","S",1],["まだ誰も知らない穴場","N",2],["雰囲気にひかれた場所","N",1],["物語の舞台になった場所","N",1],["地図で気になった町","N",1]]],
+      ["会話でつい話してしまうのは？",[["今日あった出来事","S",2],["最近食べたおいしいもの","S",1],["具体的な予定","S",1],["もしも〇〇だったら","N",2],["将来の夢やアイデア","N",1],["ちょっと不思議な話","N",1],["物事の意味や理由","N",1]]]
+    ],
+    TF:[
+      ["友だちに相談されたら？",[["解決策を一緒に考える","T",2],["原因を整理する","T",1],["客観的な意見を言う","T",1],["まず気持ちを聞く","F",2],["とにかく共感する","F",1],["励ましの言葉をかける","F",1],["好きなものをごちそうする","F",1]]],
+      ["何かを決めるときに大事にするのは？",[["損か得か","T",2],["筋が通っているか","T",2],["効率のよさ","T",1],["みんなが納得するか","F",1],["誰も傷つかないか","F",2],["自分の気持ち","F",1],["相手が喜ぶか","F",1]]],
+      ["ほめられてうれしいのは？",[["頭がいいね","T",2],["判断が的確だね","T",1],["仕事が早いね","T",1],["やさしいね","F",2],["一緒にいると安心","F",1],["気がきくね","F",1],["話しやすいね","F",1]]],
+      ["映画を見たあとに語りたいのは？",[["伏線の回収","T",2],["設定のリアルさ","T",1],["結末の理由","T",1],["泣けたシーン","F",2],["登場人物の気持ち","F",1],["心に残ったセリフ","F",1],["誰に感情移入したか","F",1]]]
+    ],
+    JP:[
+      ["旅行の準備はいつする？",[["1週間前に完了","J",2],["前日までにリストで確認","J",1],["予定表をつくる","J",1],["当日の朝につめる","P",2],["必要になったら現地で買う","P",1],["行き先だけ決めておく","P",1],["そのときの気分次第","P",2]]],
+      ["休日の予定の立て方は？",[["前の週から決めておく","J",2],["時間ごとに予定を組む","J",1],["やることリストをつくる","J",1],["朝起きてから決める","P",2],["誘われたら乗る","P",1],["決めずにぶらぶら","P",1],["途中で予定を変える","P",1]]],
+      ["締め切りがある課題の進め方は？",[["すぐに取りかかる","J",2],["毎日少しずつ","J",1],["計画表どおりに","J",1],["気分が乗ったときに一気に","P",1],["前日に集中してやる","P",2],["ギリギリが一番はかどる","P",2],["ほかのことと並行して","P",1]]],
+      ["部屋の状態に近いのは？",[["物の置き場所が決まっている","J",2],["毎日片付ける","J",1],["週末にまとめて片付ける","J",1],["どこに何があるか自分はわかる","P",1],["気になったときに片付ける","P",1],["いろいろ出しっぱなし","P",2],["模様替えをよくする","P",1]]]
+    ]
+  }
+};
+const AXES = {
+  EI:{a:"E",b:"I",an:"外向",bn:"内向",label:"エネルギーの向き"},
+  SN:{a:"S",b:"N",an:"現実",bn:"直感",label:"ものの見方"},
+  TF:{a:"T",b:"F",an:"論理",bn:"気持ち",label:"決め方"},
+  JP:{a:"J",b:"P",an:"計画",bn:"臨機応変",label:"進め方"}
+};
+const AXIS_KEYS = ["EI","SN","TF","JP"];
+const TYPE16 = {
+  ESTJ:["🧭","しっかり者の隊長","決めたことをきちんとやり切る実行力の人。みんなをまとめて前に進めます。"],
+  ESTP:["⚡","ノリで動く冒険家","考えるより先に体が動く行動派。その場をいちばん楽しめる人です。"],
+  ESFJ:["🧺","みんなの世話役","まわりの人の様子によく気づき、さりげなく支える面倒見のよさが魅力。"],
+  ESFP:["🎉","場を照らすエンタメ担当","いるだけで空気が明るくなるムードメーカー。今この瞬間を全力で楽しみます。"],
+  ENTJ:["🏁","未来を描く司令塔","大きな目標を立てて、道筋を考えて進む人。決断の速さで頼られます。"],
+  ENTP:["💡","ひらめきの論客","アイデアと議論が大好き。誰も思いつかない視点で場をおもしろくします。"],
+  ENFJ:["📣","心を動かす応援団長","人の可能性を信じて背中を押す人。言葉でまわりをやる気にさせます。"],
+  ENFP:["🎈","好奇心のかたまり","ワクワクを見つける天才。新しいことに飛び込み、人とのつながりを広げます。"],
+  ISTJ:["🧱","コツコツ職人","約束と手順を大切にする堅実派。任せたら安心の信頼感があります。"],
+  ISTP:["🔧","クールな実践派","静かに観察して、必要なときにサッと動く人。手先と判断が器用です。"],
+  ISFJ:["🫖","そっと支える守り手","控えめだけど思いやりは人一倍。身近な人の毎日を静かに守ります。"],
+  ISFP:["🎨","感性の自由人","自分の「好き」と美しさを大切にする人。やさしく、マイペースです。"],
+  INTJ:["♟️","静かな戦略家","先の先まで考えて準備する計画派。ひとりで深く考えるのが得意です。"],
+  INTP:["🔭","探究する思索家","「なぜ？」を突き詰める知りたがり。独自の考えをじっくり育てます。"],
+  INFJ:["🌙","深く見つめる理解者","人の気持ちの奥まで感じ取る人。静かな情熱と信念を持っています。"],
+  INFP:["🕊️","やさしい夢想家","理想と思いやりを大切にするロマンチスト。心の中に豊かな世界があります。"]
+};
+const AV_COLORS = ["#ff6b6b","#3fa7ff","#ff9f43","#2fb67c","#9b6bff","#ff7aa2","#14b8a6","#8d6e63"];
+const RANK = ["1着","2着","3着"];
+
+/* ---------- 状態 ---------- */
+let setup = {players:["","",""], genres:["friend"], per:2, psyPer:8, dbl:true};
+let G = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle = a => {a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- アイス描画 ---------- */
+/* opt.top: トッピング数（1=さくらんぼ, 2=+ソース斜め掛け, 3=+ホイップ）, opt.sauce: ソース色, opt.anim: 演出する段 */
+function iceHTML(colors, opt={}){
+  const cls = "ice"+(opt.size?" "+opt.size:"");
+  const sc = colors.map(c=>`<div class="scoop" style="background:${c}"></div>`).join("");
+  const t = opt.top||0, an = k => (opt.anim && k>=opt.animFrom) ? " top-pop" : "";
+  const delay = k => (opt.anim && k>=opt.animFrom) ? ` style="animation-delay:${(k-opt.animFrom)*.45}s"` : "";
+  const cherry = (opt.cherry||t>=1) ? `<div class="cherry${an(1)}"${delay(1)}></div>` : "";
+  const whip = t>=3 ? `<div class="whip${an(3)}"${delay(3)}></div>` : "";
+  const sauce = t>=2 ? `<div class="sauce${an(2)}" style="--sc:${opt.sauce};--sh:${colors.length?colors.length*26+16:22}px;${opt.anim&&2>=opt.animFrom?`animation-delay:${(2-opt.animFrom)*.45}s`:""}"></div>` : "";
+  return `<div class="${cls}">${cherry}${whip}<div class="body">${sauce}<div class="stack-s">${sc}</div><div class="cone"></div></div></div>`;
+}
+const SAUCES = [{name:"チョコソース",color:"#3b1f14"},{name:"ストロベリーソース",color:"#d6304f"}];
+function scoopDot(i){ return `<span class="lt" style="background:${FLAVORS[i].color}"></span>`; }
+
+/* ---------- 画面切り替え ---------- */
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  $(id).classList.add("active");
+  document.body.classList.toggle("ingame", ["s-question","s-handoff","s-pick","s-reveal"].includes(id));
+  window.scrollTo({top:0});
+  if(id==="s-setup") renderSetup();
+}
+function openRules(){$("m-rules").classList.add("show")}
+function closeModal(id){$(id).classList.remove("show")}
+function askQuit(){$("m-quit").classList.add("show")}
+
+/* ---------- 設定画面 ---------- */
+function renderSetup(){
+  const box = $("players"); box.innerHTML="";
+  setup.players.forEach((name,i)=>{
+    const row = document.createElement("div"); row.className="player-row";
+    row.innerHTML = `<input maxlength="8" placeholder="プレイヤー${i+1}" value="${esc(name)}">`+(setup.players.length>2?`<button title="削除">−</button>`:"");
+    row.querySelector("input").oninput = e=>{setup.players[i]=e.target.value};
+    const b=row.querySelector("button"); if(b) b.onclick=()=>{setup.players.splice(i,1);renderSetup()};
+    box.appendChild(row);
+  });
+  $("pcount").textContent = setup.players.length+"人（2〜8人）";
+  $("addP").style.display = setup.players.length>=8?"none":"inline-block";
+
+  const gb = $("genres"); gb.innerHTML="";
+  const psy = setup.genres.includes("psy");
+  GROUPS.forEach(([grp,title])=>{
+    const h=document.createElement("div"); h.className="g-head"; h.textContent=title; gb.appendChild(h);
+    Object.entries(GENRES).filter(([k,g])=>g.grp===grp).forEach(([k,g])=>{
+      const d=document.createElement("div");
+      d.className="genre"+(k==="psy"?" psy":"")+(setup.genres.includes(k)?" sel":"");
+      d.style.background=g.color;
+      d.innerHTML=`${setup.genres.includes(k)?'<span class="ck">✓</span>':""}<span class="em">${g.em}</span>${g.name}<small>${g.desc}</small>`;
+      d.onclick=()=>toggleGenre(k);
+      gb.appendChild(d);
+    });
+  });
+  const sel=setup.genres.map(k=>GENRES[k].name);
+  $("g-note").textContent = psy ? "🔮 性格診断はほかのジャンルとは一緒に遊べません（単独モード）。主役は4つの軸から均等に出題されます。"
+    : sel.length ? `選択中：${sel.join("・")}（複数選べます）` + (setup.genres.includes("honne")?"　🌶️ 本音トークは全員OKのときだけ":"")
+    : "ジャンルを1つ以上選んでください（複数選べます）";
+
+  const seg=$("perSeg");
+  const vals = psy ? [8,12,16] : [2,3,4];
+  const cur = psy ? setup.psyPer : setup.per;
+  seg.innerHTML = vals.map(v=>`<button data-v="${v}" class="${v===cur?"on":""}">${v}${psy?"問":"回"}</button>`).join("");
+  seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{ if(psy) setup.psyPer=+b.dataset.v; else setup.per=+b.dataset.v; renderSetup(); });
+  $("dbl").checked=setup.dbl; $("dbl").onchange=e=>setup.dbl=e.target.checked;
+  const per = psy?setup.psyPer:setup.per, total=setup.players.length*per;
+  $("qinfo").textContent = `全${total}問（1問 約1〜2分 ／ 目安 ${Math.round(total*1.3)}分）`+(psy?"　※精度のため1人8問以上":"");
+}
+function toggleGenre(k){
+  const on=setup.genres.includes(k);
+  if(k==="psy"){ setup.genres = on?[]:["psy"]; return renderSetup(); }
+  if(!on && k==="honne"){ $("m-honne").classList.add("show"); return; }
+  setup.genres = setup.genres.filter(x=>x!=="psy");
+  if(on) setup.genres=setup.genres.filter(x=>x!==k); else setup.genres.push(k);
+  renderSetup();
+}
+function addPlayer(){ if(setup.players.length<8){setup.players.push("");renderSetup()} }
+
+/* ---------- ゲーム開始 ---------- */
+function buildPool(keys){
+  const pool=[];
+  keys.forEach(k=>Q[k].forEach(([q,o])=>pool.push({g:k,q,o:o.slice()})));
+  return shuffle(pool);
+}
+function psyItem(axis,[q,o]){
+  return {g:"psy",axis,q,o:o.map(x=>x[0]),t:o.map(x=>x[1]),w:o.map(x=>x[2])};
+}
+/* 性格診断：主役ごとに4軸を均等に並べたキューを作る */
+function buildPsyQueue(per){
+  const each = per/4, list=[];
+  const byAxis = {};
+  AXIS_KEYS.forEach(ax=>{ byAxis[ax]=shuffle(Q.psy[ax]).slice(0,each).map(x=>psyItem(ax,x)); });
+  for(let i=0;i<each;i++) shuffle(AXIS_KEYS).forEach(ax=>list.push(byAxis[ax][i]));
+  return list;
+}
+function startGame(){
+  const names = setup.players.map((n,i)=>n.trim()||`プレイヤー${i+1}`);
+  if(!setup.genres.length){ show("s-setup"); $("g-note").textContent="⚠ ジャンルを1つ以上選んでください"; return; }
+  const n = names.length, psy = setup.genres.includes("psy");
+  const per = psy?setup.psyPer:setup.per;
+  G = {
+    names, n, total:n*per, turn:0, psy, genres:setup.genres.slice(), dbl:setup.dbl,
+    scores:Array(n).fill(0),
+    under:Array.from({length:n},()=>Array(n).fill(0)),
+    perfects:Array(n).fill(0),
+    scoopLog:Array.from({length:n},()=>[]),
+    self:Array.from({length:n},()=>({E:0,I:0,S:0,N:0,T:0,F:0,J:0,P:0})),
+    other:Array.from({length:n},()=>({E:0,I:0,S:0,N:0,T:0,F:0,J:0,P:0}))
+  };
+  if(psy){
+    G.queues = names.map(()=>buildPsyQueue(per));
+    G.used = names.map((_,i)=>new Set(G.queues[i].map(x=>x.q)));
+  } else {
+    let pool = buildPool(G.genres);
+    while(pool.length < G.total+10) pool = pool.concat(buildPool(G.genres));
+    G.pool = pool; G.pIdx = 0;
+  }
+  nextTurn(true);
+}
+
+/* ---------- 各ターン ---------- */
+function nextTurn(first){
+  if(!first) G.turn++;
+  if(G.turn>=G.total) return finalScreen();
+  G.ans = G.turn % G.n;
+  G.cur = G.psy ? G.queues[G.ans][Math.floor(G.turn/G.n)] : G.pool[G.pIdx++];
+  G.rerolled = false; G.answer = null; G.guesses = {};
+  renderQuestion(); show("s-question");
+}
+function reroll(){
+  if(G.rerolled) return;
+  if(G.psy){
+    const ax=G.cur.axis, cand=Q.psy[ax].filter(x=>!G.used[G.ans].has(x[0]));
+    if(!cand.length){ $("reroll").disabled=true; $("reroll").textContent="この軸のお題はもうありません"; return; }
+    const pickQ = cand[Math.floor(Math.random()*cand.length)];
+    G.used[G.ans].add(pickQ[0]); G.cur = psyItem(ax,pickQ);
+  } else G.cur = G.pool[G.pIdx++];
+  G.rerolled=true; renderQuestion();
+}
+function avatar(el,i){ el.style.background=AV_COLORS[i%8]; el.textContent=G.names[i].slice(0,1); }
+function lensText(c){ return GENRES[c.g].lens + (c.g==="psy"?`（${AXES[c.axis].label}）`:""); }
+function renderQuestion(){
+  const c=G.cur, g=GENRES[c.g];
+  $("q-progress").textContent=`第${G.turn+1}問 ／ 全${G.total}問`+(isDouble()?"（得点2倍）":"");
+  avatar($("q-avatar"),G.ans);
+  $("q-name").innerHTML=esc(G.names[G.ans])+"<small>さん</small>";
+  $("q-genre").textContent=g.em+" "+g.name; $("q-genre").style.background=g.color;
+  $("q-lens").textContent=lensText(c);
+  $("q-text").textContent=c.q;
+  $("q-opts").innerHTML=c.o.map((o,i)=>`<span class="o"><i style="background:${FLAVORS[i].color}"></i>${esc(o)}</span>`).join("");
+  const av=$("q-avatar"); av.style.animation="none"; void av.offsetWidth; av.style.animation="";
+  $("reroll").disabled=G.rerolled; $("reroll").textContent="🔄 お題をチェンジ（1問につき1回）";
+}
+/* 各プレイヤーの最終問題（最後の1周＝全y問のうち最後のx問）は得点2倍 */
+function isDouble(){ return G.dbl && G.turn >= G.total - G.n; }
+
+function handoff(pre, who, msg, secret, cb, icon){
+  $("h-icon").textContent = icon||"📱";
+  $("h-pre").textContent=pre; $("h-who").textContent=who; $("h-msg").textContent=msg;
+  $("h-secret").style.display = secret?"inline-block":"none";
+  $("h-ok").onclick=cb; show("s-handoff");
+}
+function goAnswer(){
+  const a=G.names[G.ans];
+  handoff("このスマホを","🎤 "+a+" さん","に渡してください",true,()=>{
+    pick("主役","本当の気持ちで 1着〜3着 を選んでね",a+" さん",sel=>{
+      G.answer=sel;
+      G.order=[]; for(let k=1;k<G.n;k++) G.order.push((G.ans+k)%G.n);
+      G.oIdx=0; nextGuesser();
+    });
+  });
+}
+function nextGuesser(){
+  if(G.oIdx>=G.order.length) return handoff("予想が出そろいました！","👀 全員集合","みんなで画面を見てください",false,startReveal,"🍨");
+  const g=G.order[G.oIdx], a=G.names[G.ans];
+  handoff("このスマホを","🔮 "+G.names[g]+" さん","に渡してください",true,()=>{
+    pick("予想",`${a}さんなら、どう着順をつける？`,G.names[g]+" さん",sel=>{ G.guesses[g]=sel; G.oIdx++; nextGuesser(); });
+  });
+}
+
+/* ---------- 1着〜3着 選択UI ---------- */
+function pick(role, sub, who, done){
+  const c=G.cur; let sel=[];
+  $("p-role").textContent = role==="主役"?"🎤 主役の答え":"🔮 予想タイム";
+  $("p-role").style.background = role==="主役"?"var(--accent)":"var(--ink)";
+  $("p-who").textContent=who; $("p-sub").textContent=sub; $("p-text").textContent=c.q;
+  $("p-lens").textContent=lensText(c);
+  const draw=()=>{
+    $("p-opts").innerHTML=c.o.map((o,i)=>{
+      const r=sel.indexOf(i);
+      return `<div class="opt ${r>=0?"r"+(r+1):""}" data-i="${i}">${scoopDot(i)}<div><span class="fl">${FLAVORS[i].name}</span>${esc(o)}</div><span class="rk">${r>=0?RANK[r]:""}</span></div>`;
+    }).join("");
+    $("p-opts").querySelectorAll(".opt").forEach(el=>el.onclick=()=>{
+      const i=+el.dataset.i, r=sel.indexOf(i);
+      if(r>=0) sel.splice(r,1); else if(sel.length<3) sel.push(i);
+      draw();
+    });
+    $("p-bar").innerHTML=[0,1,2].map(r=>sel[r]!==undefined
+      ?`<div class="f${r+1}">${RANK[r]}<span>${esc(c.o[sel[r]])}</span></div>`
+      :`<div>${RANK[r]}<span>？</span></div>`).join("");
+    $("p-ok").disabled = sel.length!==3;
+  };
+  $("p-ok").onclick=()=>{ if(sel.length===3) done(sel.slice()); };
+  draw(); show("s-pick");
+}
+
+/* ---------- 得点計算 ---------- */
+const CONE_NAME = ["ノーコーン","シングル","ダブル","トリプル"];
+function calc(ans, g){
+  let pos=0, inc=0, marks=[];
+  for(let i=0;i<3;i++){
+    if(g[i]===ans[i]){pos++;marks.push("hit")}
+    else if(ans.includes(g[i])){inc++;marks.push("near")}
+    else marks.push("");
+  }
+  const base=[0,2,4,10][pos];
+  return {pts:base+inc, pos, inc, perfect:pos===3, marks};
+}
+
+/* ---------- 結果発表 ---------- */
+function startReveal(){
+  const c=G.cur, ans=G.answer;
+  $("r-progress").textContent=`第${G.turn+1}問 ／ 全${G.total}問`;
+  $("r-mult").style.display=isDouble()?"inline-block":"none"; $("r-mult").textContent="ラスト1周・得点2倍！";
+  $("r-name").textContent=G.names[G.ans];
+  $("r-text").textContent=c.q;
+  $("r-slots").innerHTML=[0,1,2].map(r=>`
+    <div class="slot s${r+1}" id="slot${r}"><div class="slot-inner">
+      <div class="face front">${RANK[r]}　？？？</div>
+      <div class="face back"><span class="medal">${RANK[r]}</span><span style="width:26px;height:26px;border-radius:50%;flex-shrink:0;display:inline-block;border:1.5px solid rgba(0,0,0,.15);background:${FLAVORS[ans[r]].color}"></span>${esc(c.o[ans[r]])}</div>
+    </div></div>`).join("");
+  $("r-parlor").innerHTML = G.order.map(g=>`<div class="col" id="cone${g}"><div class="cone-holder">${iceHTML([])}</div><div class="sprinkles" id="spr${g}"></div><div class="nm">${esc(G.names[g])}</div></div>`).join("");
+  G.stacks = {}; G.order.forEach(g=>G.stacks[g]=[]);
+  $("r-results").style.display="none"; $("r-results").innerHTML="";
+  $("r-next").style.display="none";
+  $("r-next").textContent = G.turn+1>=G.total ? "最終結果へ 🏆" : "次の問題へ →";
+  const btn=$("r-open"); btn.style.display="block"; btn.disabled=false;
+  let step=2; btn.textContent="3着をめくる！";
+  btn.onclick=()=>{
+    const r=step;
+    $("slot"+r).classList.add("open");
+    setTimeout(()=>stackScoops(r),500);
+    step--;
+    if(step>=0) btn.textContent=RANK[step]+"をめくる！";
+    else { btn.style.display="none"; setTimeout(scoreRound,1200); }
+  };
+  show("s-reveal");
+}
+function stackScoops(r){
+  const ans=G.answer;
+  G.order.forEach(g=>{
+    if(G.guesses[g][r]===ans[r]){
+      G.stacks[g].push(FLAVORS[ans[r]].color);
+      const holder=$("cone"+g).querySelector(".cone-holder");
+      holder.innerHTML=iceHTML(G.stacks[g]);
+      const sc=holder.querySelectorAll(".scoop"); sc[sc.length-1].classList.add("drop");
+    }
+  });
+}
+function scoreRound(){
+  const ans=G.answer, a=G.ans, mult=isDouble()?2:1, c=G.cur;
+  let understood=0, anyPerfect=false, html="";
+  G.order.forEach((g,k)=>{
+    const r=calc(ans,G.guesses[g]), pts=r.pts*mult;
+    G.scores[g]+=pts; G.under[g][a]+=r.pts;
+    for(let i=0;i<pts;i++) G.scoopLog[g].push(FLAVORS[ans[i%3]].color);
+    if(r.pts>=4) understood++;
+    if(r.perfect){anyPerfect=true;G.perfects[g]++}
+    if(r.perfect){ $("cone"+g).querySelector(".cone-holder").innerHTML=iceHTML(G.stacks[g],{cherry:true}); $("spr"+g).textContent="🍨"; }
+    if(r.inc){
+      const sauce=SAUCES[Math.floor(Math.random()*2)];
+      $("cone"+g).querySelector(".cone-holder").innerHTML=iceHTML(G.stacks[g],{top:r.inc,sauce:sauce.color,anim:true,animFrom:1});
+      $("spr"+g).textContent=["🍒","🌈","☁"].slice(0,r.inc).join("");
+    }
+    const TOP=["🍒","🌈","☁"];
+    const coneMark = r.perfect ? `<span class="badge perfect">🍨 満点！</span>`
+      : r.pos ? `<span class="badge">${"🍦".repeat(r.pos)} ${CONE_NAME[r.pos]}</span>` : "";
+    const topMark = r.inc ? `<div class="topmark">${TOP.slice(0,r.inc).join(" ")} <small>トッピング×${r.inc}</small></div>` : "";
+    const label = coneMark;
+    html+=`<div class="res" style="animation-delay:${k*.12}s">
+      <div class="res-head"><span>${esc(G.names[g])}${label}</span><span class="res-pts">+${pts}</span></div>${topMark}
+      <div class="chips">${G.guesses[g].map((o,i)=>`<span class="chip ${r.marks[i]}">${RANK[i]} ${esc(c.o[o])}</span>`).join("")}</div>
+    </div>`;
+    if(c.t) G.guesses[g].forEach((o,i)=>G.other[a][c.t[o]]+=(3-i)*c.w[o]);
+  });
+  if(c.t) ans.forEach((o,i)=>G.self[a][c.t[o]]+=(3-i)*c.w[o]);
+  const bonus=(understood+(anyPerfect?3:0))*mult;
+  G.scores[a]+=bonus;
+  for(let i=0;i<bonus;i++) G.scoopLog[a].push(FLAVORS[(G.turn+i)%7].color);
+  html+=`<div class="bonus">🎤 主役 ${esc(G.names[a])} さん：わかってくれた人 ${understood}人${anyPerfect?" ＋ 💞以心伝心ボーナス":""}　<b style="float:right;color:var(--accent)">+${bonus}</b></div>`;
+  const max=Math.max(1,...G.scores);
+  html+=`<div><div class="muted" style="font-weight:800;margin-top:4px">現在の得点</div><div class="board">`+
+    G.names.map((nm,i)=>`<div class="board-row"><span style="width:84px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(nm)}</span><div class="bar"><i style="width:${G.scores[i]/max*100}%;background:${AV_COLORS[i%8]}"></i></div><span style="width:40px;text-align:right">${G.scores[i]}</span></div>`).join("")+`</div></div>`;
+  $("r-results").innerHTML=html; $("r-results").style.display="block";
+  $("r-next").style.display="block";
+  if(anyPerfect){ const who=G.order.filter(g=>calc(ans,G.guesses[g]).perfect).map(g=>G.names[g]); perfectShow(who); }
+}
+
+function confetti(){
+  const cols=FLAVORS.map(f=>f.color).concat(["#d7263d","#e8b62c"]);
+  for(let i=0;i<60;i++){
+    const d=document.createElement("div"); d.className="confetti";
+    d.style.left=Math.random()*100+"vw"; d.style.background=cols[i%cols.length];
+    d.style.animationDuration=(1.6+Math.random()*1.6)+"s"; d.style.animationDelay=Math.random()*.4+"s";
+    document.body.appendChild(d); setTimeout(()=>d.remove(),3800);
+  }
+}
+
+
+/* ---------- 満点演出 ---------- */
+function perfectShow(who){
+  const o=$("perfect"); $("pf-who").textContent=who.join("・")+" さん";
+  o.classList.remove("show"); void o.offsetWidth; o.classList.add("show");
+  confetti(); setTimeout(confetti,500); setTimeout(confetti,1000);
+  clearTimeout(o._t); o._t=setTimeout(()=>o.classList.remove("show"),3200);
+  o.onclick=()=>o.classList.remove("show");
+}
+
+/* ---------- 性格診断の判定 ---------- */
+function judge(s){
+  let code="", axes=[];
+  AXIS_KEYS.forEach(k=>{
+    const ax=AXES[k], va=s[ax.a], vb=s[ax.b], sum=va+vb;
+    const pa = sum? Math.round(va/sum*100) : 50;
+    code += pa>=50 ? ax.a : ax.b;
+    axes.push({k, pa, sum});
+  });
+  return {code, axes};
+}
+
+/* ---------- 最終結果 ---------- */
+function finalScreen(){
+  const order=G.names.map((n,i)=>i).sort((x,y)=>G.scores[y]-G.scores[x]);
+  const max=Math.max(1,...G.scores);
+  $("f-tower").innerHTML = order.map(i=>{
+    const h=Math.max(0,Math.min(12,Math.round(G.scores[i]/max*12)));
+    const cols=[]; for(let k=0;k<h;k++) cols.push(FLAVORS[(i+k)%7].color);
+    return `<div class="col">${iceHTML(cols,{size:"mini",cherry:G.perfects[i]>0})}<div class="sc">${G.scores[i]}</div><div class="nm">${esc(G.names[i])}</div></div>`;
+  }).join("");
+  let rank=0, prev=null;
+  $("f-rank").innerHTML=order.map((i,k)=>{
+    if(G.scores[i]!==prev){rank=k+1;prev=G.scores[i]}
+    return `<div class="rank-row n${rank}"><span class="no">${rank}着</span>${esc(G.names[i])}${G.perfects[i]?`<span class="muted" style="font-size:12px">🍨満点×${G.perfects[i]}</span>`:""}<span class="sc">${G.scores[i]}点</span></div>`;
+  }).join("");
+
+  let best=null;
+  for(let g=0;g<G.n;g++)for(let a=0;a<G.n;a++){
+    if(g===a) continue;
+    if(!best||G.under[g][a]>best.v) best={g,a,v:G.under[g][a]};
+  }
+  $("f-pair").innerHTML = best&&best.v>0
+    ? `<p style="font-size:18px;font-weight:900;margin:0">${esc(G.names[best.g])} さん → ${esc(G.names[best.a])} さん</p><p class="muted" style="margin:6px 0 0">${esc(G.names[best.a])}さんの気持ちを、いちばん当てていたのは${esc(G.names[best.g])}さん！（予想で${best.v}点）</p>`
+    : `<p class="muted" style="margin:0">今回はみんな、まだまだナゾが多い関係みたい…！</p>`;
+
+  $("f-psy-card").style.display = G.psy ? "block" : "none";
+  if(G.psy){
+    let psy="";
+    G.names.forEach((nm,i)=>{
+      const me=judge(G.self[i]), t=TYPE16[me.code];
+      const bars = me.axes.map(x=>{
+        const ax=AXES[x.k], pb=100-x.pa;
+        const tag = Math.abs(x.pa-50)<=8 ? "（どちらも持つ）" : "";
+        return `<div class="axis"><div class="ab"><span>${ax.an}（${ax.a}）${x.pa}%</span><span>${tag}</span><span>${pb}% ${ax.bn}（${ax.b}）</span></div><div class="track"><i style="width:${x.pa}%"></i></div></div>`;
+      }).join("");
+      const ot=judge(G.other[i]), oT=TYPE16[ot.code];
+      const diff = me.axes.filter((x,k)=>me.code[k]!==ot.code[k]).map(x=>AXES[x.k].label);
+      psy+=`<div class="psy-card">
+        <div style="font-size:13px;opacity:.85">${esc(nm)} さんは…</div>
+        <h3>${t[0]} ${t[1]}</h3>
+        <div style="font-size:13px;font-weight:800">タイプ ${me.code}</div>
+        <p>${t[2]}</p>
+        ${bars}
+        <div class="psy-other">👥 まわりから見た${esc(nm)}さん：<b>${oT[0]} ${oT[1]}（${ot.code}）</b><br>${diff.length?`「${diff.join("・")}」が自分の答えとちがうみたい`:"自分の答えとピッタリ一致！"}</div>
+      </div>`;
+    });
+    psy += `<p class="muted" style="margin:6px 0 0;font-size:12px">※ 4つの軸による遊びのための診断です。医学的・専門的な判定ではありません。</p>`;
+    $("f-psy").innerHTML=psy;
+  }
+  show("s-final"); confetti();
+}
+
+/* ---------- 初期表示 ---------- */
+$("heroIce").innerHTML = iceHTML([FLAVORS[1].color,FLAVORS[3].color,FLAVORS[0].color],{size:"big",cherry:true});
+$("flvList").innerHTML = FLAVORS.map(f=>`<span><i style="background:${f.color}"></i>${f.name}</span>`).join("");
+</script>
+</body>
+</html>

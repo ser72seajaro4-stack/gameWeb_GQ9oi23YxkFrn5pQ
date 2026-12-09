@@ -1,0 +1,1367 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17151d">
+<meta name="description" content="初みくじを一本ひいて、今年の小さなミッションを持って帰る。2027年、丁未。">
+<meta property="og:title" content="初御籤2027">
+<meta property="og:description" content="初みくじを一本ひいて、今年の小さなミッションを持って帰る。">
+<title>初御籤2027</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='6' fill='%2317151d'/%3E%3Crect x='17' y='8' width='30' height='48' fill='%23f4ecda' stroke='%23d9b15c' stroke-width='3'/%3E%3Ccircle cx='32' cy='26' r='8' fill='%23c8341f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;700&family=Zen+Antique&family=Yuji+Syuku&display=swap">
+<style>
+:root{
+  --tex-washi:url(data:image/jpeg;base64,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);--tex-sumi:url(data:image/jpeg;base64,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);--tex-kin:url(data:image/jpeg;base64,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);
+  --sumi:#17151d;--washi:#f4ecda;--washi2:#eadcbf;
+  --shu:#c8341f;--shu-btn:#b02c19;--shu-ink:#a5291a;
+  --kin:#d9b15c;--kin-hi:#fbe7a1;
+  --ink:#1f1d24;--muted:#5c5648;--on-sumi:#e6dfcf;--on-sumi-sub:#bdb5a3;--ruri:#2a4c9b;
+  --serif:'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',serif;
+  --old:'Zen Antique','Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',serif;
+  --fude:'Yuji Syuku','Zen Antique','Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',serif;
+  --gold-grad:linear-gradient(100deg,#9a7128 0%,#e9c977 22%,#fff2bf 34%,#d9b15c 48%,#a37826 62%,#f3d68a 80%,#9a7128 100%);
+  --ungen:linear-gradient(to bottom,#1d3a7d 0 13%,#3f67b5 13% 26%,#9db6e4 26% 38%,#f4ecda 38% 62%,#efb3c1 62% 74%,#cf4b69 74% 87%,#8e1f3c 87%);
+  --ungen-x:linear-gradient(to right,#1d3a7d 0 13%,#3f67b5 13% 26%,#9db6e4 26% 38%,#f4ecda 38% 62%,#efb3c1 62% 74%,#cf4b69 74% 87%,#8e1f3c 87%);
+  --ease-out:cubic-bezier(.2,.8,.2,1);
+  --pad:clamp(18px,5vw,40px);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;background:var(--sumi);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;color:var(--ink);font-family:var(--serif);background:var(--washi) var(--tex-washi);overflow-x:hidden;
+  line-break:strict;overflow-wrap:anywhere;font-kerning:normal}
+body.locked{overflow:hidden}
+/* ---- 改行：文節の中では折らない（文節の区切りは <wbr> で入れる） ---- */
+.ph{word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3{text-wrap:balance}
+p{text-wrap:pretty}
+.nb{display:inline-block}
+.blk{display:block}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--kin);outline-offset:4px}
+.light :is(button,a,[role=tab]):focus-visible{outline-color:var(--shu)}
+.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.hidden{display:none!important}
+.sumi-bg{background:var(--sumi) var(--tex-sumi)}
+.kinsunago:after{content:'';position:absolute;inset:0;pointer-events:none;background-image:
+  radial-gradient(circle at 23% 31%,rgba(233,201,119,.55) 0 1.1px,transparent 1.6px),
+  radial-gradient(circle at 71% 64%,rgba(251,231,161,.45) 0 .9px,transparent 1.4px),
+  radial-gradient(circle at 44% 82%,rgba(217,177,92,.5) 0 1.6px,transparent 2.1px),
+  radial-gradient(circle at 88% 12%,rgba(233,201,119,.35) 0 2.2px,transparent 2.8px);
+  background-size:37px 41px,53px 47px,89px 97px,151px 139px}
+.gold-text{background:var(--gold-grad);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 7s linear infinite}
+@keyframes shimmer{to{background-position:-220% 0}}
+.ungen{height:14px;background:var(--ungen);position:relative}
+.ungen:after{content:'';position:absolute;left:0;right:0;top:38%;bottom:38%;background:radial-gradient(circle,#c9a24e 0 1.2px,transparent 1.6px) 0 50%/10px 100% repeat-x}
+/* 霞（金箔の帯） */
+.kasumi{position:absolute;height:var(--h,26px);border-radius:999px;background:var(--tex-kin);background-size:72px;
+  box-shadow:0 0 0 1px rgba(255,236,170,.35) inset,0 6px 14px rgba(0,0,0,.25);opacity:var(--o,.9)}
+.kasumi:before{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,250,225,.45),rgba(255,250,225,0) 45%,rgba(90,60,10,.25))}
+.seal{display:inline-grid;place-items:center;background:var(--shu);color:#fff6e6;font-family:var(--old);border-radius:6px;
+  box-shadow:inset 0 0 0 2px #fff6e6,inset 0 0 0 4px var(--shu);writing-mode:vertical-rl;letter-spacing:.1em}
+
+/* ======================== スタート画面 ======================== */
+#opening{position:fixed;inset:0;z-index:200;display:grid;place-items:center;overflow:hidden}
+#opening .bg{position:absolute;inset:0}
+.fusuma{position:absolute;top:0;bottom:0;width:50%;z-index:1;pointer-events:none;overflow:hidden;
+  background:var(--tex-kin);background-size:96px;border:10px solid #1b130c;box-shadow:inset 0 0 0 2px #b88d3c,inset 0 0 60px rgba(90,60,10,.35)}
+.fusuma:before{content:'';position:absolute;inset:0;background:linear-gradient(100deg,rgba(255,250,225,.28),transparent 40%,rgba(80,50,8,.18))}
+.fusuma.l{left:0;border-right-width:5px}.fusuma.r{right:0;border-left-width:5px}
+.fusuma .fk{position:absolute;height:clamp(22px,4.5vh,40px);border-radius:999px;background:rgba(150,108,36,.22);box-shadow:inset 0 1px 0 rgba(255,245,210,.5)}
+.hikite{position:absolute;top:70%;width:30px;height:30px;margin-top:-15px;border-radius:50%;background:radial-gradient(circle,#2a1d12 0 46%,#b88d3c 50% 62%,#1b130c 66%)}
+.fusuma.l .hikite{right:22px}.fusuma.r .hikite{left:22px}
+.op-c{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:clamp(14px,3vh,26px);text-align:center;color:var(--on-sumi);padding:24px}
+.op-c .era{font-size:13px;letter-spacing:.4em;color:var(--kin-hi);margin:0;padding:4px 10px 4px 14px;background:rgba(23,21,29,.8)}
+.op-title{position:relative;writing-mode:vertical-rl;font-family:var(--old);font-weight:400;font-size:clamp(38px,min(10vw,7.4vh),72px);line-height:1.35;letter-spacing:.14em;margin:0;color:#fff7e6;
+  text-shadow:0 2px 0 rgba(0,0,0,.4),0 0 30px rgba(200,52,31,.35);padding:14px 20px;background:rgba(23,21,29,.94);border:1px solid rgba(217,177,92,.6);box-shadow:0 0 0 6px rgba(23,21,29,.94)}
+.op-title span{display:block}
+.op-title span+span{padding-top:2.2em}
+.op-title .yr{text-orientation:upright;letter-spacing:.02em}
+.open-btn{position:relative;width:118px;height:118px;border-radius:50%;border:2px solid var(--kin);background:radial-gradient(circle at 35% 30%,#d8492f,#a42614 70%);color:#fff8ea;
+  font-family:var(--old);font-size:24px;letter-spacing:.2em;padding-left:.2em;box-shadow:0 0 0 6px rgba(217,177,92,.25),0 10px 0 #000;transition:transform .2s var(--ease-out)}
+.open-btn:active{transform:translateY(4px) scale(.98)}
+.open-btn:after{content:'';position:absolute;inset:-12px;border-radius:50%;border:1px solid rgba(217,177,92,.6);animation:ripple 2.4s ease-out infinite}
+@keyframes ripple{from{transform:scale(.9);opacity:1}to{transform:scale(1.25);opacity:0}}
+.op-c .note{font-size:13px;letter-spacing:.14em;color:var(--on-sumi);margin:0;padding:3px 10px;background:rgba(23,21,29,.8)}
+
+/* ======================== 表紙 ======================== */
+.hero{position:relative;overflow:hidden;color:var(--on-sumi);min-height:max(640px,100svh);
+  padding:env(safe-area-inset-top) max(var(--pad),env(safe-area-inset-right)) 28px max(var(--pad),env(safe-area-inset-left))}
+.hero:before{content:'';position:absolute;inset:10px;border:1px solid rgba(217,177,92,.45);pointer-events:none;z-index:2}
+.hero .kasumi{z-index:1}
+.hero-inner{position:relative;z-index:3;max-width:1040px;margin:auto;min-height:inherit;display:flex;flex-direction:column}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:26px 6px 0;font-size:13px;letter-spacing:.16em;color:var(--on-sumi-sub);white-space:nowrap}
+.nav b{font-family:var(--old);font-weight:400;font-size:15px;color:var(--kin)}
+.hero-stage{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:20px 0 6px}
+.v-title{position:relative;writing-mode:vertical-rl;font-family:var(--old);font-weight:400;font-size:clamp(44px,min(12.5vw,9.5vh),96px);line-height:1.25;letter-spacing:.12em;margin:0 4px 0 0;color:#fff7e6;
+  text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 26px rgba(200,52,31,.3)}
+.v-title .l1,.v-title .l2{display:block}
+.v-title .l2{padding-top:1.7em}
+.v-title em{font-style:normal;color:var(--shu);text-shadow:none}
+.fan{position:relative;height:min(76vw,420px);width:100%;max-width:440px;justify-self:center}
+.kcard{position:absolute;width:46%;aspect-ratio:53/73;border-radius:4px;box-shadow:6px 10px 0 rgba(0,0,0,.4),0 0 0 1px rgba(0,0,0,.25);container-type:inline-size;transform-origin:50% 100%}
+.kcard.k1{left:2%;top:16%;transform:rotate(-16deg);border:3px solid var(--kin);background:var(--shu);
+  background-image:repeating-linear-gradient(45deg,rgba(251,231,161,.2) 0 2px,transparent 2px 14px),repeating-linear-gradient(-45deg,rgba(251,231,161,.2) 0 2px,transparent 2px 14px)}
+.kcard.k1:after{content:'未';content:'未'/'';position:absolute;left:50%;top:50%;width:54%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:var(--tex-kin);background-size:80px;color:var(--shu);
+  display:grid;place-items:center;font-family:var(--old);font-size:30cqw;box-shadow:0 0 0 3px #fff6e2,0 0 0 5px var(--kin)}
+.kcard.k2{left:24%;top:4%;transform:rotate(-3deg);background:var(--washi) var(--tex-washi);border:3px solid #3e7d4a;z-index:4;overflow:hidden}
+.kcard.k2:before{content:'';position:absolute;inset:5px;border:1px solid rgba(62,125,74,.6)}
+.kcard.k2 .tori{position:absolute;inset:11% 14% 9%;writing-mode:vertical-rl;font-family:var(--fude);font-size:17cqw;line-height:1.45;letter-spacing:.04em;color:var(--ink)}
+.kcard.k2 .tori span{display:block}
+.kcard.k2 .tori span:nth-child(2){padding-top:.9em}
+.kcard.k3{left:50%;top:20%;transform:rotate(11deg);background:var(--washi) var(--tex-washi);border:3px solid var(--kin);overflow:hidden;z-index:3}
+.kcard.k3 .ug{position:absolute;left:0;right:0;top:34%;height:9%;background:var(--ungen)}
+.kcard.k3 .r{position:absolute;right:11%;top:6%;writing-mode:vertical-rl;font-family:var(--old);font-size:17cqw;color:var(--shu)}
+.kcard.k3 .m{position:absolute;left:12%;top:8%;width:34%;aspect-ratio:1;border-radius:50%;background:var(--shu);color:#fff;display:grid;place-items:center;font-family:var(--old);font-size:15cqw}
+.kcard.k3 .u{position:absolute;inset:48% 14% 6%;writing-mode:vertical-rl;font-family:var(--fude);font-size:11cqw;line-height:1.7;color:#3a3530}
+.sheen{position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,248,220,.75) 45%,transparent 60%);background-size:300% 100%;mix-blend-mode:soft-light;animation:sheen 5.5s ease-in-out infinite}
+@keyframes sheen{0%,55%{background-position:120% 0}100%{background-position:-120% 0}}
+.hero-bottom{grid-column:1/-1;padding:4px 4px 0;max-width:30em}
+.hero-copy{font-size:clamp(15px,3.9vw,17px);line-height:2.05;letter-spacing:.06em;color:var(--on-sumi);margin:0 0 22px}
+.cta{display:inline-flex;align-items:center;justify-content:space-between;gap:18px;min-height:56px;padding:14px 22px;min-width:240px;
+  border:2px solid var(--kin);background:var(--shu-btn);color:#fff8ea;font-family:var(--serif);font-size:16px;font-weight:500;letter-spacing:.12em;
+  box-shadow:5px 5px 0 #000;transition:transform .18s var(--ease-out),box-shadow .18s var(--ease-out),background-color .18s}
+@media(hover:hover){.cta:hover{transform:translate(-1px,-2px);box-shadow:7px 8px 0 #000;background:#c23520}}
+.cta:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #000}
+.cta[disabled]{cursor:wait;filter:saturate(.7) brightness(.9)}
+.hero-small{font-size:13px;letter-spacing:.1em;color:var(--on-sumi-sub);margin:14px 0 0}
+.scroll-cue{display:flex;gap:12px;align-items:center;font-size:13px;letter-spacing:.18em;color:var(--on-sumi-sub);padding:22px 6px 0;margin:0}
+.scroll-cue:after{content:'';height:1px;width:55px;background:var(--kin)}
+
+/* ======================== 本文 ======================== */
+section.content{position:relative;padding:clamp(64px,10vw,104px) max(var(--pad),env(safe-area-inset-right)) clamp(72px,11vw,112px) max(var(--pad),env(safe-area-inset-left))}
+.content-inner{max-width:820px;margin:auto;position:relative;z-index:2}
+.section-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(12px,3vw,22px);align-items:start;margin-bottom:clamp(26px,5vw,40px)}
+.section-no{writing-mode:vertical-rl;font-family:var(--old);font-size:clamp(24px,6vw,32px);line-height:1;color:var(--shu);padding:12px 8px;border:2px solid var(--shu);background:rgba(200,52,31,.06)}
+.section-label{font-size:13px;letter-spacing:.24em;color:var(--muted);margin:2px 0 8px}
+.section-title{font-family:var(--old);font-size:clamp(27px,6.4vw,42px);font-weight:400;letter-spacing:.08em;line-height:1.5;margin:0}
+.section-lead{font-size:clamp(15px,3.9vw,16px);line-height:2.05;color:var(--muted);margin:10px 0 0}
+.band{position:absolute;left:0;right:0;height:46px;overflow:hidden;pointer-events:none}
+.band.top{top:-12px}.band.bottom{bottom:-10px}
+
+/* 壱 */
+.year-wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(14px,4vw,32px);align-items:center;margin:4px 0 26px}
+.year-stamp{padding:20px 0;border-top:2px solid var(--ink);border-bottom:1px solid #cdbb94}
+.year-num{font-family:var(--old);font-size:clamp(64px,18vw,128px);line-height:1;letter-spacing:-.02em;display:block}
+.year-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-top:10px}
+.year-meta strong{font-family:var(--old);font-size:clamp(22px,5.6vw,28px);font-weight:400;letter-spacing:.1em}
+.year-meta span{font-size:13px;letter-spacing:.12em;color:var(--muted)}
+.year-note{font-size:15px;line-height:1.9;color:var(--muted);margin:12px 0 0}
+.year-note b{color:var(--shu-ink);font-weight:500}
+.mon-hitsuji{width:clamp(110px,28vw,190px);height:auto;filter:drop-shadow(4px 5px 0 rgba(31,29,36,.18))}
+.eto{font-size:clamp(15px,3.9vw,16px);line-height:2.05;color:#3f3a33;margin:0;padding:4px 0 4px 16px;border-left:4px solid transparent;border-image:var(--ungen-x) 1}
+
+/* 弐：季節タブ */
+.events{background:var(--washi2);background-image:var(--tex-washi);background-blend-mode:multiply}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 18px}
+.tab{position:relative;min-height:56px;border:2px solid var(--ink);background:var(--washi) var(--tex-washi);color:var(--ink);font-family:var(--old);font-size:clamp(18px,5vw,22px);letter-spacing:.1em;padding:6px 4px 8px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .15s var(--ease-out)}
+.tab small{font-family:var(--serif);font-size:11px;letter-spacing:.06em;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--washi);box-shadow:4px 4px 0 var(--shu)}
+.tab[aria-selected="true"] small{color:var(--kin-hi)}
+.tab .cnt{position:absolute;top:-8px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:var(--shu);color:#fff;font-family:var(--serif);font-size:12px;display:grid;place-items:center;padding:0 5px}
+@media(hover:hover){.tab:hover{transform:translateY(-2px)}}
+.event-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.event{position:relative;display:grid;grid-template-columns:clamp(64px,18vw,92px) minmax(0,1fr);gap:clamp(12px,3vw,18px);padding:18px clamp(14px,3.5vw,22px) 16px clamp(22px,4.5vw,30px);
+  background:var(--washi) var(--tex-washi);box-shadow:4px 4px 0 rgba(31,29,36,.16);border:1px solid #d3c19b}
+.event:before{content:'';position:absolute;left:0;top:0;bottom:0;width:10px;background:var(--ungen-x)}
+.event-date{font-size:clamp(14px,3.8vw,16px);color:var(--shu-ink);line-height:1.55;font-feature-settings:"tnum";font-weight:500}
+.event-date small{display:block;font-size:12px;letter-spacing:.1em;color:var(--muted);margin-top:4px;font-weight:400}
+.event h3{font-family:var(--old);font-size:clamp(18px,4.8vw,21px);font-weight:400;letter-spacing:.04em;margin:0 0 6px;line-height:1.45}
+.event p{font-size:14.5px;line-height:1.95;color:#4a453c;margin:0}
+.event a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--ruri);text-underline-offset:4px}
+.event-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.event-tag{display:inline-block;font-size:12px;letter-spacing:.06em;background:var(--ink);color:var(--washi);padding:2px 8px}
+.event-tag.alt{background:transparent;color:var(--shu-ink);border:1px solid var(--shu-ink)}
+.events .small-print{color:var(--muted);font-size:13px;line-height:1.9;margin-top:18px}
+
+/* 参：おみくじ */
+.fortune-section{color:var(--on-sumi);overflow:hidden}
+.fortune-section .section-no{color:var(--kin);border-color:var(--kin);background:rgba(217,177,92,.08)}
+.fortune-section .section-label{color:var(--kin)}
+.fortune-section .section-title{color:#fff7e6}
+.fortune-section .section-lead{color:var(--on-sumi)}
+.draw-area{position:relative;max-width:480px;margin:18px auto 0;text-align:center}
+.stage{position:relative;height:330px;display:grid;place-items:end center;padding-bottom:56px}
+.nichirin{position:absolute;left:50%;top:46%;width:236px;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:var(--tex-kin);background-size:80px;
+  box-shadow:0 0 0 2px rgba(255,236,170,.5),0 0 60px rgba(217,177,92,.25);opacity:.92}
+.nichirin:after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 40% 35%,rgba(255,250,225,.5),transparent 55%),radial-gradient(circle,transparent 60%,rgba(80,50,8,.35))}
+.stage .kasumi{z-index:3}
+.dai{position:absolute;left:50%;bottom:34px;width:160px;height:22px;transform:translateX(-50%);background:linear-gradient(#5a3a1e,#3b2412);border:2px solid var(--kin);z-index:1;box-shadow:0 8px 0 #000}
+.dai:after{content:'';position:absolute;left:14px;right:14px;top:100%;height:12px;background:#2c1a0c;border:2px solid var(--kin);border-top:0}
+.tube{position:relative;width:96px;height:206px;transform-origin:50% 50%;z-index:2}
+.tube-body{position:absolute;inset:0;z-index:2;border:2px solid var(--kin);
+  background:linear-gradient(90deg,#7e1a0e 0 10%,#b52a17 10% 30%,#d8492f 30% 52%,#c23520 52% 82%,#8a1f10 82%);box-shadow:8px 8px 0 rgba(0,0,0,.6)}
+.tube-body:before,.tube-body:after{content:'';position:absolute;left:-2px;right:-2px;height:14px;background:var(--tex-kin);background-size:60px}
+.tube-body:before{top:16px}.tube-body:after{bottom:16px}
+.tube-label{position:absolute;inset:40px 0;display:grid;place-items:center;writing-mode:vertical-rl;font-family:var(--old);font-size:22px;letter-spacing:.3em;color:var(--kin-hi)}
+.tube-cap{position:absolute;left:-2px;right:-2px;top:-12px;height:14px;background:#0c0b10;border:2px solid var(--kin);z-index:3}
+.tube-cap:after{content:'';position:absolute;left:50%;top:3px;width:16px;height:5px;margin-left:-8px;background:#3b3542;border-radius:2px}
+.stick{position:absolute;left:50%;top:4px;width:15px;height:156px;transform:translate(-50%,0);z-index:1;background:#f6efdf;border:1px solid var(--kin);display:flex;justify-content:center;padding-top:6px}
+.stick span{writing-mode:vertical-rl;font-family:var(--old);font-size:10px;letter-spacing:.02em;color:var(--shu-ink);line-height:1}
+.rattle,.stick-no{position:absolute;top:2px;left:0;right:0;font-family:var(--old);opacity:0;white-space:nowrap;z-index:4}
+.rattle{font-size:15px;letter-spacing:.3em;color:var(--kin-hi);text-shadow:0 1px 0 #000}
+.stick-no{font-size:26px;letter-spacing:.16em;color:#fff7e6;text-shadow:0 2px 0 #000}
+.draw-area .cta{width:100%;max-width:320px;margin-top:6px}
+.hint{font-size:13.5px;color:var(--on-sumi-sub);line-height:1.9;margin:16px 0 0}
+.result{display:none}
+.result.show{display:block}
+.fuda-wrap{position:relative;width:min(100%,400px);margin:0 auto}
+.fuda{position:relative;background:var(--washi) var(--tex-washi);color:var(--ink);border:3px solid var(--kin);box-shadow:8px 10px 0 #000;text-align:left;transform-origin:50% 0;overflow:hidden}
+.fuda:focus{outline:none}
+.fuda:focus-visible{outline:2px solid var(--kin);outline-offset:6px}
+.fuda,.fuda-wrap,#drawBox{scroll-margin-top:24px}
+.fuda-head{position:relative;padding:18px 20px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.fuda-no{grid-column:1/-1;margin:0;display:flex;justify-content:space-between;gap:8px;font-size:13px;letter-spacing:.14em;color:var(--muted)}
+.fuda-no b{font-family:var(--old);font-weight:400;font-size:16px;color:var(--ink);letter-spacing:.12em}
+.mon{width:74px;height:74px;border-radius:50%;background:var(--shu);color:#fff8ea;display:grid;place-items:center;font-family:var(--old);font-size:38px;box-shadow:0 0 0 3px var(--washi),0 0 0 5px var(--kin)}
+.fuda-rank{font-family:var(--old);font-size:clamp(44px,13vw,56px);line-height:1.1;letter-spacing:.12em;color:var(--shu);margin:0;white-space:nowrap}
+.fuda-phrase{display:block;font-size:15px;letter-spacing:.08em;color:#3f3a33;margin-top:4px}
+.uta-wrap{display:flex;justify-content:center;padding:20px 12px 4px}
+.uta{writing-mode:vertical-rl;height:300px;max-width:100%}
+.uta-kami{font-family:var(--old);font-weight:400;font-size:26px;line-height:1.6;letter-spacing:.1em;margin:0 0 0 18px;color:var(--ink)}
+.uta-shimo{font-family:var(--fude);font-size:21px;line-height:1.7;letter-spacing:.1em;margin:0;color:#7b5a1e;padding-top:3.2em}
+.uta-shimo span{white-space:nowrap}
+.uta-shimo span{display:block}
+.uta-shimo span+span{padding-top:1.4em}
+.fuda-body{padding:6px 20px 20px}
+.fuda-desc{font-size:15px;line-height:2;color:#37322b;margin:10px 0 0}
+.mission{margin:18px 0 0;padding:12px 14px;border:2px solid var(--shu);background:rgba(200,52,31,.05);font-size:15px;line-height:1.85}
+.mission b{display:block;font-size:12px;letter-spacing:.2em;color:var(--shu-ink);font-weight:500;margin-bottom:2px}
+.lucky{display:grid;gap:0;margin:14px 0 0}
+.lucky div{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;border-top:1px solid #cdbb94;padding:9px 0;font-size:12px;letter-spacing:.1em;color:var(--muted)}
+.lucky b{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:500;letter-spacing:.04em;color:var(--ink)}
+.lucky small{font-size:11px;color:var(--muted);letter-spacing:.06em}
+.swatch{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.25);flex:none}
+.fuda.secret{background:var(--tex-kin);background-size:120px}
+.fuda.secret .fuda-rank{color:#8e1f10}
+.fuda.secret .mon{background:var(--ink);color:var(--kin-hi)}
+.fuda.secret .u-row dt,.fuda.secret .back-rank b{color:#8e1f10}
+.burst{position:absolute;left:50%;top:120px;width:0;height:0;pointer-events:none;z-index:5}
+.burst i{position:absolute;width:9px;height:9px;margin:-4.5px;background:var(--gold-grad);transform:rotate(45deg)}
+.burst i.r{background:var(--shu)}
+.fuda-flip{display:grid;perspective:1600px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fuda-flip>.fuda{grid-area:1/1;-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:transform .75s cubic-bezier(.3,.7,.2,1)}
+.fuda-back{transform:rotateY(180deg);display:flex;flex-direction:column}
+.fuda-back .unsei{flex:1;display:grid;align-content:space-evenly}
+.fuda-flip.flipped>#fuda{transform:rotateY(-180deg)}
+.fuda-flip.flipped>.fuda-back{transform:rotateY(0deg)}
+.back-head{padding:18px 20px 14px;text-align:center}
+.back-title{font-family:var(--old);font-weight:400;font-size:clamp(30px,9vw,38px);letter-spacing:.5em;margin:10px 0 2px;padding-left:.5em;color:var(--ink)}
+.back-rank{font-size:14px;letter-spacing:.12em;color:var(--muted);margin:0}
+.back-rank b{font-family:var(--old);font-weight:400;font-size:18px;color:var(--shu)}
+.unsei{margin:0;padding:6px clamp(14px,4vw,20px) 0}
+.u-row{display:grid;grid-template-columns:5.4em minmax(0,1fr);align-items:center;border-bottom:1px solid #cdbb94;min-height:54px}
+.u-row dt{font-family:var(--old);font-size:21px;line-height:1.15;color:var(--shu);letter-spacing:.06em;padding:8px 0;display:flex;flex-direction:column}
+.u-row dt small{font-family:var(--serif);font-size:10.5px;color:var(--muted);letter-spacing:.04em;margin-top:2px}
+.u-row dd{margin:0;font-size:15px;line-height:1.7;padding:8px 0 8px 12px;border-left:1px dashed #cdbb94}
+.back-foot{text-align:center;font-size:13px;color:var(--muted);margin:14px 0 18px}
+.flip-hint{font-size:13px;color:var(--on-sumi-sub);text-align:center;margin:16px 0 0}
+.outline.wide{flex:none;width:100%;max-width:320px;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.result-buttons{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:30px}
+.result-buttons .cta{width:100%;max-width:320px}
+.result-buttons .row{display:flex;gap:10px;width:100%;max-width:320px}
+.outline{flex:1;min-height:50px;border:1px solid rgba(217,177,92,.8);background:rgba(23,21,29,.5);color:#fff7e6;padding:12px 8px;font-family:var(--serif);font-size:15px;letter-spacing:.06em;transition:background-color .15s}
+@media(hover:hover){.outline:hover{background:rgba(217,177,92,.16)}}
+.outline:active{background:rgba(217,177,92,.2)}
+.status-line{min-height:1.9em;font-size:14px;color:var(--kin);margin:12px 0 0;text-align:center}
+.fortune-section .small-print{font-size:13.5px;color:var(--on-sumi-sub);line-height:1.9;margin:6px 0 0;text-align:center}
+
+/* 結び */
+.closing{position:relative;background:var(--shu-btn);color:#fff6e6;padding:56px 22px 54px;text-align:center;overflow:hidden}
+.closing:before{content:'';position:absolute;left:0;right:0;top:0;height:12px;background:var(--ungen)}
+.closing p{position:relative;z-index:2;font-family:var(--old);font-size:clamp(22px,5.4vw,34px);line-height:1.8;letter-spacing:.1em;margin:0}
+.closing small{position:relative;z-index:2;display:block;font-size:13px;letter-spacing:.2em;margin-top:14px}
+.footer{background:var(--sumi);color:var(--on-sumi-sub);padding:24px 22px calc(26px + env(safe-area-inset-bottom));font-size:12.5px;letter-spacing:.08em;line-height:1.9}
+.footer .row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;max-width:1040px;margin:auto}
+.footer .credits{max-width:1040px;margin:10px auto 0;color:#a8a090}
+
+/* スクロールで現れる */
+.rv{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease-out),transform .7s var(--ease-out)}
+.rv.in{opacity:1;transform:none}
+
+/* ======================== 画面幅ごと ======================== */
+@media(min-width:760px){
+  .hero-stage{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) auto;gap:28px}
+  .hero-bottom{grid-row:1;grid-column:1;align-self:center}
+  .fan{grid-column:2;height:min(46vw,430px)}
+  .v-title{grid-column:3}
+  .hero-copy{font-size:18px}
+  .event-list{grid-template-columns:1fr 1fr}
+  .event-list li:only-child{grid-column:1/-1}
+}
+@media(max-width:759px){
+  .kcard{width:47%}
+  .kcard.k1{left:0}
+  .kcard.k2{left:20%}
+  .kcard.k3{left:41%;top:22%;transform:rotate(9deg)}
+}
+@media(max-width:400px){
+  .fuda-head{padding:16px 16px 14px;gap:12px}
+  .mon{width:62px;height:62px;font-size:31px}
+  .fuda-body{padding:6px 16px 18px}
+  .uta{height:280px}
+  .uta-kami{font-size:24px}
+  .tabs{gap:6px}
+}
+/* 横向きのスマホ（高さが低い） */
+@media(max-height:500px) and (orientation:landscape){
+  .hero{min-height:auto}
+  .hero-stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+  .hero-bottom{grid-row:1;grid-column:1;align-self:center}
+  .fan{grid-column:2;height:min(70vh,300px)}
+  .v-title{grid-column:3;font-size:min(13vh,60px)}
+  .op-title{font-size:min(9vh,44px)}
+  .open-btn{width:88px;height:88px;font-size:19px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .rv{opacity:1;transform:none}
+}
+</style>
+</head>
+<body class="locked">
+
+<!-- ===== スタート画面 ===== -->
+<div id="opening" role="dialog" aria-modal="true" aria-labelledby="opTitle">
+  <div class="bg sumi-bg"></div>
+  <div class="fusuma l" aria-hidden="true"><i class="hikite"></i><i class="fk" style="top:18%;left:8%;width:70%"></i><i class="fk" style="top:58%;left:-10%;width:80%"></i><i class="fk" style="top:78%;left:24%;width:60%"></i></div>
+  <div class="fusuma r" aria-hidden="true"><i class="hikite"></i><i class="fk" style="top:30%;right:-6%;width:76%"></i><i class="fk" style="top:46%;right:20%;width:60%"></i><i class="fk" style="top:86%;right:4%;width:70%"></i></div>
+  <div class="op-c">
+    <h1 class="op-title" id="opTitle" aria-label="初御籤2027"><span>初御籤</span><span class="yr">2027</span></h1>
+    <p class="era">令和九年　丁未</p>
+    <button class="open-btn" id="openBtn" type="button">ひらく</button>
+    <p class="note">音が鳴ります</p>
+  </div>
+</div>
+
+<header class="hero sumi-bg kinsunago">
+  <i class="kasumi" aria-hidden="true" style="top:15%;left:-14%;width:50%;--h:20px;--o:.5"></i>
+  <i class="kasumi" aria-hidden="true" style="top:20%;left:14%;width:30%;--h:14px;--o:.38"></i>
+  <i class="kasumi" aria-hidden="true" style="bottom:9%;right:-10%;width:52%;--h:24px;--o:.5"></i>
+  <i class="kasumi" aria-hidden="true" style="bottom:4%;right:26%;width:30%;--h:14px;--o:.35"></i>
+  <div class="hero-inner">
+    <div class="nav"><b>初御籤2027</b><span>令和九年　丁未</span></div>
+    <div class="hero-stage">
+      <div class="fan" aria-hidden="true">
+        <div class="kcard k1"></div>
+        <div class="kcard k2"><div class="tori"><span>ことしこそ</span><span>よきとしに</span></div><div class="sheen"></div></div>
+        <div class="kcard k3"><div class="m">挙</div><div class="r">大吉</div><div class="ug"></div><div class="u">さきにてあげし<br>ひとにかぜふく</div><div class="sheen" style="animation-delay:1.4s"></div></div>
+      </div>
+      <h2 class="v-title" aria-label="いい年に、しよう。"><span class="l1" aria-hidden="true">いい年に、</span><span class="l2" aria-hidden="true">しよう<em>。</em></span></h2>
+      <div class="hero-bottom">
+        <p class="hero-copy ph" data-ph>新しい年って、なんだか少しだけ自分を変えられそうな気がする。<br>その気持ちを、忘れないうちに。</p>
+        <button class="cta" id="start" type="button">初みくじを引きにいく <span aria-hidden="true">↓</span></button>
+        <p class="hero-small"><span class="nb">おみくじ　＋　2027年の楽しみ</span></p>
+      </div>
+    </div>
+    <p class="scroll-cue" aria-hidden="true">下へ　まずは今年の話から</p>
+  </div>
+</header>
+
+<main>
+<section class="content light" aria-labelledby="h-year">
+  <div class="band top" aria-hidden="true"><i class="kasumi" style="top:14px;left:-6%;width:46%;--h:16px;--o:.55"></i><i class="kasumi" style="top:26px;left:52%;width:56%;--h:14px;--o:.45"></i></div>
+  <div class="content-inner">
+    <div class="section-head rv">
+      <div class="section-no" aria-hidden="true">壱</div>
+      <div>
+        <p class="section-label">ことしの干支</p>
+        <h2 class="section-title" id="h-year"><span class="nb">2027年は、</span><span class="nb">丁未。</span></h2>
+        <p class="section-lead ph" data-ph>まだ何も決まっていない一年。<br>だからこそ、楽しみにして<wbr>いいことがある。</p>
+      </div>
+    </div>
+    <div class="year-wrap rv">
+      <div class="year-stamp">
+        <span class="year-num gold-text">2027</span>
+        <div class="year-meta"><strong>丁未</strong><span>ひのとひつじ　／　令和9年</span></div>
+        <p class="year-note ph" data-ph>60年に一度の組み合わせ。前回の丁未は<b>1967年</b>。</p>
+      </div>
+      <svg class="mon-hitsuji" viewBox="0 0 200 200" role="img" aria-label="ひつじの紋">
+        <defs><pattern id="kinpat" width="64" height="64" patternUnits="userSpaceOnUse"><image href="data:image/jpeg;base64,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" width="64" height="64"/></pattern></defs>
+        <circle cx="100" cy="100" r="94" fill="#c8341f"/>
+        <circle cx="100" cy="100" r="94" fill="none" stroke="url(#kinpat)" stroke-width="7"/>
+        <circle cx="100" cy="100" r="82" fill="none" stroke="#fff6e6" stroke-width="2"/>
+        <g fill="#fff6e6">
+          <circle cx="78" cy="98" r="22"/><circle cx="102" cy="88" r="24"/><circle cx="126" cy="98" r="22"/><circle cx="90" cy="118" r="20"/><circle cx="116" cy="118" r="20"/><circle cx="140" cy="112" r="16"/><circle cx="66" cy="114" r="16"/>
+          <rect x="74" y="130" width="9" height="26" rx="4"/><rect x="92" y="132" width="9" height="26" rx="4"/><rect x="110" y="132" width="9" height="26" rx="4"/><rect x="128" y="128" width="9" height="26" rx="4"/>
+        </g>
+        <ellipse cx="54" cy="84" rx="15" ry="18" fill="#1f1d24" transform="rotate(-18 54 84)"/>
+        <path d="M58 70c10-12 26-6 22 6-2 6-10 6-11 0" fill="none" stroke="url(#kinpat)" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="49" cy="83" r="2.6" fill="#fff6e6"/>
+      </svg>
+    </div>
+    <p class="eto ph rv" data-ph>「丁（ひのと）」は十干の4番目、「未（ひつじ）」は十二支の8番目。この2つを順に組み合わせた60通りのひとつが、2027年の干支です。</p>
+  </div>
+</section>
+
+<section class="content light events" aria-labelledby="h-events">
+  <div class="content-inner">
+    <div class="section-head rv">
+      <div class="section-no" aria-hidden="true">弐</div>
+      <div>
+        <p class="section-label">ことしの楽しみ</p>
+        <h2 class="section-title" id="h-events"><span class="nb">今年、</span><span class="nb">楽しみなこと。</span></h2>
+        <p class="section-lead ph" data-ph>カレンダーに、先に印をつけておく。<br>待つ時間も、けっこう楽しい。</p>
+      </div>
+    </div>
+    <div class="tabs rv" role="tablist" aria-label="季節">
+      <button class="tab" role="tab" id="t-fuyu" aria-controls="p-fuyu" aria-selected="true">冬<small>1〜2月</small><span class="cnt" aria-hidden="true">2</span></button>
+      <button class="tab" role="tab" id="t-haru" aria-controls="p-haru" aria-selected="false" tabindex="-1">春<small>3〜5月</small><span class="cnt" aria-hidden="true">2</span></button>
+      <button class="tab" role="tab" id="t-natsu" aria-controls="p-natsu" aria-selected="false" tabindex="-1">夏<small>6〜8月</small><span class="cnt" aria-hidden="true">4</span></button>
+      <button class="tab" role="tab" id="t-aki" aria-controls="p-aki" aria-selected="false" tabindex="-1">秋<small>9〜11月</small><span class="cnt" aria-hidden="true">2</span></button>
+    </div>
+
+    <div role="tabpanel" id="p-fuyu" aria-labelledby="t-fuyu">
+      <ul class="event-list">
+        <li class="event">
+          <div class="event-date"><span class="sr-only">1月7日から2月5日まで</span><span aria-hidden="true">01.07<br>— 02.05</span><small aria-hidden="true">サッカー</small></div>
+          <div>
+            <div class="event-tags"><span class="event-tag">サウジアラビア</span><span class="event-tag alt">日本代表が出場</span></div>
+            <h3 class="ph">AFC<wbr>アジアカップ</h3>
+            <p class="ph" data-ph>アジアの男子代表の頂点を決める大会。年明けすぐの開幕なので、冬休み明けの楽しみに。</p>
+            <a href="https://www.the-afc.com/" target="_blank" rel="noopener">大会情報をみる<span class="sr-only">（新しいタブで開きます）</span> <span aria-hidden="true">↗</span></a>
+          </div>
+        </li>
+        <li class="event">
+          <div class="event-date"><span class="sr-only">1月10日から放送</span><span aria-hidden="true">01.10<br>〜</span><small aria-hidden="true">ドラマ</small></div>
+          <div>
+            <div class="event-tags"><span class="event-tag">NHK・日曜夜</span></div>
+            <h3 class="ph">大河ドラマ<wbr>『逆賊の<wbr>幕臣』</h3>
+            <p class="ph" data-ph>幕末の幕臣・小栗忠順を松坂桃李さんが演じる。歴史の授業では脇役だった人の物語。</p>
+          </div>
+        </li>
+      </ul>
+    </div>
+    <div role="tabpanel" id="p-haru" aria-labelledby="t-haru">
+      <ul class="event-list">
+        <li class="event">
+          <div class="event-date"><span class="sr-only">3月19日から9月26日まで</span><span aria-hidden="true">03.19<br>— 09.26</span><small aria-hidden="true">博覧会</small></div>
+          <div>
+            <div class="event-tags"><span class="event-tag">日本・横浜</span></div>
+            <h3 class="ph" data-ph>GREEN×EXPO 2027</h3>
+            <p class="ph" data-ph>花と緑の国際園芸博覧会。横浜の旧上瀬谷通信施設の跡地で、半年かけて開かれる。</p>
+            <a href="https://expo2027yokohama.or.jp/" target="_blank" rel="noopener">公式サイトをのぞく<span class="sr-only">（新しいタブで開きます）</span> <span aria-hidden="true">↗</span></a>
+          </div>
+        </li>
+        <li class="event">
+          <div class="event-date"><span class="sr-only">5月14日から5月30日まで</span><span aria-hidden="true">05.14<br>— 05.30</span><small aria-hidden="true">スポーツ</small></div>
+          <div>
+            <div class="event-tags"><span class="event-tag">日本・関西一円</span></div>
+            <h3 class="ph">ワールド<wbr>マスターズ<wbr>ゲームズ<wbr>2027関西</h3>
+            <p class="ph" data-ph>おおむね30歳以上なら、だれでも出られる生涯スポーツの国際大会。家族や先生が出るかも。</p>
+            <a href="https://www.pref.osaka.lg.jp/sportsshinko/wmg/index.html" target="_blank" rel="noopener">大会情報をみる<span class="sr-only">（新しいタブで開きます）</span> <span aria-hidden="true">↗</span></a>
+          </div>
+        </li>
+      </ul>
+    </div>
+    <div role="tabpanel" id="p-natsu" aria-labelledby="t-natsu">
+      <ul class="event-list">
+        <li class="event">
+          <div class="event-date"><span class="sr-only">6月24日から7月25日まで</span><span aria-hidden="true">06.24<br>— 07.25</span><small aria-hidden="true">サッカー</small></div>
+          <div>
+            <div class="event-tags"><span class="event-tag">ブラジル</span></div>
+            <h3 class="ph">FIFA<wbr>女子<wbr>ワールドカップ</h3>
+            <p class="ph" data-ph>女子サッカーの世界一を決める大会。南米で開かれるのは、今回がはじめて。</p>
+            <a href="https://www.fifa.com/en/tournaments/womens/womensworldcup/brazil-2027" target="_blank" rel="noopener">大会情報をみる<span class="sr-only">（新しいタブで開きます）</span> <span aria-hidden="true">↗</span></a>
+          </div>
+        </li>
+        <li class="event">
+          <div class="event-date"><span class="sr-only">7月下旬から8月下旬</span><span aria-hidden="true">7月下旬<br>〜8月下旬</span><small aria-hidden="true">高校生</small></div>
+          <div>
+            <div class="event-tags"><span class="event-tag">東京・神奈川・千葉・山梨</span></div>
+            <h3 class="ph">インターハイ<wbr>「南関東<wbr>総体2027」</h3>
+            <p class="ph" data-ph>高校生最大のスポーツの祭典が、13年ぶりに南関東へ。地元開催の競技を見に行けるかも。</p>
+            <a href="https://www.kyoiku.metro.tokyo.lg.jp/school/content/inter_high_school_r9" target="_blank" rel="noopener">大会情報をみる<span class="sr-only">（新しいタブで開きます）</span> <span aria-hidden="true">↗</span></a>
+          </div>
+        </li>
+        <li class="event">
+          <div class="event-date"><span class="sr-only">8月1日から8月12日まで</span><span aria-hidden="true">08.01<br>— 08.12</span><small aria-hidden="true">大学生</small></div>
+          <div>
+            <div class="event-tags"><span class="event-tag">韓国・忠清</span></div>
+            <h3 class="ph">FISU<wbr>ワールド<wbr>ユニバーシティ<wbr>ゲームズ</h3>
+            <p class="ph" data-ph>世界の大学生アスリートが集まる総合競技大会。同世代の選手たちが、世界を相手に競う。</p>
+            <a href="https://www.fisu.net/" target="_blank" rel="noopener">大会情報をみる<span class="sr-only">（新しいタブで開きます）</span> <span aria-hidden="true">↗</span></a>
+          </div>
+        </li>
+        <li class="event">
+          <div class="event-date"><span class="sr-only">8月2日</span><span aria-hidden="true">08.02</span><small aria-hidden="true">宇宙</small></div>
+          <div>
+            <div class="event-tags"><span class="event-tag">欧州・北アフリカ・中東</span><span class="event-tag alt">日本では見えない</span></div>
+            <h3 class="ph" data-ph>21世紀屈指の長い皆既日食</h3>
+            <p class="ph" data-ph>皆既が最長6分23秒も続く。日本からは見えないけれど、中継で昼が夜になる瞬間を。</p>
+            <a href="https://eco.mtk.nao.ac.jp/koyomi/cande/figures/s20272.pdf" target="_blank" rel="noopener">国立天文台の図をみる<span class="sr-only">（PDF・新しいタブで開きます）</span> <span aria-hidden="true">↗</span></a>
+          </div>
+        </li>
+      </ul>
+    </div>
+    <div role="tabpanel" id="p-aki" aria-labelledby="t-aki">
+      <ul class="event-list">
+        <li class="event">
+          <div class="event-date"><span class="sr-only">9月10日から9月19日まで</span><span aria-hidden="true">09.10<br>— 09.19</span><small aria-hidden="true">陸上</small></div>
+          <div>
+            <div class="event-tags"><span class="event-tag">中国・北京</span></div>
+            <h3 class="ph" data-ph>世界陸上 北京2027</h3>
+            <p class="ph" data-ph>陸上の世界一を決める大会。トラックとフィールドの決勝は夜に行われる予定で、日本との時差は1時間。</p>
+            <a href="https://worldathletics.org/competitions/world-athletics-championships/beijing27/about-event" target="_blank" rel="noopener">大会情報をみる<span class="sr-only">（新しいタブで開きます）</span> <span aria-hidden="true">↗</span></a>
+          </div>
+        </li>
+        <li class="event">
+          <div class="event-date"><span class="sr-only">10月1日から11月13日まで</span><span aria-hidden="true">10.01<br>— 11.13</span><small aria-hidden="true">ラグビー</small></div>
+          <div>
+            <div class="event-tags"><span class="event-tag">オーストラリア</span></div>
+            <h3 class="ph">ラグビー<wbr>ワールドカップ</h3>
+            <p class="ph" data-ph>男子大会。今回から24チームに増え、決勝はシドニーで行われる予定。</p>
+            <a href="https://www.rugbyworldcup.com/2027" target="_blank" rel="noopener">大会情報をみる<span class="sr-only">（新しいタブで開きます）</span> <span aria-hidden="true">↗</span></a>
+          </div>
+        </li>
+      </ul>
+    </div>
+    <p class="small-print ph" data-ph>※2026年12月1日時点の主催者・公的機関の発表をもとにした予定です。日程・内容は変更される場合があります。</p>
+  </div>
+</section>
+
+<section class="content fortune-section sumi-bg kinsunago" id="fortune" aria-labelledby="h-fortune">
+  <div class="content-inner">
+    <div class="section-head rv">
+      <div class="section-no" aria-hidden="true">参</div>
+      <div>
+        <p class="section-label">初みくじ</p>
+        <h2 class="section-title" id="h-fortune"><span class="nb">さて、</span><span class="nb">あなたの番。</span></h2>
+        <p class="section-lead ph" data-ph>当たるかどうかより、<br>引いた言葉を少しだけ信じてみる。</p>
+      </div>
+    </div>
+
+    <div class="draw-area">
+      <div id="drawBox">
+        <div class="stage" aria-hidden="true">
+          <div class="nichirin"></div>
+          <div class="dai"></div>
+          <div class="tube" id="tube">
+            <div class="stick" id="stick"><span id="stickNum">一番</span></div>
+            <div class="tube-cap"></div>
+            <div class="tube-body"><div class="tube-label">初みくじ</div></div>
+          </div>
+          <i class="kasumi" style="bottom:70px;left:-4%;width:46%;--h:18px;--o:.8"></i>
+          <i class="kasumi" style="bottom:96px;right:-6%;width:40%;--h:14px;--o:.7"></i>
+          <div class="rattle" id="rattle">からから　からから</div>
+          <div class="stick-no" id="stickNo"></div>
+        </div>
+        <button class="cta" id="draw" type="button">筒を振って、一本ひく <span aria-hidden="true">↻</span></button>
+        <p class="hint">結果は、今年をちょっと楽しむためのもの。</p>
+      </div>
+
+      <div class="result" id="result">
+        <div class="fuda-wrap">
+          <div class="burst" id="burst" aria-hidden="true"></div>
+          <div class="fuda-flip" id="flip">
+          <article class="fuda" id="fuda" tabindex="-1" aria-labelledby="fudaRank fudaTitle">
+            <div class="fuda-head">
+              <p class="fuda-no"><b id="fudaNo"></b><span>令和九年　初春</span></p>
+              <div class="mon" id="fudaMark" aria-hidden="true"></div>
+              <div><p class="fuda-rank" id="fudaRank"></p><span class="fuda-phrase ph" id="fudaPhrase"></span></div>
+            </div>
+            <div class="ungen" aria-hidden="true"></div>
+            <div class="uta-wrap"><div class="uta">
+              <h3 class="uta-kami" id="fudaTitle"></h3>
+              <p class="uta-shimo" id="fudaShimo"></p>
+            </div></div>
+            <div class="fuda-body">
+              <p class="fuda-desc ph" id="fudaDesc"></p>
+              <div class="mission"><b>今年の小さなミッション</b><span class="ph" id="fudaAction"></span></div>
+              <div class="lucky">
+                <div>ラッキーアイテム<b class="ph" id="fudaItem"></b></div>
+                <div>ラッキーカラー<b><i class="swatch" id="fudaSwatch"></i><span id="fudaColor"></span><small id="fudaColorKana"></small></b></div>
+              </div>
+            </div>
+          </article>
+          <article class="fuda fuda-back" id="fudaBack" tabindex="-1" aria-labelledby="backTitle" aria-hidden="true" inert>
+            <div class="back-head">
+              <p class="fuda-no"><b id="backNo"></b><span>裏</span></p>
+              <h3 class="back-title" id="backTitle">運勢</h3>
+              <p class="back-rank" id="backRank"></p>
+            </div>
+            <div class="ungen" aria-hidden="true"></div>
+            <dl class="unsei" id="unsei"></dl>
+            <p class="back-foot">表の言葉と、あわせてどうぞ。</p>
+          </article>
+          </div>
+        </div>
+        <p class="flip-hint" id="flipHint">札をタップすると、裏の運勢が見られます</p>
+        <div class="result-buttons">
+          <button class="outline wide" id="flipBtn" type="button" aria-pressed="false">札を裏返す <span aria-hidden="true">↻</span></button>
+          <button class="cta" id="save" type="button">画像にして保存・送る <span aria-hidden="true">↓</span></button>
+          <div class="row">
+            <button class="outline" id="copy" type="button">言葉をコピー</button>
+            <button class="outline" id="again" type="button">もう一度ひく</button>
+          </div>
+        </div>
+        <p class="status-line" id="status" role="status" aria-live="polite"></p>
+        <p class="small-print">気に入った言葉だけ、覚えておけばいい。</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<section class="closing kinsunago" aria-label="結びのことば">
+  <p><span class="nb">今年のあなたに、</span><br><span class="nb">いい出会いが</span><span class="nb">ありますように。</span></p>
+  <small>HAPPY NEW YEAR · 2027</small>
+</section>
+<footer class="footer">
+  <div class="row"><span>初御籤2027</span><span>ちいさく、願いをこめて</span></div>
+  <p class="credits hidden" id="credits"></p>
+</footer>
+
+<script>
+'use strict';
+/* ===== おみくじデータ（画面には種類数を出さない） =====
+  7777種 = 24の文型 × ミッション3 × ラッキーアイテム12 × ラッキーカラー9（=7776）＋ 隠し札1
+  ・文型ごとに運勢・見出し・本文・下の句（ひらがな七七）を持つ
+  ・番号（第一番〜第七七七六番）は固定の並べ替えで割り当てるので、同じ番号はいつも同じ札
+  ・見出しの形（言い切り／提案／体言止め／推量…）が偏らないようにしている
+*/
+const THEMES=[
+ // ---- 大吉 ----
+ {rank:'大吉',mark:'挙',phrase:'追い風、強め。',title:'迷ったら、手を挙げる側へ。',
+  desc:'今年は、名乗り出た人から順に面白いことが回ってくる年。班長でも幹事でも、カラオケの一曲目でもいい。最初の一回を、自分で取りにいこう。',
+  missions:['誰かが「どうする？」と言ったら、3秒以内に案を出す。','誰もやりたがらない係を、ひとつ引き受ける。','カラオケで、一曲目を自分から入れる。'],
+  shimo:['さきにてあげし','ひとにかぜふく']},
+ {rank:'大吉',mark:'余',phrase:'予定外が、名場面。',title:'計画がくずれた日ほど、よく覚えている。',
+  desc:'電車が止まった日、雨で予定が流れた日。あとから思い出すのは、なぜかそういう日だったりする。ハプニングを、ちょっと面白がる余裕を。',
+  missions:['メニューで、一度も頼んだことのない一品を選ぶ。','雨の日の予定を、ひとつ楽しみに変える。','行き先を決めずに、30分だけ歩いてみる。'],
+  shimo:['くずれしひこそ','おもひでとなれ']},
+ {rank:'大吉',mark:'群',phrase:'ひつじ年の、群れ運。',title:'ひとりで抱えず、だれかと分ける。',
+  desc:'羊は群れで暮らす動物。今年は、ひとりで抱えていたことを誰かと分けると、急に軽くなる。頼れるのも、立派な実力。',
+  missions:['「手伝って」か「一緒にやろう」を、一回言ってみる。','友だちと、同じ目標をひとつ決める。','課題や作業を、だれかと一緒に進める日をつくる。'],
+  shimo:['むれてあゆめば','みちもかろしや']},
+ {rank:'大吉',mark:'光',phrase:'出番、きます。',title:'見られている日ほど、うまくいく。',
+  desc:'発表、面接、本番の舞台。今年は人前に出る場面で、ふだん以上の力が出やすい年。緊張するのは、ちゃんと準備してきた証拠。',
+  missions:['発表の最初の一文だけ、声に出して3回練習する。','写真を撮られるとき、端ではなく真ん中に立つ。','気になる大会やコンテストを、ひとつ調べる。'],
+  shimo:['ひのめあびれば','はなもひらけり']},
+ {rank:'大吉',mark:'始',phrase:'はじめが、いちばん。',title:'一月にはじめたことは、長持ちする。',
+  desc:'新年のやる気は、思っているより長く使える燃料。完璧な計画はいらない。とりあえず一回やってみた人から、一年が回り出す。',
+  missions:['今日、やりたいことの最初の5分だけやる。','新しいノートの1ページ目に、今年やりたいことを書く。','前から気になっていた本かアプリを、ひとつ始める。'],
+  shimo:['むつきにまけし','たねはくちせず']},
+ // ---- 中吉 ----
+ {rank:'中吉',mark:'音',phrase:'好きは、うつる。',title:'「それ好き」は、口に出したほうが育つ。',
+  desc:'好きなものの話をしていると、同じものが好きな人が向こうから寄ってくる。詳しさは関係ない。熱量だけで、ちゃんと伝わる。',
+  missions:['最近くり返し聴いている曲を、ひとりに送る。','好きな作品の、好きな場面を人に話す。','推しの魅力を、知らない人にも分かるよう1分で説明する。'],
+  shimo:['すきといふこゑ','ともをよびけり']},
+ {rank:'中吉',mark:'芽',phrase:'続けるより、戻る。',title:'三日坊主、上等。',
+  desc:'毎日続かなくても、四日目にまた始めればいい。やめた回数より、戻ってきた回数を数える一年に。',
+  missions:['やりたいことを一回だけやって、日付をメモする。','やめてしまった習慣を、今日だけ再開する。','カレンダーに「再開する日」を書き込む。'],
+  shimo:['いくたびとなく','またはじむべし']},
+ {rank:'中吉',mark:'学',phrase:'知りたがり、吉。',title:'「なんで？」と思ったら、その場で調べる。',
+  desc:'疑問は、時間がたつと消えてしまう。気になった瞬間に5分だけ調べると、雑学がひとつ、話のネタがひとつ増える。',
+  missions:['今日の「なんで？」を1つ調べて、人に話す。','知らなかった言葉を3つ、辞書で引く。','図書館か本屋で、ふだん行かない棚を見る。'],
+  shimo:['なぜととふこそ','まなびなりけれ']},
+ {rank:'中吉',mark:'整',phrase:'片づけると、運が通る。',title:'机の上に、何もない時間をつくる。',
+  desc:'散らかった机は、やることリストを目の前に並べているようなもの。いったん片づけると、頭の中のごちゃごちゃも少し静かになる。',
+  missions:['机の上を、10分で片づける。','スマホの写真を、30枚消す。','使っていないアプリを、3つ消す。'],
+  shimo:['ちりをはらへば','こころすむなり']},
+ {rank:'中吉',mark:'食',phrase:'よく食べる人に、福。',title:'「おいしい」は、ちゃんと声に出す。',
+  desc:'ごはんの時間を、スマホを見ながら流してしまうのはもったいない。おいしいと言った分だけ、作った人もお店も、たぶん少しうれしい。',
+  missions:['今日のごはんで「おいしい」を一回言う。','家族か友だちと、ゆっくりごはんを食べる日をつくる。','行ったことのない店で、ひとつ注文してみる。'],
+  shimo:['うましといへば','ふくもきたれり']},
+ // ---- 吉 ----
+ {rank:'吉',mark:'道',phrase:'寄り道に、当たりあり。',title:'いつもの駅の、ひとつ手前で降りてみる。',
+  desc:'知らない道には、地図アプリに載っていない店や景色がまだ残っている。遠回りした10分が、あとで話のネタになる。',
+  missions:['今週どこかで、帰り道をひとつ変える。','ひとつ手前の駅かバス停で降りて歩く。','地図アプリを見ないで、近所を15分散歩する。'],
+  shimo:['よりみちのさき','はなさきにけり']},
+ {rank:'吉',mark:'灯',phrase:'休むのも、作戦。',title:'寝る。食べる。それから考える。',
+  desc:'疲れているときの悩みは、たいてい実物より大きく見える。大事な判断は、ちゃんと眠った翌朝の自分にまかせよう。',
+  missions:['今夜は、いつもより30分早く布団に入る。','寝る前の1時間は、スマホを手の届かない所に置く。','休みの日に、予定を何も入れない午前をつくる。'],
+  shimo:['よくいねしあさ','みちはみゆらむ']},
+ {rank:'吉',mark:'縁',phrase:'縁は、既読から。',title:'「久しぶり」は、先に送った人が得をする。',
+  desc:'しばらく話していない相手ほど、きっかけを待っていたりする。返事が遅くても気にしない。送った時点で、縁はもう動きはじめている。',
+  missions:['ふだん送らない人にも、新年のあいさつをひとつ送る。','しばらく会っていない人に、近況をひとこと送る。','返しそびれていたメッセージに、返事をする。'],
+  shimo:['ふみひとつにも','えにしむすばる']},
+ {rank:'吉',mark:'笑',phrase:'笑ったほうが、勝ち。',title:'失敗は、あとで笑い話になる前提で。',
+  desc:'転んだ、間違えた、恥ずかしかった。今はつらくても、一年後にはたぶん鉄板ネタになっている。そう思えるだけで、少し動きやすくなる。',
+  missions:['最近の小さな失敗を、ひとりに笑って話す。','好きな動画を一本見て、声を出して笑う。','友だちの話に、いつもより大きくリアクションする。'],
+  shimo:['わらひてかたる','ひもきたるべし']},
+ {rank:'吉',mark:'筆',phrase:'手を動かすと、ひらめく。',title:'考えるより先に、書いてみる。',
+  desc:'頭の中だけで考えていると、同じところをぐるぐる回りがち。紙に書き出すと、思っていたより悩みが小さかったと気づくことがある。',
+  missions:['悩んでいることを、紙に3行で書く。','手書きで、だれかにひとことメッセージを書く。','料理か工作を、ひとつ作ってみる。'],
+  shimo:['ふでをとりなば','まよひはれけむ']},
+ {rank:'吉',mark:'空',phrase:'見上げる日、吉。',title:'ときどき、空の写真を撮る。',
+  desc:'下を向いてスマホを見ている時間が長いと、季節が変わったことにも気づきにくい。空を見上げる数秒は、いちばん手軽な気分転換。',
+  missions:['今日の空の写真を、1枚撮る。','夜に一度、月の形をたしかめる。','朝、窓を開けて外の空気を吸う。'],
+  shimo:['あふぎみるそら','きのふにあらず']},
+ // ---- 小吉 ----
+ {rank:'小吉',mark:'歩',phrase:'ゆっくりで、間に合う。',title:'人のペースは、参考程度で。',
+  desc:'SNSを開けば、誰かが先に進んでいるように見える。でも、あれは編集済みのハイライト。あなたの一年は、撮って出しのまま進めばいい。',
+  missions:['今週、SNSを開かない時間を1時間つくる。','比べたくなったら、去年の自分と比べてみる。','自分のペースで進められた日に、手帳に丸をつける。'],
+  shimo:['わがあゆみこそ','わがみちとなれ']},
+ {rank:'小吉',mark:'丸',phrase:'小さな丸を、数える。',title:'目に見える数字だけが、成績じゃない。',
+  desc:'点数やフォロワー数より、朝ちゃんと起きた、断れた、謝れた。そういう小さな丸のほうが、一年をじわじわ強くする。',
+  missions:['寝る前に、今日できたことを3つメモする。','自分をほめる言葉を、ひとつ口に出す。','日曜日に、一週間の「できた」を数える。'],
+  shimo:['ちひさきまるも','つもりてやまに']},
+ {rank:'小吉',mark:'断',phrase:'断るのも、やさしさ。',title:'全部に「いいよ」と、言わなくていい。',
+  desc:'頼まれごとを全部引き受けると、本当に大事なことに使う時間がなくなる。ていねいに断れる人は、引き受けたことをちゃんとやれる人でもある。',
+  missions:['無理な誘いを、ひとつていねいに断る。','今週の予定から、ひとつ減らす。','すぐ返事せず「少し考えさせて」と言ってみる。'],
+  shimo:['いなといふこと','まことなりけり']},
+ {rank:'小吉',mark:'水',phrase:'水を、切らさない。',title:'体のことは、後回しにしない。',
+  desc:'忙しい時期ほど、水を飲む、ちゃんと座る、たまに伸びをする、といった小さなことを忘れがち。体が楽だと、気持ちも少し前向きになる。',
+  missions:['今日、水を一杯多く飲む。','1時間に一回、立って伸びをする。','階段を使う日を、週に一日つくる。'],
+  shimo:['みづをくみつつ','ひをかさねよや']},
+ // ---- 末吉 ----
+ {rank:'末吉',mark:'兆',phrase:'本番は、後半から。',title:'出遅れたくらいが、ちょうどいい。',
+  desc:'春につまずいても、夏や秋に追いつく人は多い。末吉は「末に吉」と書く。今はまだ、伸びしろの途中。',
+  missions:['「無理かも」と思ったことを、5分だけ調べてみる。','夏までにやりたいことを、ひとつ決めておく。','今年の秋の自分に、短い手紙を書く。'],
+  shimo:['すゑにさくはな','なほうるはしき']},
+ {rank:'末吉',mark:'種',phrase:'まだ、つぼみ。',title:'咲くのは、たぶん来年の春。',
+  desc:'今年まいた種は、すぐには芽が出ないかもしれない。でも、そういう種ほど根が深い。結果を急がず、水だけは切らさないで。',
+  missions:['1年後の自分あてに、短いメッセージを残す。','毎日1分だけ続けられることを、ひとつ決める。','花か植物を、ひとつ育ててみる。'],
+  shimo:['ねをはるときは','めにみえずとも']},
+ {rank:'末吉',mark:'雪',phrase:'雪どけ、待ち。',title:'うまくいかない時期は、準備の時期。',
+  desc:'冬のあいだ、地面の下では春の準備が進んでいる。今は結果が出なくても、調べたこと、練習したことは、ちゃんと積もっている。',
+  missions:['苦手なことを、10分だけ練習する。','今の悩みを、信頼できる人にひとつ相談する。','春にやりたいことのリストを作る。'],
+  shimo:['ゆきのしたにも','はるはまつなり']},
+ {rank:'末吉',mark:'誓',phrase:'声に出すと、近づく。',title:'やりたいことは、だれかに宣言する。',
+  desc:'心の中だけで決めた目標は、こっそりやめられてしまう。一人に言っておくだけで、ちょっとだけ続けやすくなる。',
+  missions:['今年の目標を、ひとりに言う。','目標を紙に書いて、見える場所に貼る。','友だちと、今年の目標を言い合う。'],
+  shimo:['こゑにいだせば','ちかひとなれり']}
+];
+const ITEMS=['新品のボールペン','有線イヤホン','折りたたみ傘','厚手の靴下','赤ペン','付せん','温かい飲みもの','歩きやすい靴','小さな手帳','好きな色のハンカチ','文庫本','のど飴'];
+/* 日本の伝統色（色名と、よく使われる近似色） */
+const COLORS=[
+ {name:'紅梅色',kana:'こうばいいろ',hex:'#e597b2'},
+ {name:'萌黄色',kana:'もえぎいろ',hex:'#aacf53'},
+ {name:'藤色',kana:'ふじいろ',hex:'#bbbcde'},
+ {name:'山吹色',kana:'やまぶきいろ',hex:'#f8b500'},
+ {name:'浅葱色',kana:'あさぎいろ',hex:'#00a3af'},
+ {name:'桜色',kana:'さくらいろ',hex:'#fef4f4'},
+ {name:'若竹色',kana:'わかたけいろ',hex:'#68be8d'},
+ {name:'茜色',kana:'あかねいろ',hex:'#b7282e'},
+ {name:'瑠璃色',kana:'るりいろ',hex:'#1e50a2'}
+];
+const SECRET={rank:'大大吉',mark:'七',phrase:'七が四つ、そろいました。',title:'今年いちばんの当たりを、引きました。',
+  desc:'七が四つそろう札は、めったに出ない特別な一枚。運を使い切ったと思わずに、この話をだれかにして、運をおすそ分けしよう。',
+  mission:'この札を、だれかひとりに見せる。',item:'この札そのもの',color:{name:'金色',kana:'こんじき',hex:'#d4af37'},
+  shimo:['ななのよつどの','さちをひきけり'],secret:true};
+const TOTAL=7777;
+
+/* ===== 裏面の運勢 =====
+  表の運勢で段階を決める：大吉・大大吉→good／中吉・吉→mid／小吉・末吉→low
+  各段階4文から、番号ごとに固定で1つ選ぶ（同じ番号はいつも同じ裏面） */
+const UNSEI=[
+ {key:'願望',kana:'ねがいごと',
+  good:['思いのままに叶う。迷わず進め','言葉にするほど早く叶う','人の助けを得て叶う','春を待たずに叶うべし'],
+  mid:['時はかかるが叶う','一つに絞れば叶う','急げば遠のく。ゆっくりが吉','秋ごろに形になる'],
+  low:['今は種まきの時。後に叶う','欲張らねば叶う','小さく分ければ叶う','年の後半に光あり']},
+ {key:'待人',kana:'まちびと',
+  good:['来る。思いがけぬ知らせあり','来る。向こうから声がかかる','すぐ来る。連れあり','来る。喜びごとを伴う'],
+  mid:['遅れて来る','便りあり。返事は早めに','自分から行けば会える','来る。待ち合わせ場所に注意'],
+  low:['来ず。こちらから訪ねよ','遅し。気長に待て','便りのみあり','春を過ぎて来る']},
+ {key:'失物',kana:'うせもの',
+  good:['出る。机のまわりを探せ','出る。人に聞けば早し','すぐ出る。かばんの中','出る。思わぬ所から'],
+  mid:['出るが手間どる','高い所を探せ','低い所にあり','家の中にあり']
+  ,low:['出にくし。新しくするも吉','遅れて出る','片づければ出る','人に借りて済ませよ']},
+ {key:'旅立',kana:'たびだち',
+  good:['吉。遠くへ行くほど良し','吉。誘われたら乗れ','北に良き景色あり','吉。写真を多く撮れ'],
+  mid:['近場が吉','日帰りが吉','西の方角よし','早起きして出かけよ'],
+  low:['計画は念入りに','雨具を忘れるな','無理な日程は避けよ','近所の散歩から']},
+ {key:'学問',kana:'がくもん',
+  good:['努力が実る。自信を持て','苦手が得意に変わる','人に教えると伸びる','安心して励め'],
+  mid:['復習に力を入れよ','朝の勉強が吉','友と学べば伸びる','基礎を固めよ'],
+  low:['焦らず一歩ずつ','苦手は一つずつ片づけよ','質問をためらうな','睡眠を削るべからず']},
+ {key:'恋愛',kana:'れんあい',
+  good:['想いは通じる。素直が吉','良き出会いあり','身近な人に縁あり','誠実な人なり。信じよ'],
+  mid:['焦らず育てよ','同じ趣味が縁を結ぶ','言葉より行動で示せ','夏ごろに動きあり'],
+  low:['今は自分を磨く時','友として過ごすが吉','無理に追うべからず','年の後半に縁あり']},
+ {key:'友人',kana:'ゆうじん',
+  good:['新しい友に恵まれる','古い友と縁が深まる','頼れる友あり','友の一言に救われる'],
+  mid:['聞き役に回ると吉','約束は守れ','小さなお礼を忘れるな','共に何か作ると深まる'],
+  low:['噂話に加わるべからず','一人の時間も大切に','返事は早めに','謝れば元通り']},
+ {key:'金運',kana:'きんうん',
+  good:['思わぬ臨時収入あり','良い買い物ができる','貯めた分が役に立つ','財布を新しくして吉'],
+  mid:['小さく貯めよ','衝動買いに注意','買う前に一晩考えよ','記録をつけると吉'],
+  low:['貸し借りは避けよ','節約が吉','安物買いに注意','あるもので楽しめ']},
+ {key:'争事',kana:'あらそいごと',
+  good:['勝つ。ただし驕るな','話し合えばまとまる','正直に言えば通る','争わずして通る'],
+  mid:['一歩引けば収まる','人に間に入ってもらえ','急がず時を待て','半分ずつ譲れ'],
+  low:['争うべからず','今は引くが勝ち','言い過ぎに注意','一晩おいて話せ']}
+];
+
+
+/* ================= 文節に分ける（改行は文節の切れ目だけで起きるようにする） ================= */
+function charClass(c){
+  if(/[ぁ-ゖゝゞ]/.test(c))return 'H';
+  if(/[ァ-ヺ]/.test(c))return 'T';
+  if(/[一-龯々〆ヶ]/.test(c))return 'K';
+  if(/[A-Za-z0-9０-９Ａ-Ｚａ-ｚ×+%.]/.test(c))return 'A';
+  if(/[「『（〔［【〈《]/.test(c))return 'O';
+  if(/[、。」』）〕］】〉》！？…：・，]/.test(c))return 'C';
+  if(c==='ー')return 'L';
+  return 'X';
+}
+function phrases(text){
+  const ch=[...text];const segs=[];let cur='';let prev='';
+  for(let i=0;i<ch.length;i++){
+    const c=ch[i];let k=charClass(c);if(k==='L')k=prev||'T';
+    let brk=false;
+    if(cur){
+      if(prev==='C'&&k!=='C')brk=true;
+      else if(prev==='H'&&(k==='K'||k==='T'||k==='A'||k==='O'))brk=true;
+      else if(k==='O'&&prev!=='O')brk=true;
+    }
+    if(brk){segs.push(cur);cur=''}
+    cur+=c;prev=k;
+  }
+  if(cur)segs.push(cur);
+  // 1文字だけの文節は前とくっつける。最後が2文字以下なら前とくっつける
+  const core=s=>[...s.replace(/[、。」』）〕］】〉》！？…：・，]/g,'')].length;
+  const out=[];
+  segs.forEach(s=>{if(out.length&&core(s)<=1)out[out.length-1]+=s;else out.push(s)});
+  if(out.length>1&&core(out[out.length-1])<=2){const t=out.pop();out[out.length-1]+=t}
+  return out;
+}
+/* 要素の文字を文節に区切り、切れ目に <wbr> を入れる（中の <b> や <br> はそのまま） */
+function phrasify(el){
+  const walk=node=>{
+    [...node.childNodes].forEach(n=>{
+      if(n.nodeType===3){
+        const t=n.nodeValue;if(!t.trim())return;
+        const segs=phrases(t);if(segs.length<2)return;
+        const f=document.createDocumentFragment();
+        segs.forEach((s,i)=>{if(i)f.appendChild(document.createElement('wbr'));f.appendChild(document.createTextNode(s))});
+        n.replaceWith(f);
+      }else if(n.nodeType===1&&n.tagName!=='BR')walk(n);
+    });
+  };
+  walk(el);
+}
+function setPh(el,text){el.textContent=text;phrasify(el)}
+document.querySelectorAll('[data-ph]').forEach(phrasify);
+
+/* ================= 番号と札の対応 ================= */
+const KANJI='〇一二三四五六七八九';
+const toKanji=n=>String(n).split('').map(d=>KANJI[d]).join('');
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const PERM=(()=>{const n=THEMES.length*3*ITEMS.length*COLORS.length,a=Array.from({length:n},(_,i)=>i),r=mulberry32(20270101);
+  for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a})();
+function fortuneByNo(no){
+  if(no===TOTAL){const f=Object.assign({no,themeIndex:-1},SECRET);f.unsei=unseiFor(f);return f}
+  const c=PERM[no-1],T=THEMES.length;
+  const ti=c%T,mi=Math.floor(c/T)%3,ii=Math.floor(c/(T*3))%ITEMS.length,ci=Math.floor(c/(T*3*ITEMS.length));
+  const t=THEMES[ti];
+  const f={no,themeIndex:ti,rank:t.rank,mark:t.mark,phrase:t.phrase,title:t.title,desc:t.desc,mission:t.missions[mi],item:ITEMS[ii],color:COLORS[ci],shimo:t.shimo,secret:false};
+  f.unsei=unseiFor(f);return f;
+}
+/* 裏面：表の運勢で段階を決め、番号ごとに固定で選ぶ */
+function tierOf(rank){return (rank==='大吉'||rank==='大大吉')?'good':(rank==='中吉'||rank==='吉')?'mid':'low'}
+function unseiFor(f){const r=mulberry32(f.no*7919+17),t=tierOf(f.rank);return UNSEI.map(u=>({key:u.key,kana:u.kana,text:u[t][Math.floor(r()*u[t].length)]}))}
+
+/* ================= 音（スタート画面のタップから、ずっと鳴る） ================= */
+const SOUND_FILES={bgm:'sound/bgm.mp3',suzu:'sound/suzu.mp3',saisen:'sound/saisen.mp3',clap:'sound/clap.mp3'};
+const SOUND_CREDITS=[];
+const Sound=(()=>{
+  let ctx=null,master=null,started=false,bgmTimer=null,bgmBus=null,bgmNodes=[],bgmEl=null;
+  const fileOk={};
+  (function probe(){
+    if(!/^(https?|file):$/.test(location.protocol))return;
+    Object.entries(SOUND_FILES).forEach(([k,src])=>{
+      const a=new Audio();a.preload='auto';
+      a.addEventListener('canplaythrough',()=>{fileOk[k]=a},{once:true});
+      a.addEventListener('error',()=>{fileOk[k]=null},{once:true});
+      a.src=src;
+    });
+  })();
+  function ac(){
+    if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;ctx=new AC();master=ctx.createGain();master.gain.value=.9;master.connect(ctx.destination)}
+    if(ctx.state==='suspended')ctx.resume();
+    return ctx;
+  }
+  function env(g,t,a,peak,d){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)}
+  function tone(freq,t,{type='sine',a=.005,d=.6,peak=.2,dest=master}={}){
+    const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);env(g,t,a,peak,d);o.connect(g).connect(dest);o.start(t);o.stop(t+a+d+.05);
+  }
+  let noiseBuf=null;
+  function noise(t,{dur=.05,freq=1800,q=6,peak=.3,dest=master}={}){
+    if(!noiseBuf){noiseBuf=ctx.createBuffer(1,ctx.sampleRate*.5,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=freq;f.Q.value=q;
+    env(g,t,.002,peak,dur);s.connect(f).connect(g).connect(dest);s.start(t);s.stop(t+dur+.05);
+  }
+  function koto(freq,t,vol=.12,dest=master){
+    tone(freq,t,{type:'triangle',a:.004,d:1.6,peak:vol,dest});
+    tone(freq*2,t,{type:'sine',a:.003,d:.7,peak:vol*.35,dest});
+    tone(freq*3.01,t,{type:'sine',a:.002,d:.3,peak:vol*.15,dest});
+  }
+  const SYN={
+    suzu(){const t=ac().currentTime;for(let k=0;k<3;k++){const tt=t+k*.16;[2637,3322,3951,4699,5274].forEach((f,i)=>tone(f*(1+Math.random()*.01),tt+Math.random()*.03,{a:.002,d:.9-i*.1,peak:.06}));noise(tt,{dur:.08,freq:6000,q:2,peak:.08})}},
+    rattle(ms=760){const t=ac().currentTime;let x=0;while(x<ms/1000){noise(t+x,{dur:.04,freq:1400+Math.random()*1400,q:8,peak:.6});tone(900+Math.random()*500,t+x,{type:'triangle',a:.001,d:.05,peak:.08});x+=.045+Math.random()*.06}},
+    stick(){const t=ac().currentTime;tone(1180,t,{type:'triangle',a:.001,d:.18,peak:.18});noise(t,{dur:.03,freq:3000,q:3,peak:.2})},
+    saisen(){const t=ac().currentTime;[0,.09,.16,.21].forEach((dt,i)=>{tone(3100-i*240,t+dt,{a:.001,d:.25,peak:.07});tone(4400-i*300,t+dt,{a:.001,d:.12,peak:.04})});noise(t+.27,{dur:.12,freq:420,q:2,peak:.35})},
+    clap(){const t=ac().currentTime;[0,.42].forEach(dt=>{noise(t+dt,{dur:.09,freq:1300,q:1.2,peak:.55});noise(t+dt,{dur:.2,freq:700,q:.8,peak:.18})})},
+    reveal(big){const t=ac().currentTime,sc=[293.66,311.13,392,440,466.16,587.33,622.25,783.99];const n=big?8:5;for(let i=0;i<n;i++)koto(sc[i],t+i*.085,.1)},
+    tick(){const t=ac().currentTime;tone(1560,t,{type:'triangle',a:.001,d:.06,peak:.05})},
+    /* 紙をめくる音：帯域を上げながらのノイズ */
+    flip(){const c=ac(),t=c.currentTime;if(!noiseBuf)noise(t,{peak:.0001});const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=noiseBuf;f.type='bandpass';f.Q.value=1.4;
+      f.frequency.setValueAtTime(500,t);f.frequency.exponentialRampToValueAtTime(3200,t+.22);env(g,t,.02,.32,.22);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+.3)}
+  };
+  function startSynthBgm(){
+    const c=ac();if(!c||bgmBus)return;
+    bgmBus=c.createGain();bgmBus.gain.setValueAtTime(0.0001,c.currentTime);bgmBus.gain.exponentialRampToValueAtTime(.55,c.currentTime+3);bgmBus.connect(master);
+    const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1600;lp.connect(bgmBus);
+    [440,493.88,659.25,739.99,880].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();
+      o.type=i%2?'sine':'triangle';o.frequency.value=f*(1+(i-2)*.0015);g.gain.value=.018;
+      lfo.frequency.value=.07+i*.023;lg.gain.value=.012;lfo.connect(lg).connect(g.gain);o.connect(g).connect(lp);o.start();lfo.start();bgmNodes.push(o,lfo)});
+    const scale=[146.83,164.81,174.61,220,233.08,293.66,329.63,349.23,440,466.16];let step=0;
+    const phrase=()=>{
+      if(document.hidden)return;
+      const t=c.currentTime+.05;let x=0;const len=3+Math.floor(Math.random()*4);let idx=4+Math.floor(Math.random()*4);
+      for(let i=0;i<len;i++){koto(scale[idx],t+x,.07,bgmBus);idx=Math.max(0,Math.min(scale.length-1,idx+(Math.random()<.6?-1:1)*(1+Math.floor(Math.random()*2))));x+=[.32,.48,.64][Math.floor(Math.random()*3)]}
+      if(step++%3===2)koto(scale[0],t+x+.3,.08,bgmBus);
+    };
+    phrase();bgmTimer=setInterval(phrase,4200);
+  }
+  function startBgm(){
+    if(fileOk.bgm){bgmEl=fileOk.bgm;bgmEl.loop=true;bgmEl.volume=.32;bgmEl.play().catch(()=>{});return}
+    startSynthBgm();
+  }
+  function play(name,arg){
+    if(!started)return;
+    if(fileOk[name]){const a=fileOk[name].cloneNode();a.volume=name==='clap'?.7:.8;a.play().catch(()=>{});return}
+    if(!ac())return;
+    if(SYN[name])SYN[name](arg);
+  }
+  /* スタート画面のタップで呼ぶ（ブラウザは最初の操作があるまで音を出せない） */
+  function start(){
+    if(started)return;started=true;ac();startBgm();
+  }
+  /* 別のタブやアプリに移ったら止め、戻ったら再開 */
+  document.addEventListener('visibilitychange',()=>{
+    if(!started)return;
+    if(document.hidden){if(bgmEl)bgmEl.pause();if(ctx&&ctx.state==='running')ctx.suspend()}
+    else{if(ctx)ctx.resume();if(bgmEl)bgmEl.play().catch(()=>{})}
+  });
+  /* iPhoneで戻ったあと再開できなかったときのため、次のタップでも再開を試す */
+  window.addEventListener('pointerdown',()=>{if(started&&ctx&&ctx.state!=='running')ctx.resume();if(started&&bgmEl&&bgmEl.paused&&!document.hidden)bgmEl.play().catch(()=>{})},{passive:true});
+  return {start,play,get started(){return started},hasFile:k=>!!fileOk[k]};
+})();
+(function credits(){const el=document.getElementById('credits');if(SOUND_CREDITS.length){el.textContent='音：'+SOUND_CREDITS.join('／');el.classList.remove('hidden')}})();
+
+/* ================= 画面 ================= */
+const $=id=>document.getElementById(id);
+const reduceMQ=window.matchMedia('(prefers-reduced-motion: reduce)');
+const reduce=()=>reduceMQ.matches;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let current=null,lastTheme=-2,busy=false,imageBlob=null,imagePromise=null,imageBack=null,imageBackPromise=null;
+
+function anim(el,frames,opt){
+  if(!el||!el.animate)return Promise.resolve();
+  return el.animate(frames,Object.assign({fill:'forwards'},opt)).finished.catch(()=>{});
+}
+
+/* ---- スタート画面 ---- */
+const mainParts=[document.querySelector('.hero'),document.querySelector('main'),document.querySelector('.closing'),document.querySelector('.footer')];
+mainParts.forEach(el=>el.setAttribute('inert',''));
+$('openBtn').focus({preventScroll:true});
+$('openBtn').addEventListener('click',async()=>{
+  const op=$('opening');if(op.dataset.opening)return;op.dataset.opening='1';
+  Sound.start();Sound.play('suzu');
+  if(!reduce()&&op.animate){
+    anim(document.querySelector('.op-c'),[{opacity:1,transform:'none'},{opacity:0,transform:'scale(.96)'}],{duration:320,easing:'ease-in'});
+    await wait(180);
+    anim(op.querySelector('.fusuma.l'),[{transform:'none'},{transform:'translateX(-4%)',offset:.12},{transform:'translateX(-102%)'}],{duration:1050,easing:'cubic-bezier(.6,0,.25,1)'});
+    anim(op.querySelector('.fusuma.r'),[{transform:'none'},{transform:'translateX(4%)',offset:.12},{transform:'translateX(102%)'}],{duration:1050,easing:'cubic-bezier(.6,0,.25,1)'});
+    await anim(op.querySelector('.bg'),[{opacity:1},{opacity:1,offset:.45},{opacity:0}],{duration:1000,easing:'ease-out'});
+  }
+  op.remove();
+  document.body.classList.remove('locked');
+  mainParts.forEach(el=>el.removeAttribute('inert'));
+  dealCards();
+  const vt=document.querySelector('.v-title');vt.tabIndex=-1;vt.style.outline='none';vt.focus({preventScroll:true});
+});
+/* 表紙のかるたを配る */
+function dealCards(){
+  if(reduce())return;
+  document.querySelectorAll('.kcard').forEach((c,i)=>{
+    const end=getComputedStyle(c).transform;
+    c.animate([{transform:'translate(30%,40%) rotate(0deg) scale(.85)',opacity:0},{transform:end,opacity:1}],{duration:620,delay:120+i*130,easing:'cubic-bezier(.2,.9,.3,1.15)',fill:'backwards'});
+  });
+  document.querySelectorAll('.v-title .l1,.v-title .l2').forEach((s,i)=>s.animate([{opacity:0,transform:'translateY(-16px)'},{opacity:1,transform:'none'}],{duration:700,delay:300+i*180,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}));
+}
+
+/* ---- スクロールで現れる ---- */
+(function reveal(){
+  const els=document.querySelectorAll('.rv');
+  if(reduce()||!('IntersectionObserver' in window)){els.forEach(e=>e.classList.add('in'));return}
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+  els.forEach(e=>io.observe(e));
+})();
+
+/* ---- 季節タブ ---- */
+(function tabs(){
+  const tabs=[...document.querySelectorAll('[role=tab]')];
+  const select=(t,focus)=>{tabs.forEach(x=>{const on=x===t;x.setAttribute('aria-selected',String(on));x.tabIndex=on?0:-1;$(x.getAttribute('aria-controls')).hidden=!on});if(focus)t.focus();Sound.play('tick')};
+  tabs.forEach((t,i)=>{
+    t.addEventListener('click',()=>select(t,false));
+    t.addEventListener('keydown',e=>{
+      let j=null;if(e.key==='ArrowRight')j=(i+1)%tabs.length;else if(e.key==='ArrowLeft')j=(i-1+tabs.length)%tabs.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=tabs.length-1;
+      if(j!==null){e.preventDefault();select(tabs[j],true)}
+    });
+  });
+  tabs.forEach(x=>{$(x.getAttribute('aria-controls')).hidden=x.getAttribute('aria-selected')!=='true'});
+})();
+
+$('start').addEventListener('click',e=>{
+  Sound.play('saisen');
+  $('fortune').scrollIntoView({behavior:reduce()?'auto':'smooth',block:'start'});
+  const byKey=e.detail===0;  // キーボード操作のときだけ、次のボタンへフォーカスを移す
+  if(byKey)setTimeout(()=>{const b=$('draw');if(!b.closest('.hidden'))b.focus({preventScroll:true})},reduce()?0:650);
+});
+
+/* ---- 引く演出 ---- */
+function resetStage(){
+  ['tube','stick','rattle','stickNo'].forEach(id=>{const el=$(id);if(el.getAnimations)el.getAnimations().forEach(a=>a.cancel())});
+  $('stickNo').textContent='';
+}
+async function ceremony(f){
+  $('stickNum').textContent=toKanji(f.no)+'番';
+  if(reduce()||!$('tube').animate){Sound.play('rattle',300);await wait(120);Sound.play('stick');return}
+  const tube=$('tube'),stick=$('stick');
+  await anim(tube,[{transform:'none'},{transform:'translateY(9px) scale(1.07,.88)'}],{duration:170,easing:'cubic-bezier(.3,0,.2,1)'});
+  Sound.play('rattle',760);
+  anim($('rattle'),[{opacity:0},{opacity:1,offset:.15},{opacity:1,offset:.85},{opacity:0}],{duration:760});
+  await anim(tube,[
+    {transform:'translateY(9px) scale(1.07,.88)'},
+    {transform:'translate(-7px,-13px) rotate(-16deg)'},
+    {transform:'translate(7px,-4px) rotate(14deg)'},
+    {transform:'translate(-5px,-13px) rotate(-11deg)'},
+    {transform:'translate(4px,-5px) rotate(8deg)'},
+    {transform:'translate(-2px,-8px) rotate(-4deg)'},
+    {transform:'none'}],{duration:720,easing:'ease-in-out'});
+  await anim(tube,[{transform:'none'},{transform:'translate(18px,-34px) rotate(-120deg)'}],{duration:320,easing:'cubic-bezier(.5,0,.2,1)'});
+  Sound.play('stick');
+  await anim(stick,[{transform:'translate(-50%,0)'},{transform:'translate(-50%,-64%)',offset:.75},{transform:'translate(-50%,-58%)'}],{duration:260,easing:'ease-out'});
+  $('stickNo').textContent='第'+toKanji(f.no)+'番';
+  anim($('stickNo'),[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});
+  await wait(f.secret?900:440);
+}
+async function revealCard(){
+  if(reduce()||!$('fuda').animate)return;
+  await anim($('fuda'),[{transform:'scaleY(.1)',opacity:0},{transform:'scaleY(1.05) scaleX(.98)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:480,easing:'cubic-bezier(.2,.8,.3,1)',fill:'none'});
+}
+function staggerIn(){
+  if(reduce())return;
+  const els=[$('fudaTitle'),$('fudaShimo'),$('fudaDesc'),document.querySelector('.mission'),document.querySelector('.lucky'),document.querySelector('.result-buttons')];
+  els.forEach((el,i)=>el.animate&&el.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:440,delay:80+i*80,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}));
+}
+function burst(f){
+  const b=$('burst');b.textContent='';
+  if(reduce()||!b.animate)return;
+  const n=f.secret?44:f.rank==='大吉'?26:12;
+  for(let i=0;i<n;i++){
+    const s=document.createElement('i');if(i%4===0)s.className='r';b.appendChild(s);
+    const ang=Math.random()*Math.PI*2,dist=90+Math.random()*(f.secret?220:150);
+    s.animate([{transform:'rotate(45deg) translate(0,0) scale(.4)',opacity:1},{transform:`translate(${Math.cos(ang)*dist}px,${Math.sin(ang)*dist}px) rotate(${200+Math.random()*300}deg) scale(1)`,opacity:0}],
+      {duration:900+Math.random()*600,easing:'cubic-bezier(.1,.7,.3,1)',fill:'forwards'});
+  }
+  setTimeout(()=>{b.textContent=''},1700);
+}
+function pick(){
+  let no,f,guard=0;
+  do{no=1+Math.floor(Math.random()*TOTAL);f=fortuneByNo(no)}while(f.themeIndex===lastTheme&&f.themeIndex!==-1&&guard++<20);
+  lastTheme=f.themeIndex;return f;
+}
+/* 縦書きの見出し：「、」「。」で列を分ける。一列に入らない文節は字を少しだけ小さくする（最小21px） */
+function setTitle(kt,title){
+  kt.style.fontSize='';
+  const cs=getComputedStyle(kt),baseFz=parseFloat(cs.fontSize)||26,colH=kt.closest('.uta').clientHeight||300;
+  const parts=title.match(/[^、。]+[、。]?/g)||[title];
+  const maxLen=Math.max(...parts.map(p=>[...p].length));
+  let fz=baseFz;if(maxLen*fz*1.1>colH){const need=Math.floor(colH/(maxLen*1.1));if(need>=21)fz=need}
+  kt.style.fontSize=fz===baseFz?'':fz+'px';
+  const perCol=Math.floor(colH/(fz*1.1));
+  kt.textContent='';
+  parts.forEach(p=>{const s=document.createElement('span');s.className=[...p].length<=perCol?'nb':'blk';s.textContent=p;kt.appendChild(s)});
+}
+function fill(f){
+  $('fudaNo').textContent='第'+toKanji(f.no)+'番';
+  $('fudaRank').textContent=f.rank;
+  setPh($('fudaPhrase'),f.phrase);
+  $('fudaMark').textContent=f.mark;
+  setTitle($('fudaTitle'),f.title);
+  const sh=$('fudaShimo');sh.textContent='';f.shimo.forEach(h=>{const s=document.createElement('span');s.textContent=h;sh.appendChild(s)});
+  sh.setAttribute('aria-label','下の句　'+f.shimo.join(' '));
+  setPh($('fudaDesc'),f.desc);
+  setPh($('fudaAction'),f.mission);
+  setPh($('fudaItem'),f.item);
+  $('fudaColor').textContent=f.color.name;
+  $('fudaColorKana').textContent=f.color.kana;
+  $('fudaSwatch').style.background=f.color.hex;
+  $('fuda').classList.toggle('secret',!!f.secret);
+  fillBack(f);
+}
+function fillBack(f){
+  $('backNo').textContent='第'+toKanji(f.no)+'番';
+  $('backRank').innerHTML='';const b=document.createElement('b');b.textContent=f.rank;$('backRank').append(b,'　の札の裏');
+  const dl=$('unsei');dl.textContent='';
+  f.unsei.forEach(u=>{
+    const row=document.createElement('div');row.className='u-row';
+    const dt=document.createElement('dt');const k=document.createElement('span');k.textContent=u.key;const kn=document.createElement('small');kn.textContent=u.kana;dt.append(k,kn);
+    const dd=document.createElement('dd');dd.className='ph';setPh(dd,u.text);
+    row.append(dt,dd);dl.appendChild(row);
+  });
+  $('fudaBack').classList.toggle('secret',!!f.secret);
+}
+let flipped=false;
+function setFlipped(v,{silent=false}={}){
+  flipped=v;
+  $('flip').classList.toggle('flipped',v);
+  const front=$('fuda'),back=$('fudaBack');
+  front.toggleAttribute('inert',v);front.setAttribute('aria-hidden',String(v));
+  back.toggleAttribute('inert',!v);back.setAttribute('aria-hidden',String(!v));
+  const btn=$('flipBtn');btn.setAttribute('aria-pressed',String(v));
+  btn.firstChild.nodeValue=v?'表に戻す ':'札を裏返す ';
+  $('flipHint').textContent=v?'もう一度タップすると、表に戻ります':'札をタップすると、裏の運勢が見られます';
+  if(!silent){Sound.play('flip');$('status').textContent=v?'札の裏：運勢':'札の表'}
+}
+$('flipBtn').addEventListener('click',()=>setFlipped(!flipped));
+$('flip').addEventListener('click',()=>{if(window.getSelection&&String(window.getSelection()).length)return;setFlipped(!flipped)});
+async function draw(){
+  if(busy)return;busy=true;
+  const btn=$('draw');btn.disabled=true;btn.setAttribute('aria-busy','true');
+  $('status').textContent='';
+  current=pick();imageBlob=null;imagePromise=null;imageBack=null;imageBackPromise=null;
+  setFlipped(false,{silent:true});
+  await ceremony(current);
+  $('drawBox').classList.add('hidden');
+  $('result').classList.add('show');
+  fill(current);
+  $('fuda').scrollIntoView({behavior:reduce()?'auto':'smooth',block:'start'});
+  Sound.play('suzu');
+  setTimeout(()=>Sound.play('reveal',current.rank==='大吉'||current.secret),380);
+  if(current.secret)setTimeout(()=>Sound.play('clap'),900);
+  burst(current);
+  await revealCard();
+  staggerIn();
+  $('fuda').focus({preventScroll:true});
+  $('status').textContent='第'+toKanji(current.no)+'番、'+current.rank+'。';
+  btn.disabled=false;btn.removeAttribute('aria-busy');
+  busy=false;
+  imagePromise=makeImage(current).then(b=>{imageBlob=b;return b}).catch(()=>null);
+  imageBackPromise=imagePromise.then(()=>makeBackImage(current)).then(b=>{imageBack=b;return b}).catch(()=>null);
+}
+$('draw').addEventListener('click',draw);
+$('again').addEventListener('click',()=>{
+  if(busy)return;
+  $('result').classList.remove('show');resetStage();$('drawBox').classList.remove('hidden');
+  $('drawBox').scrollIntoView({behavior:reduce()?'auto':'smooth',block:'center'});
+  setTimeout(draw,reduce()?0:350);
+});
+
+/* ---- コピー ---- */
+function shareText(){
+  const f=current;
+  let t='【初御籤2027】\n初みくじ 第'+toKanji(f.no)+'番\n'+f.rank+'　'+f.phrase+'\n\n'+f.title+'\n　'+f.shimo.join('　')+'\n\n'+f.desc+
+        '\n\n今年の小さなミッション：'+f.mission+'\nラッキーアイテム：'+f.item+'\nラッキーカラー：'+f.color.name+
+        '\n\n【運勢】\n'+f.unsei.map(u=>u.key+'　'+u.text).join('\n')+'\n\n今年のあなたに、いい出会いがありますように。';
+  if(/^https?:$/.test(location.protocol))t+='\n'+location.href.split('#')[0];
+  return t;
+}
+function flash(btn,msg,orig){btn.textContent=msg;$('status').textContent=msg;clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent=orig},1800)}
+$('copy').addEventListener('click',async()=>{
+  if(!current)return;
+  const text=shareText(),btn=$('copy');let ok=false;
+  try{await navigator.clipboard.writeText(text);ok=true}catch(e){
+    const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,text.length);try{ok=document.execCommand('copy')}catch(_){ok=false}ta.remove();
+  }
+  flash(btn,ok?'コピーしました ✓':'コピーできませんでした','言葉をコピー');
+});
+
+/* ================= 画像（1080×1350） ================= */
+const SERIF='"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif';
+const OLD='"Zen Antique","Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif';
+const FUDE='"Yuji Syuku","Zen Antique","Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif';
+const NO_START='、。，．・：；？！ー―…‥」』）〕］｝〉》ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ々ゝゞ';
+const NO_END='「『（〔［｛〈《';
+/* 文節ごとに詰めて折り返す。文節が一行より長いときだけ文字で折る */
+function wrap(ctx,text,maxW){
+  const W=s=>ctx.measureText(s).width;const lines=[];let line='';
+  const charWrap=seg=>{for(const ch of [...seg]){if(W(line+ch)>maxW&&line&&!NO_START.includes(ch)){let carry='';while(line&&NO_END.includes(line.slice(-1))){carry=line.slice(-1)+carry;line=line.slice(0,-1)}lines.push(line);line=carry+ch}else line+=ch}};
+  for(const seg of phrases(text)){
+    if(W(line+seg)<=maxW){line+=seg;continue}
+    if(line&&W(seg)<=maxW){lines.push(line);line=seg;continue}
+    charWrap(seg);
+  }
+  if(line)lines.push(line);
+  return lines;
+}
+function columns(text,perCol){
+  const parts=text.match(/[^、。]+[、。]?/g)||[text];const cols=[];let col=[];
+  const push=()=>{if(col.length)cols.push(col);col=[]};
+  for(const p of parts){
+    const ch=[...p];
+    if(col.length+ch.length<=perCol){col.push(...ch);continue}
+    if(ch.length<=perCol){push();col.push(...ch);continue}
+    if(col.length)push();
+    for(const c of ch){if(col.length>=perCol&&!NO_START.includes(c))push();col.push(c)}
+  }
+  push();return cols;
+}
+const ROT='ー―…‥「」『』（）〔〕［］〈〉《》～〜';
+function drawVertical(x,cols,cx,top,size,colGap,offsets=[]){
+  cols.forEach((col,ci)=>{
+    const colX=cx-ci*(size+colGap);let y=top+(offsets[ci]||0);
+    col.forEach(ch=>{
+      x.save();
+      if('、。'.includes(ch)){x.fillText(ch,colX+size*.62,y-size*.6)}
+      else if(ROT.includes(ch)){x.translate(colX,y-size*.36);x.rotate(Math.PI/2);x.fillText(ch,0,size*.36)}
+      else if('ぁぃぅぇぉっゃゅょゎァィゥェォッャュョ'.includes(ch)){x.fillText(ch,colX+size*.12,y-size*.1)}
+      else x.fillText(ch,colX,y);
+      x.restore();y+=size*1.06;
+    });
+  });
+}
+function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+const TEX={};
+async function tex(name,url){if(!(name in TEX))TEX[name]=await loadImg(url);return TEX[name]}
+function texUrl(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim().replace(/^url\(["']?/,'').replace(/["']?\)$/,'')}
+function ungenBand(x,x0,y,w,h){
+  const c=['#1d3a7d','#3f67b5','#9db6e4','#f4ecda','#efb3c1','#cf4b69','#8e1f3c'],ws=[.13,.13,.12,.24,.12,.13,.13];
+  let yy=y;c.forEach((col,i)=>{x.fillStyle=col;x.fillRect(x0,yy,w,h*ws[i]+.5);yy+=h*ws[i]});
+  x.fillStyle='#c9a24e';for(let px=x0+6;px<x0+w;px+=14){x.beginPath();x.arc(px,y+h/2,1.6,0,Math.PI*2);x.fill()}
+}
+function dots(x,W,H,seed,color,count){const r=mulberry32(seed);x.fillStyle=color;for(let i=0;i<count;i++){x.beginPath();x.arc(r()*W,r()*H,.6+r()*2.2,0,Math.PI*2);x.fill()}}
+async function makeImage(f){
+  const all='初御籤2027初みくじ第番今年の小さなミッションラッキーアイテムカラーあなたにいい出会いがありますように。令和九年丁未初春〇一二三四五六七八九'+f.rank+f.phrase+f.title+f.desc+f.mission+f.item+f.color.name+f.color.kana+f.mark+f.shimo.join('');
+  if(document.fonts&&document.fonts.load){
+    try{await Promise.race([Promise.all([
+      document.fonts.load('400 32px "Shippori Mincho"',all),document.fonts.load('500 32px "Shippori Mincho"',all),
+      document.fonts.load('400 32px "Zen Antique"',all),document.fonts.load('400 32px "Yuji Syuku"',f.shimo.join(''))]),wait(2500)])}catch(e){}
+  }
+  const [washi,sumi,kin]=await Promise.all([tex('washi',texUrl('--tex-washi')),tex('sumi',texUrl('--tex-sumi')),tex('kin',texUrl('--tex-kin'))]);
+  const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const fillTex=(img,col,x0,y0,w,h,sc=1)=>{if(img){const p=x.createPattern(img,'repeat');if(sc!==1&&p.setTransform&&window.DOMMatrix)p.setTransform(new DOMMatrix().scale(sc));x.fillStyle=p}else x.fillStyle=col;x.fillRect(x0,y0,w,h)};
+  fillTex(f.secret?kin:washi,f.secret?'#e9c977':'#f4ecda',0,0,W,H,f.secret?.55:1);
+  dots(x,W,H,f.no,'rgba(196,149,47,.3)',380);
+  fillTex(sumi,'#17151d',0,0,W,140);dots(x,W,140,f.no+7,'rgba(233,201,119,.55)',90);
+  x.textAlign='center';x.textBaseline='alphabetic';
+  x.fillStyle='#d9b15c';x.font='400 34px '+OLD;x.fillText('初御籤2027',W/2,72);
+  x.fillStyle='#e6dfcf';x.font='400 22px '+SERIF;x.fillText('令和九年　丁未　｜　初みくじ',W/2,112);
+  x.strokeStyle='#d9b15c';x.lineWidth=6;x.strokeRect(30,170,W-60,H-170-150);
+  // 番号・紋・運勢
+  x.textAlign='left';x.fillStyle='#5c5648';x.font='400 26px '+OLD;x.fillText('第'+toKanji(f.no)+'番',72,222);
+  const mx=160,my=316;
+  x.fillStyle=f.secret?'#1f1d24':'#c8341f';x.beginPath();x.arc(mx,my,74,0,Math.PI*2);x.fill();
+  x.strokeStyle='#d9b15c';x.lineWidth=5;x.beginPath();x.arc(mx,my,84,0,Math.PI*2);x.stroke();
+  x.fillStyle=f.secret?'#fbe7a1':'#fff8ea';x.textAlign='center';x.font='400 76px '+OLD;x.fillText(f.mark,mx,my+27);
+  x.textAlign='left';x.fillStyle=f.secret?'#8e1f10':'#c8341f';x.font='400 '+(f.rank.length>2?100:118)+'px '+OLD;x.fillText(f.rank,282,350);
+  x.fillStyle='#3f3a33';x.font='400 32px '+SERIF;x.fillText(f.phrase,288,400);
+  ungenBand(x,33,428,W-66,26);
+  // 右：歌（縦書き）
+  const top=500,size=50,adv=size*1.06,areaBottom=1176;
+  const kamiOff=i=>i*size*.5;
+  let perCol=12,kami=columns(f.title,perCol);
+  while(kami.some((col,i)=>top+kamiOff(i)+col.length*adv>areaBottom)&&perCol>6){perCol--;kami=columns(f.title,perCol)}
+  const shimoSize=42,shimoTop=top+size*2.3,rightEdge=W-110;
+  x.fillStyle='#1f1d24';x.font='400 '+size+'px '+OLD;x.textAlign='center';
+  drawVertical(x,kami,rightEdge,top,size,18,kami.map((_,i)=>kamiOff(i)));
+  const shimoX=rightEdge-kami.length*(size+18)-34;
+  x.fillStyle='#7b5a1e';x.font='400 '+shimoSize+'px '+FUDE;
+  drawVertical(x,f.shimo.map(h=>[...h]),shimoX,shimoTop,shimoSize,22,[0,shimoSize*1.3]);
+  const leftEdge=shimoX-2*(shimoSize+22)-10;
+  // 左：本文・ミッション・ラッキー
+  const L=72,R=Math.min(leftEdge-24,600),TW=R-L;
+  x.strokeStyle='#cdbb94';x.lineWidth=2;x.beginPath();x.moveTo(R+12,480);x.lineTo(R+12,areaBottom);x.stroke();
+  // 左の列が枠に収まる最大の字の大きさを探す
+  const plan=fs=>{const lh=Math.round(fs*1.74),mf=Math.min(30,fs),mlh=Math.round(mf*1.53);
+    x.font='400 '+fs+'px '+SERIF;const dl=wrap(x,f.desc,TW);
+    x.font='400 '+mf+'px '+SERIF;const ml=wrap(x,f.mission,TW-40);
+    x.font='500 31px '+SERIF;const il=wrap(x,f.item,TW);
+    const boxH=66+ml.length*mlh;
+    const end=510+dl.length*lh+14+boxH+54+42+il.length*42+18+44;
+    return {fs,lh,mf,mlh,dl,ml,il,boxH,end}};
+  let P=plan(31);for(let fs=30;P.end>areaBottom-6&&fs>=22;fs--)P=plan(fs);
+  x.textAlign='left';x.fillStyle='#37322b';x.font='400 '+P.fs+'px '+SERIF;
+  let y=510;P.dl.forEach(t=>{x.fillText(t,L,y);y+=P.lh});
+  y+=14;
+  x.fillStyle='rgba(200,52,31,.06)';x.fillRect(L-6,y,TW+12,P.boxH);x.strokeStyle='#c8341f';x.lineWidth=3;x.strokeRect(L-6,y,TW+12,P.boxH);
+  x.fillStyle='#a5291a';x.font='500 22px '+SERIF;x.fillText('今年の小さなミッション',L+14,y+38);
+  x.fillStyle='#1f1d24';x.font='400 '+P.mf+'px '+SERIF;let yy=y+82;P.ml.forEach(t=>{x.fillText(t,L+14,yy);yy+=P.mlh});
+  y+=P.boxH+54;
+  x.font='400 22px '+SERIF;x.fillStyle='#5c5648';x.fillText('ラッキーアイテム',L,y);
+  y+=42;x.fillStyle='#1f1d24';x.font='500 31px '+SERIF;P.il.forEach(t=>{x.fillText(t,L,y);y+=42});
+  y+=18;x.font='400 22px '+SERIF;x.fillStyle='#5c5648';x.fillText('ラッキーカラー',L,y);
+  y+=44;x.fillStyle=f.color.hex;x.beginPath();x.arc(L+16,y-11,16,0,Math.PI*2);x.fill();x.strokeStyle='rgba(0,0,0,.3)';x.lineWidth=1.5;x.stroke();
+  x.fillStyle='#1f1d24';x.font='500 31px '+SERIF;x.fillText(f.color.name,L+44,y);const cnW=x.measureText(f.color.name).width;
+  x.fillStyle='#5c5648';x.font='400 20px '+SERIF;x.fillText(f.color.kana,L+44+cnW+12,y);
+  c.__layoutBottom=Math.max(y,...kami.map((col,i)=>top+kamiOff(i)+col.length*adv));c.__leftWidth=TW;
+  // 下の帯
+  const fy=H-130;x.fillStyle='#b02c19';x.fillRect(0,fy,W,130);ungenBand(x,0,fy,W,12);
+  x.textAlign='center';x.fillStyle='#fff6e6';x.font='400 34px '+OLD;x.fillText('今年のあなたに、いい出会いがありますように。',W/2,fy+70);
+  x.font='400 18px '+SERIF;x.fillText('HAPPY NEW YEAR · 2027',W/2,fy+108);
+  return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('toBlob')),'image/png'));
+}
+/* 裏面の画像：運勢の一覧 */
+async function makeBackImage(f){
+  const all='初御籤2027令和九年丁未初みくじ第番運勢裏の札あわせてどうぞ表の言葉と〇一二三四五六七八九'+f.rank+f.unsei.map(u=>u.key+u.kana+u.text).join('');
+  if(document.fonts&&document.fonts.load){try{await Promise.race([Promise.all([document.fonts.load('400 32px "Shippori Mincho"',all),document.fonts.load('400 32px "Zen Antique"',all)]),wait(2500)])}catch(e){}}
+  const [washi,sumi,kin]=await Promise.all([tex('washi',texUrl('--tex-washi')),tex('sumi',texUrl('--tex-sumi')),tex('kin',texUrl('--tex-kin'))]);
+  const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const fillTex=(img,col,x0,y0,w,h,sc=1)=>{if(img){const p=x.createPattern(img,'repeat');if(sc!==1&&p.setTransform&&window.DOMMatrix)p.setTransform(new DOMMatrix().scale(sc));x.fillStyle=p}else x.fillStyle=col;x.fillRect(x0,y0,w,h)};
+  fillTex(f.secret?kin:washi,f.secret?'#e9c977':'#f4ecda',0,0,W,H,f.secret?.55:1);
+  dots(x,W,H,f.no+3,'rgba(196,149,47,.3)',380);
+  fillTex(sumi,'#17151d',0,0,W,140);dots(x,W,140,f.no+9,'rgba(233,201,119,.55)',90);
+  x.textAlign='center';x.textBaseline='alphabetic';
+  x.fillStyle='#d9b15c';x.font='400 34px '+OLD;x.fillText('初御籤2027',W/2,72);
+  x.fillStyle='#e6dfcf';x.font='400 22px '+SERIF;x.fillText('令和九年　丁未　｜　初みくじ',W/2,112);
+  x.strokeStyle='#d9b15c';x.lineWidth=6;x.strokeRect(30,170,W-60,H-170-150);
+  x.textAlign='left';x.fillStyle='#5c5648';x.font='400 26px '+OLD;x.fillText('第'+toKanji(f.no)+'番　裏',72,222);
+  x.textAlign='center';x.fillStyle='#1f1d24';x.font='400 92px '+OLD;x.fillText('運　勢',W/2,318);
+  x.fillStyle=f.secret?'#8e1f10':'#c8341f';x.font='400 34px '+OLD;const rw=x.measureText(f.rank).width;
+  x.font='400 26px '+SERIF;const tw=x.measureText('　の札の裏').width;const sx=W/2-(rw+tw)/2;
+  x.textAlign='left';x.font='400 34px '+OLD;x.fillText(f.rank,sx,370);x.fillStyle='#5c5648';x.font='400 26px '+SERIF;x.fillText('　の札の裏',sx+rw,370);
+  ungenBand(x,33,400,W-66,26);
+  const top=440,bottom=1180,rowH=(bottom-top)/f.unsei.length,labelX=96,textX=330;
+  f.unsei.forEach((u,i)=>{
+    const y0=top+i*rowH;
+    x.textAlign='left';x.fillStyle=f.secret?'#8e1f10':'#c8341f';x.font='400 46px '+OLD;x.fillText(u.key,labelX,y0+rowH/2+4);
+    x.fillStyle='#5c5648';x.font='400 18px '+SERIF;x.fillText(u.kana,labelX+2,y0+rowH/2+30);
+    x.fillStyle='#1f1d24';let fs=34;x.font='400 '+fs+'px '+SERIF;
+    let lines=wrap(x,u.text,W-textX-90);if(lines.length>1){fs=30;x.font='400 '+fs+'px '+SERIF;lines=wrap(x,u.text,W-textX-90)}
+    const lh=fs*1.35,ty=y0+rowH/2-((lines.length-1)*lh)/2+fs*.35;
+    lines.forEach((t,k)=>x.fillText(t,textX,ty+k*lh));
+    x.strokeStyle='#cdbb94';x.lineWidth=1.5;x.beginPath();x.moveTo(72,y0+rowH);x.lineTo(W-72,y0+rowH);x.stroke();
+    x.setLineDash([5,6]);x.beginPath();x.moveTo(textX-28,y0+10);x.lineTo(textX-28,y0+rowH-10);x.stroke();x.setLineDash([]);
+  });
+  const fy=H-130;x.fillStyle='#b02c19';x.fillRect(0,fy,W,130);ungenBand(x,0,fy,W,12);
+  x.textAlign='center';x.fillStyle='#fff6e6';x.font='400 34px '+OLD;x.fillText('今年のあなたに、いい出会いがありますように。',W/2,fy+70);
+  x.font='400 18px '+SERIF;x.fillText('HAPPY NEW YEAR · 2027',W/2,fy+108);
+  return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('toBlob')),'image/png'));
+}
+let dlCap=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dlCap=d}).catch(()=>{})}catch(e){}
+async function download(blob,name){
+  if(dlCap){await dlCap.save({filename:name,data:blob});return}
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+$('save').addEventListener('click',async()=>{
+  if(!current)return;
+  const back=flipped;
+  const btn=$('save'),orig='画像にして保存・送る ↓',name='hatumikuji-2027-'+String(current.no).padStart(4,'0')+(back?'-ura':'')+'.png';
+  let blob=back?imageBack:imageBlob;
+  if(blob&&navigator.canShare){
+    const file=new File([blob],name,{type:'image/png'});
+    if(navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:'初御籤2027'});flash(btn,'共有しました ✓',orig);return}
+      catch(e){if(e&&e.name==='AbortError')return}
+    }
+  }
+  btn.textContent='画像をつくっています…';
+  if(!blob)blob=back?(await (imageBackPromise||Promise.resolve(null))||await makeBackImage(current).catch(()=>null))
+                   :(await (imagePromise||Promise.resolve(null))||await makeImage(current).catch(()=>null));
+  if(!blob){flash(btn,'画像をつくれませんでした',orig);return}
+  if(back)imageBack=blob;else imageBlob=blob;
+  try{await download(blob,name);flash(btn,'画像を保存しました ✓',orig)}catch(e){flash(btn,'保存をキャンセルしました',orig)}
+});
+</script>
+</body>
+</html>

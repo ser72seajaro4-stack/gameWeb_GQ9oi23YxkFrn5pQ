@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ノビシロ・ラン</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 明るく元気な学習ランナー。試験勉強の「伸びしろ」を、文字どおり背の高さで見せる
+   IDEA: 走る道は基板（プリント基板）の上のシリコンの道。ゲートは試験の選択肢
+   PICTURE: 遠近のある基板の道、答えの書かれた2枚のゲート、伸び縮みするエンジニア
+   COLOUR and TYPE: 基板の緑 #0f5c4a / 銅配線 #d9a441 / シリコン白 #eef2ec、正解の青と不正解の桃。M PLUS Rounded 1c
+   LAYOUT: 全画面キャンバス。上に問題バナー、左上にITQ、右上に一時停止。スタートと結果は中央のカード */
+:root{--pcb:#0f5c4a;--pcb2:#0a4638;--cu:#d9a441;--si:#eef2ec;--ink:#0d1f1a;--good:#1e7bff;--bad:#ff3d6e;--card:#fbfcf8;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--pcb2);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
+button:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 14px 16px;overflow-y:auto}
+.screen.on{display:flex}
+.card{background:var(--card);border-radius:24px;box-shadow:0 18px 50px rgba(0,0,0,.35);width:min(560px,100%);padding:clamp(18px,4vw,30px);margin:auto}
+h1{margin:0;font-size:clamp(34px,8vw,50px);line-height:1.05;font-weight:800;color:var(--pcb);letter-spacing:.02em;text-wrap:balance}
+h1 span{color:var(--cu)}
+.sub{margin:6px 0 16px;font-weight:800;color:#41564f}
+.howgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 0}
+.hcard{background:#eaf1ea;border-radius:16px;padding:8px 8px 10px;text-align:center}
+.hcard.w2{grid-column:1/-1}
+.hcard svg{width:100%;height:auto;display:block;margin-bottom:4px}
+.hcard b{display:block;font-size:15px;color:var(--pcb)}.hcard small{display:block;font-size:12px;color:#5a6d66;word-break:keep-all;overflow-wrap:anywhere}
+.how{margin:0 0 16px;padding:12px 14px;background:#eaf1ea;border-radius:14px;font-size:14px}
+.how b{color:var(--pcb)}
+.how p{margin:2px 0}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.mode{background:#fff;border:2px solid #cfdcd3;text-align:left;padding:10px 12px;color:var(--ink)}
+.mode b{display:block;font-size:16px}
+.mode small{display:block;font-size:12px;color:#5a6d66}
+.card.home{width:min(440px,100%)}.home h1{text-align:center}.home .sub{text-align:center;margin:6px 0 18px}
+.opts{display:flex;gap:10px;align-items:center;margin:0 0 6px;flex-wrap:wrap}
+.sel{flex:1 1 180px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;color:#41564f}
+.sel select{flex:1;min-height:44px;font:inherit;font-size:16px;font-weight:800;color:var(--ink);background:#fff;border:2px solid #cfdcd3;border-radius:12px;padding:0 10px}
+.sel select:focus-visible{outline:3px solid var(--cu);outline-offset:1px}
+.links{display:flex;justify-content:center;gap:4px;margin-top:10px}
+.link{background:none;color:var(--pcb);font-weight:800;font-size:15px;padding:0 14px;text-decoration:underline;text-underline-offset:4px}
+.mode[aria-pressed=true]{border-color:var(--pcb);background:#e3f1ea;box-shadow:inset 0 0 0 2px var(--pcb)}
+.lbl{font-size:13px;font-weight:800;color:#5a6d66;margin:0 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{background:#fff;border:2px solid #cfdcd3;padding:0 14px;font-weight:800;color:var(--ink);border-radius:999px}
+.chip[aria-pressed=true]{background:var(--pcb);border-color:var(--pcb);color:#fff}
+.weak[aria-pressed=true]{background:var(--bad);border-color:var(--bad)}
+#startMsg{min-height:1.4em;font-size:13px;font-weight:800;color:var(--bad);margin:0 0 8px}
+.mode .cov{color:var(--pcb);font-weight:800}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px;text-align:center}
+.sum div{background:#eaf1ea;border-radius:12px;padding:8px 4px;font-size:13px}.sum b{display:block;font-size:20px}
+.recs{max-height:46vh;overflow-y:auto;padding-right:4px}
+.recs h3{font-size:15px;margin:12px 0 4px;color:var(--pcb)}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:6px 0;border-bottom:1px solid #e1e8e3;font-size:14px}
+.rrow span{font-weight:800}.rrow em{font-style:normal;font-size:12px;color:#5a6d66;text-align:right;white-space:nowrap}
+.rbar{grid-column:1/-1;height:8px;background:#e1e8e3;border-radius:999px;overflow:hidden;display:flex}
+.rbar i{display:block;height:100%;background:#1aa36b}.rbar u{display:block;height:100%;background:var(--bad);text-decoration:none}
+.go{width:100%;background:var(--pcb);color:#fff;font-size:20px;font-weight:800;padding:12px;box-shadow:0 5px 0 var(--pcb2)}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--pcb2)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>button{flex:1 1 140px}
+.ghost{background:#e4ebe6;color:var(--ink);font-weight:800;padding:10px}
+.foot{margin:14px 0 0;font-size:13px;color:#6b7c75;text-align:center}
+#hud{position:fixed;left:0;right:0;top:0;display:none;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) 12px 0}
+#hud.on{display:block}
+.hudtop{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.pill{background:rgba(10,40,32,.78);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;white-space:nowrap}
+.pill em{font-style:normal;color:var(--cu)}
+#pauseBtn{pointer-events:auto;white-space:nowrap;flex:none;background:rgba(10,40,32,.78);color:#fff;font-weight:800;padding:0 14px;border-radius:999px}
+#banner{margin:10px auto 0;max-width:640px;background:rgba(251,252,248,.96);border-radius:18px;padding:10px 14px 12px;box-shadow:0 8px 24px rgba(0,0,0,.3);transition:opacity .2s}
+#banner.hide{opacity:0}
+#hLife{display:flex;gap:3px;align-items:center;padding:6px 10px}#hLife svg{width:20px;height:20px;display:block}#hLife.hurt{animation:hurt .5s}
+@keyframes hurt{0%,100%{transform:none}30%{transform:scale(1.25)}60%{transform:scale(.95)}}
+#toast{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) scale(.92);background:rgba(13,31,26,.9);color:#ffd35a;font-weight:800;font-size:clamp(15px,4vw,20px);padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;max-width:92vw;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+#toast.on{opacity:1;transform:translate(-50%,-50%)}
+.lvl{font-size:13px;margin:6px 0 0;padding-left:1.2em}.lvl li{margin:1px 0}
+#bTag{font-size:13px;font-weight:800;color:#5a6d66}
+#bQ{font-size:clamp(16px,3.8vw,20px);font-weight:800;line-height:1.35;margin:2px 0 8px;word-break:keep-all;overflow-wrap:anywhere}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ans div span{word-break:keep-all;overflow-wrap:anywhere}
+.ans div{border:2px solid #cdd8d0;border-radius:12px;padding:6px 8px;font-weight:800;font-size:15px;line-height:1.3;transition:background .15s,border-color .15s}
+.ans div small{display:block;font-size:12px;color:#6b7c75}
+.ans div.here{border-color:var(--good);background:#e6f0ff}
+.ans div.ok{border-color:#1aa36b;background:#dff7ea}
+.ans div.ng{border-color:var(--bad);background:#ffe3ea}
+.big{font-size:clamp(48px,14vw,80px);font-weight:800;line-height:1;color:var(--pcb);text-align:center;margin:6px 0 2px}
+.big small{font-size:.35em}
+.rank{text-align:center;font-weight:800;font-size:22px;margin:4px 0;word-break:keep-all;overflow-wrap:anywhere}
+.newb{color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0;text-align:center}
+.stats div{background:#eaf1ea;border-radius:12px;padding:8px 4px;font-size:13px}
+.stats b{display:block;font-size:20px}
+.gauge{position:relative;height:16px;background:#e1e8e3;border-radius:999px;margin:18px 0 26px}
+.gauge i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,var(--pcb),#1aa36b);width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.gauge s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--cu);text-decoration:none}
+.gauge s span{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap;color:#5a6d66}
+.review{max-height:46vh;overflow-y:auto;margin:0 0 14px;padding-right:4px}
+.review details{border-bottom:1px solid #dde5df;padding:6px 0}
+.review summary{cursor:pointer;font-weight:800;font-size:14px;word-break:keep-all;overflow-wrap:anywhere}
+.review .more{display:block;margin:2px 0 0 22px;font-size:12px;font-weight:800;color:#1e7bff}
+.review details[open] .more{display:none}
+.exp{word-break:keep-all;overflow-wrap:anywhere;background:#f3f7f4;border-radius:12px;padding:8px 12px 10px;margin:6px 0 4px}
+.exp h4{margin:10px 0 4px;font-size:13px;color:#0f5c4a;border-left:4px solid #d9a441;padding-left:6px}
+.exp p,.exp li,.exp dd{font-size:14px;line-height:1.55;margin:2px 0}
+.exp .meta{font-size:12px;color:#5a6d66}.exp .hk{color:#5a6d66;font-size:13px}
+.exp dl{margin:0}.exp dt{font-weight:800;font-size:14px;margin-top:6px}.exp dt small{font-weight:500;color:#5a6d66;font-size:12px}.exp dd{margin:0 0 0 .8em}
+.exp ul{margin:0;padding-left:1.2em}
+.exp svg text{font-family:inherit}
+.review .ra{display:block;margin:2px 0 0 22px;font-weight:500;color:#0f5c4a}.review .ra b{font-weight:800}
+.review p{margin:4px 0 2px;font-size:14px}
+.mk{display:inline-block;width:22px;text-align:center;font-weight:800}
+.mk.o{color:#1aa36b}.mk.x{color:var(--bad)}
+.note{font-size:13px;color:#5a6d66;margin:10px 0}
+.note a,.foot a{color:var(--pcb);font-weight:800}
+#combo{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);font-weight:800;font-size:clamp(40px,13vw,96px);line-height:1.1;color:#ffd35a;-webkit-text-stroke:3px #0d1f1a;paint-order:stroke fill;text-shadow:0 6px 0 #0d1f1a;white-space:nowrap;opacity:0;pointer-events:none;z-index:5}
+#combo.on{animation:combo .9s ease-out}
+@keyframes combo{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}30%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+@media (prefers-reduced-motion:reduce){.gauge i{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="cv"></canvas>
+
+<div id="hud">
+  <div class="hudtop">
+    <div class="row" style="gap:6px;flex-wrap:wrap">
+      <div class="pill">ITQ <em id="hH">100</em></div>
+      <div class="pill" id="hLife" aria-label="ライフ"></div>
+      <div class="pill" id="hQ">Q1</div>
+      <div class="pill" id="hNext" style="font-size:13px"></div>
+    </div>
+    <div class="row" style="gap:6px;flex-wrap:nowrap">
+      <button id="pauseBtn" aria-label="一時停止">II</button>
+    </div>
+  </div>
+  <div id="banner" class="hide">
+    <div id="bTag">Q1 ITパスポート</div>
+    <div id="bQ">問題</div>
+    <div class="ans"><div id="bL"><small>◀ 左のゲート</small><span></span></div><div id="bR"><small>右のゲート ▶</small><span></span></div></div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+<div id="combo" aria-hidden="true"></div>
+<section class="screen on" id="sStart">
+  <div class="card home">
+    <h1>ノビシロ<span>・</span>ラン</h1>
+    <p class="sub">ITクイズに答えて走る、エンドレスランナー</p>
+    <div class="modes" id="modes"></div>
+    <div class="opts">
+      <label class="sel"><span>分野</span><select id="fieldSel" aria-label="出題する分野"></select></label>
+      <button class="chip weak" id="weakBtn" aria-pressed="false">苦手だけ</button>
+    </div>
+    <p id="startMsg" role="status"></p>
+    <button class="go" id="goBtn">スタート</button>
+    <div class="links"><button class="link" id="howBtn">遊び方</button><button class="link" id="recBtn">学習記録</button></div>
+    <p class="foot">© 2026 ibuki_Sunsea</p>
+  </div>
+</section>
+
+<section class="screen" id="sHow">
+  <div class="card">
+    <h1 style="font-size:32px">遊び方</h1>
+    <div class="howgrid"><div class="hcard"><svg viewBox="0 0 160 100"><defs><marker id="hw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#0d1f1a"/></marker></defs><rect x="58" y="6" width="44" height="80" rx="8" fill="#fff" stroke="#0d1f1a" stroke-width="2"/><rect x="63" y="14" width="34" height="58" rx="3" fill="#dff7ea"/><line x1="80" y1="22" x2="80" y2="72" stroke="#fff" stroke-width="4" stroke-dasharray="5 4"/>
+<line x1="36" y1="46" x2="124" y2="46" stroke="#0d1f1a" stroke-width="3" marker-start="url(#hw)" marker-end="url(#hw)"/><circle cx="80" cy="46" r="9" fill="#f2c9a0" stroke="#0d1f1a" stroke-width="1.5"/>
+<rect x="14" y="80" width="22" height="16" rx="4" fill="#fff" stroke="#0d1f1a"/><text x="25" y="92" font-size="11" font-weight="800" fill="#0d1f1a" text-anchor="middle">←</text><rect x="124" y="80" width="22" height="16" rx="4" fill="#fff" stroke="#0d1f1a"/><text x="135" y="92" font-size="11" font-weight="800" fill="#0d1f1a" text-anchor="middle">→</text></svg><b>左右に動く</b><small>ドラッグ／← → ・ A D</small></div><div class="hcard"><svg viewBox="0 0 160 100"><defs><marker id="hw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#0d1f1a"/></marker></defs><line x1="6" y1="88" x2="154" y2="88" stroke="#9bb3aa" stroke-width="3"/><g transform="translate(80 80) scale(1.1)"><g stroke="#1b1b1b" stroke-width="1.6"><line x1="-9" y1="-2" x2="-14" y2="-6"/><line x1="-9" y1="2" x2="-15" y2="2"/><line x1="-8" y1="5" x2="-13" y2="9"/><line x1="9" y1="-2" x2="14" y2="-6"/><line x1="9" y1="2" x2="15" y2="2"/><line x1="8" y1="5" x2="13" y2="9"/></g><ellipse cx="0" cy="2" rx="9" ry="7" fill="#e2334f"/><circle cx="0" cy="-7" r="4.5" fill="#1b1b1b"/></g>
+<path d="M24 78 Q80 -6 136 78" fill="none" stroke="#1e7bff" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#hw)"/><circle cx="24" cy="70" r="7" fill="#f2c9a0" stroke="#0d1f1a" stroke-width="1.5"/><rect x="18" y="76" width="12" height="12" rx="3" fill="#fff" stroke="#0d1f1a" stroke-width="1.5"/>
+<g transform="translate(128 34)"><g transform="translate(0 0) scale(0.8)"><g stroke="#1b1b1b" stroke-width="1.6"><line x1="-9" y1="-2" x2="-14" y2="-6"/><line x1="-9" y1="2" x2="-15" y2="2"/><line x1="-8" y1="5" x2="-13" y2="9"/><line x1="9" y1="-2" x2="14" y2="-6"/><line x1="9" y1="2" x2="15" y2="2"/><line x1="8" y1="5" x2="13" y2="9"/></g><ellipse cx="0" cy="2" rx="9" ry="7" fill="#9b4dff"/><circle cx="0" cy="-7" r="4.5" fill="#1b1b1b"/></g></g><line x1="128" y1="44" x2="128" y2="60" stroke="#9b4dff" stroke-width="2" stroke-dasharray="3 2"/><text x="96" y="22" font-size="9" font-weight="800" fill="#9b4dff" text-anchor="middle">高いバグは</text><text x="96" y="33" font-size="9" font-weight="800" fill="#9b4dff" text-anchor="middle">下をくぐる</text></svg><b>ジャンプでかわす</b><small>タップ／上スワイプ／スペース</small></div><div class="hcard"><svg viewBox="0 0 160 100"><defs><marker id="hw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#0d1f1a"/></marker></defs><rect x="10" y="6" width="140" height="18" rx="5" fill="#fff" stroke="#cdd8d0"/><text x="80" y="19" font-size="8.5" font-weight="700" fill="#0d1f1a" text-anchor="middle">問題：クラウドでアプリを提供するのは？</text>
+<rect x="14" y="32" width="62" height="42" rx="4" fill="rgba(26,163,107,.25)" stroke="#1aa36b" stroke-width="3"/><text x="45" y="52" font-size="13" font-weight="800" fill="#0d1f1a" text-anchor="middle">SaaS</text><text x="45" y="68" font-size="10" font-weight="800" fill="#1aa36b" text-anchor="middle">正解</text>
+<rect x="84" y="32" width="62" height="42" rx="4" fill="rgba(255,61,110,.18)" stroke="#ff3d6e" stroke-width="3"/><text x="115" y="52" font-size="13" font-weight="800" fill="#0d1f1a" text-anchor="middle">IaaS</text><text x="115" y="68" font-size="10" font-weight="800" fill="#ff3d6e" text-anchor="middle">ちがう</text>
+<path d="M80 98 Q48 92 45 78" fill="none" stroke="#0d1f1a" stroke-width="3" marker-end="url(#hw)"/></svg><b>正しい答えをくぐる</b><small>問題を読んで、正解のゲートへ</small></div><div class="hcard"><svg viewBox="0 0 160 100"><g transform="translate(44 22) scale(1.6)"><path d="M0 8s-7-4.3-9-8.6C-10.5-3.9-8.4-7.5-5-7.5c2 0 3.4 1.1 5 2.2 1.6-1.1 3-2.2 5-2.2 3.4 0 5.5 3.6 4 7.1C7 3.7 0 8 0 8z" fill="#ff3d6e" stroke="#ff3d6e" stroke-width="1.6"/></g><g transform="translate(80 22) scale(1.6)"><path d="M0 8s-7-4.3-9-8.6C-10.5-3.9-8.4-7.5-5-7.5c2 0 3.4 1.1 5 2.2 1.6-1.1 3-2.2 5-2.2 3.4 0 5.5 3.6 4 7.1C7 3.7 0 8 0 8z" fill="#ff3d6e" stroke="#ff3d6e" stroke-width="1.6"/></g><g transform="translate(116 22) scale(1.6)"><path d="M0 8s-7-4.3-9-8.6C-10.5-3.9-8.4-7.5-5-7.5c2 0 3.4 1.1 5 2.2 1.6-1.1 3-2.2 5-2.2 3.4 0 5.5 3.6 4 7.1C7 3.7 0 8 0 8z" fill="none" stroke="#ff3d6e" stroke-width="1.6"/></g>
+<g transform="translate(36 74) scale(1.1)"><g stroke="#1b1b1b" stroke-width="1.6"><line x1="-9" y1="-2" x2="-14" y2="-6"/><line x1="-9" y1="2" x2="-15" y2="2"/><line x1="-8" y1="5" x2="-13" y2="9"/><line x1="9" y1="-2" x2="14" y2="-6"/><line x1="9" y1="2" x2="15" y2="2"/><line x1="8" y1="5" x2="13" y2="9"/></g><ellipse cx="0" cy="2" rx="9" ry="7" fill="#e2334f"/><circle cx="0" cy="-7" r="4.5" fill="#1b1b1b"/></g><text x="64" y="80" font-size="11" font-weight="700" fill="#5a6d66" text-anchor="middle">／</text><rect x="74" y="62" width="30" height="24" rx="4" fill="rgba(255,61,110,.18)" stroke="#ff3d6e" stroke-width="2.5"/><text x="89" y="79" font-size="16" font-weight="800" fill="#ff3d6e" text-anchor="middle">×</text>
+<text x="134" y="80" font-size="18" font-weight="800" fill="#ff3d6e" text-anchor="middle">−1</text></svg><b>ミスでライフ−1</b><small>3つなくなると終了</small></div><div class="hcard w2"><svg viewBox="0 0 320 100" class="wide"><defs><marker id="hw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#0d1f1a"/></marker></defs><g transform="translate(28 40) scale(1.1)"><g stroke="#1b1b1b" stroke-width="1.6"><line x1="-9" y1="-2" x2="-14" y2="-6"/><line x1="-9" y1="2" x2="-15" y2="2"/><line x1="-8" y1="5" x2="-13" y2="9"/><line x1="9" y1="-2" x2="14" y2="-6"/><line x1="9" y1="2" x2="15" y2="2"/><line x1="8" y1="5" x2="13" y2="9"/></g><ellipse cx="0" cy="2" rx="9" ry="7" fill="#e2334f"/><circle cx="0" cy="-7" r="4.5" fill="#1b1b1b"/></g><text x="28" y="94" font-size="10" font-weight="800" fill="#0d1f1a" text-anchor="middle">止まる</text><g transform="translate(80 40) scale(1.1)"><g stroke="#1b1b1b" stroke-width="1.6"><line x1="-9" y1="-2" x2="-14" y2="-6"/><line x1="-9" y1="2" x2="-15" y2="2"/><line x1="-8" y1="5" x2="-13" y2="9"/><line x1="9" y1="-2" x2="14" y2="-6"/><line x1="9" y1="2" x2="15" y2="2"/><line x1="8" y1="5" x2="13" y2="9"/></g><ellipse cx="0" cy="2" rx="9" ry="7" fill="#f2c40f"/><circle cx="0" cy="-7" r="4.5" fill="#1b1b1b"/></g><line x1="80" y1="54" x2="80" y2="70" stroke="#0d1f1a" stroke-width="2.5" marker-end="url(#hw)"/><text x="80" y="94" font-size="10" font-weight="800" fill="#0d1f1a" text-anchor="middle">向かってくる</text><g transform="translate(132 40) scale(1.1)"><g stroke="#1b1b1b" stroke-width="1.6"><line x1="-9" y1="-2" x2="-14" y2="-6"/><line x1="-9" y1="2" x2="-15" y2="2"/><line x1="-8" y1="5" x2="-13" y2="9"/><line x1="9" y1="-2" x2="14" y2="-6"/><line x1="9" y1="2" x2="15" y2="2"/><line x1="8" y1="5" x2="13" y2="9"/></g><ellipse cx="0" cy="2" rx="9" ry="7" fill="#2f7bff"/><circle cx="0" cy="-7" r="4.5" fill="#1b1b1b"/></g><line x1="138" y1="52" x2="150" y2="68" stroke="#0d1f1a" stroke-width="2.5" marker-end="url(#hw)"/><text x="132" y="94" font-size="10" font-weight="800" fill="#0d1f1a" text-anchor="middle">ななめ</text><g transform="translate(184 40) scale(1.1)"><g stroke="#1b1b1b" stroke-width="1.6"><line x1="-9" y1="-2" x2="-14" y2="-6"/><line x1="-9" y1="2" x2="-15" y2="2"/><line x1="-8" y1="5" x2="-13" y2="9"/><line x1="9" y1="-2" x2="14" y2="-6"/><line x1="9" y1="2" x2="15" y2="2"/><line x1="8" y1="5" x2="13" y2="9"/></g><ellipse cx="0" cy="2" rx="9" ry="7" fill="#22b45a"/><circle cx="0" cy="-7" r="4.5" fill="#1b1b1b"/></g><path d="M184 54 Q200 62 190 72" fill="none" stroke="#0d1f1a" stroke-width="2.5" marker-end="url(#hw)"/><circle cx="188" cy="80" r="4" fill="#f2c9a0" stroke="#0d1f1a"/><text x="184" y="94" font-size="10" font-weight="800" fill="#0d1f1a" text-anchor="middle">追ってくる</text><g transform="translate(236 40) scale(1.1)"><g stroke="#1b1b1b" stroke-width="1.6"><line x1="-9" y1="-2" x2="-14" y2="-6"/><line x1="-9" y1="2" x2="-15" y2="2"/><line x1="-8" y1="5" x2="-13" y2="9"/><line x1="9" y1="-2" x2="14" y2="-6"/><line x1="9" y1="2" x2="15" y2="2"/><line x1="8" y1="5" x2="13" y2="9"/></g><ellipse cx="0" cy="2" rx="9" ry="7" fill="#9b4dff"/><circle cx="0" cy="-7" r="4.5" fill="#1b1b1b"/></g><line x1="218" y1="62" x2="254" y2="62" stroke="#0d1f1a" stroke-width="2.5" marker-start="url(#hw)" marker-end="url(#hw)"/><text x="236" y="94" font-size="10" font-weight="800" fill="#0d1f1a" text-anchor="middle">横に動く</text><g transform="translate(288 40) scale(1.6)"><g stroke="#1b1b1b" stroke-width="1.6"><line x1="-9" y1="-2" x2="-14" y2="-6"/><line x1="-9" y1="2" x2="-15" y2="2"/><line x1="-8" y1="5" x2="-13" y2="9"/><line x1="9" y1="-2" x2="14" y2="-6"/><line x1="9" y1="2" x2="15" y2="2"/><line x1="8" y1="5" x2="13" y2="9"/></g><ellipse cx="0" cy="2" rx="9" ry="7" fill="#1d1d22"/><circle cx="0" cy="-7" r="4.5" fill="#1b1b1b"/></g><text x="288" y="94" font-size="10" font-weight="800" fill="#0d1f1a" text-anchor="middle">大きい</text></svg><b>バグは6種類</b><small>動き方を見てよけよう</small></div></div>
+    <p class="note">問題は各試験の出題範囲をもとにしたオリジナルです。</p>
+    <button class="go" id="howBack">もどる</button>
+  </div>
+</section>
+
+<section class="screen" id="sRec">
+  <div class="card">
+    <h1 style="font-size:32px">学習記録</h1>
+    <p class="note" style="margin:6px 0 0">シラバスの中分類ごとに、出題済みの問題数と正答率を表示します。まだ出ていない問題と、前回間違えた問題から優先して出題します。</p>
+    <div class="tabs" id="recTabs"></div>
+    <div class="sum" id="recSum"></div>
+    <div class="recs" id="recList"></div>
+    <div class="row" style="margin-top:14px"><button class="go" id="recBack">もどる</button></div>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="recReset">この試験の記録をリセット</button></div>
+  </div>
+</section>
+
+<section class="screen" id="sPause">
+  <div class="card" style="max-width:360px;text-align:center">
+    <h1 style="font-size:34px">一時停止</h1>
+    <p class="sub">P か Esc でも再開できます</p>
+    <div class="row"><button class="go" id="resumeBtn">再開</button></div>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="quitBtn">やめてモード選択へ</button></div>
+  </div>
+</section>
+
+<section class="screen" id="sResult">
+  <div class="card">
+    <p class="sub" id="rHead" style="text-align:center;margin:0">ゴール！</p>
+    <div class="big"><small>ITQ </small><span id="rH">0</span></div>
+    <div class="rank" id="rRank"></div>
+    <p id="rNext" style="text-align:center;margin:0 0 4px;font-size:13px;color:#5a6d66"></p>
+    <p id="rBest" style="text-align:center;margin:0;font-weight:800;font-size:14px"></p>
+    <div class="gauge" id="gauge"><i id="gBar"></i></div>
+    <div class="stats">
+      <div>正解数<b id="rC">0/10</b></div>
+      <div>最大連続正解<b id="rS">0</b></div>
+      <div>モード<b id="rM" style="font-size:15px;line-height:1.6">ITパス</b></div>
+    </div>
+    <div class="review" id="review"></div>
+    <div class="row">
+      <button class="go" id="againBtn">もう一度</button>
+      <button class="ghost" id="menuBtn">モード選択へ</button>
+      <button class="ghost" id="recBtn2">学習記録</button>
+    </div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ===== 問題データ [問題, 正解, 誤答, 解説] ===== */
+/* ===== 問題データ：試験ごと・シラバスの中分類ごと [問題, 正解, ひっかけ, 解説]（オリジナル問題） ===== */
+const Q_IP={
+"企業活動":[
+["「売上高−売上原価」で求める利益は？","売上総利益","営業利益","売上総利益（粗利）。営業利益はここから販売費及び一般管理費を引いたもの。"],
+["損益分岐点では、売上高と何が等しくなる？","総費用","固定費","売上高＝固定費＋変動費（総費用）となり、利益がゼロになる点。"],
+["固定費200万円、変動費率0.6のときの損益分岐点売上高は？","500万円","333万円","固定費÷(1−変動費率)＝200÷0.4＝500万円。"],
+["貸借対照表（B/S）が表すのは？","一定時点の財政状態","一定期間の経営成績","資産・負債・純資産を表す。一定期間の経営成績は損益計算書（P/L）。"],
+["ROE（自己資本利益率）の分母は？","自己資本","総資本","ROE＝当期純利益÷自己資本。総資本で割るのはROA。"],
+["PDCAサイクルの「C」は？","Check（評価）","Change（変更）","Plan・Do・Check・Act（Action）。"],
+["結果と原因の関係を魚の骨の形で整理する図は？","特性要因図","パレート図","QC七つ道具の一つ。パレート図は項目を大きい順に並べ累積比率を重ねた図。"],
+["項目を大きい順に並べた棒グラフと累積比率の折れ線を組み合わせた図は？","パレート図","散布図","重点的に対策すべき項目を見つける。ABC分析にも使う。"],
+["災害時にも重要な業務を続けるための計画は？","BCP","BPR","Business Continuity Plan（事業継続計画）。BPRは業務の抜本的な再設計。"],
+["営業・製造・経理など職能ごとに部門を分けた組織は？","機能別組織","事業部制組織","事業部制組織は製品や地域ごとに部門を分け、利益責任を持たせる。"],
+["企業が社会に対して果たすべき責任は？","CSR","CRM","Corporate Social Responsibility。CRMは顧客関係管理。"],
+["ブレーンストーミングのルールは？","他人の意見を批判しない","結論を早く出す","批判禁止・自由奔放・質より量・便乗歓迎の4つ。"]
+],
+"法務":[
+["著作権が発生するのはいつ？","創作した時点","登録した時点","日本は無方式主義。登録や申請をしなくても創作と同時に発生する。"],
+["特許権の存続期間は原則として？","出願から20年","登録から10年","特許権は出願日から20年（一部延長あり）。"],
+["著作権法でプログラムの著作物として保護されないのは？","アルゴリズム（解法）","ソースコード","プログラム言語・規約・解法（アルゴリズム）は保護の対象外。"],
+["個人情報保護法の「要配慮個人情報」に当たるのは？","病歴","氏名","人種・信条・病歴・犯罪歴など、不当な差別につながりうる情報。"],
+["不正アクセス禁止法で禁止されている行為は？","他人のIDで無断ログイン","ウイルス対策ソフトの導入","他人のID・パスワードを無断で使うことや、その助長行為が禁止されている。"],
+["労働者派遣で、派遣労働者に仕事の指示を出すのは？","派遣先","派遣元","雇用関係は派遣元、指揮命令は派遣先。"],
+["請負契約で、作業者に指揮命令をするのは？","請負事業者","発注者","発注者が直接指示すると偽装請負になる。"],
+["商標権で保護されるものは？","商品のマークや名称","製品の発明","発明は特許権、デザインは意匠権、マークや名称は商標権。"],
+["製造物責任法（PL法）の対象は？","製造物の欠陥による損害","サービスの提供遅延","欠陥のある製造物で生命・身体・財産に損害が出たとき、製造業者の責任を定める。"],
+["公益通報者保護法が保護するのは？","内部告発した労働者","告発された企業","公益のために通報した労働者を、解雇などの不利益な扱いから守る。"],
+["個人情報を第三者に提供するとき、原則として必要なのは？","本人の同意","監督官庁の許可","法令に基づく場合などの例外を除き、あらかじめ本人の同意が必要。"]
+],
+"経営戦略マネジメント":[
+["自社の強み・弱み・機会・脅威を整理する分析は？","SWOT分析","PPM","Strength・Weakness・Opportunity・Threatの4つで整理する。"],
+["市場成長率と市場占有率で事業を4つに分類する手法は？","PPM","SWOT分析","花形・金のなる木・問題児・負け犬の4象限に分ける。"],
+["PPMで、市場成長率もシェアも高い事業は？","花形","金のなる木","花形は成長のための投資も必要。金のなる木は低成長・高シェアで資金を生む。"],
+["PPMで、市場成長率が低くシェアが高い事業は？","金のなる木","問題児","少ない投資で多くの資金を生み出す事業。"],
+["顧客との関係を管理し、満足度を高める手法は？","CRM","ERP","Customer Relationship Management。"],
+["調達から生産・販売までの流れ全体を最適化する手法は？","SCM","CRM","Supply Chain Management（供給連鎖管理）。"],
+["マーケティングミックスの4Pに含まれるのは？","Price（価格）","Profit（利益）","Product・Price・Place・Promotionの4つ。"],
+["3C分析で分析する3つは？","顧客・競合・自社","価格・流通・販促","Customer・Competitor・Company。"],
+["バランススコアカードの4つの視点に含まれるのは？","学習と成長","技術開発","財務・顧客・内部ビジネスプロセス・学習と成長の4つ。"],
+["優れた他社のやり方と比較し、取り入れることは？","ベンチマーキング","アウトソーシング","アウトソーシングは業務を外部に委託すること。"],
+["他社にまねできない、自社の中核となる強みは？","コアコンピタンス","コンプライアンス","コンプライアンスは法令遵守。"]
+],
+"技術戦略マネジメント":[
+["製品開発から事業化までの間にある障壁は？","死の谷","ダーウィンの海","魔の川（研究→開発）、死の谷（開発→事業化）、ダーウィンの海（事業化→産業化）。"],
+["新技術への期待が過熱し、幻滅を経て安定する推移を示す図は？","ハイプ・サイクル","ロングテール","ガートナー社が提唱。"],
+["技術を経営に生かす考え方「技術経営」の略称は？","MOT","MBO","Management of Technology。MBOは経営陣による買収や目標管理。"],
+["優良企業が新しい技術を軽視し、新興企業に市場を奪われる現象は？","イノベーションのジレンマ","ロングテール","クリステンセンが提唱した。"],
+["外部の技術やアイデアを取り入れて革新を起こすのは？","オープンイノベーション","プロセスイノベーション","自社だけで完結させるクローズドイノベーションの対になる考え方。"],
+["デザイン思考の最初の段階は？","共感","試作","共感→問題定義→アイデア創出→試作→テストの順に進める。"],
+["製品の作り方（工程）を革新することは？","プロセスイノベーション","プロダクトイノベーション","プロダクトイノベーションは製品そのものの革新。"]
+],
+"ビジネスインダストリ":[
+["さまざまなモノがインターネットにつながる仕組みは？","IoT","RPA","Internet of Things。"],
+["PCの定型作業をソフトウェアロボットで自動化するのは？","RPA","IoT","Robotic Process Automation。"],
+["販売した時点で商品の情報を集めるシステムは？","POSシステム","GPS","Point of Sales。売れ筋の分析や在庫管理に使う。"],
+["電波を使ってICタグの情報を非接触で読み取る技術は？","RFID","OCR","OCRは印刷・手書きの文字を読み取る技術。"],
+["取引記録を鎖のようにつなぎ、改ざんを困難にする技術は？","ブロックチェーン","クラウド","前のブロックのハッシュ値を含めてつなぐため、改ざんが検知できる。"],
+["フリマアプリのように消費者同士が取引する形態は？","C to C","B to C","Consumer to Consumer。B to Cは企業と消費者の取引。"],
+["ネットの情報で実店舗へ客を呼び込む施策は？","O2O","B to B","Online to Offline。"],
+["ネット販売で、売れる数の少ない商品の売上合計が大きくなる現象は？","ロングテール","ハイプ・サイクル","在庫や陳列の制約が小さいネット販売で起こりやすい。"],
+["現実の設備をデジタル空間に再現し、シミュレーションする技術は？","デジタルツイン","AR","現実の情報をもとに仮想空間に双子を作る。"],
+["工場の機器をネットでつなぎ、生産を最適化する考え方は？","スマートファクトリー","シェアリングエコノミー","IoTやAIを使って工場全体を最適化する。"]
+],
+"システム戦略":[
+["業務の進め方を抜本的に作り直すことは？","BPR","BPO","Business Process Re-engineering。"],
+["業務の一部を外部の専門業者に委託するのは？","BPO","BPR","Business Process Outsourcing。"],
+["ソフトウェアの機能をネット経由で提供するクラウドサービスは？","SaaS","IaaS","Software as a Service。IaaSはサーバなどの基盤を提供する。"],
+["CPUやストレージなどの基盤をネット経由で提供するのは？","IaaS","SaaS","Infrastructure as a Service。"],
+["経営戦略とIT戦略を整合させ、ITを適切に統制する仕組みは？","ITガバナンス","ITサービス管理","経営者が責任を持ってIT活用を方向付け、監視する。"],
+["業務と情報システムの全体像を整理し、最適化する手法は？","EA","SLA","Enterprise Architecture。"],
+["量・種類・発生頻度が膨大なデータの総称は？","ビッグデータ","メタデータ","メタデータは「データについてのデータ」。"],
+["デジタル技術でビジネスモデルや組織を変革することは？","DX","BPO","デジタルトランスフォーメーション。"]
+],
+"システム企画":[
+["ベンダに具体的な提案書の提出を求める文書は？","RFP","RFI","Request for Proposal（提案依頼書）。"],
+["ベンダに技術や製品の情報提供を求める文書は？","RFI","RFP","Request for Information（情報提供依頼書）。RFPの前に出すことが多い。"],
+["システムに必要な機能や性能を明確にする工程は？","要件定義","結合テスト","開発の最初の段階。ここが曖昧だと後工程で手戻りが起きる。"],
+["非機能要件の例は？","応答時間","受注の入力機能","性能・信頼性・セキュリティなど、機能以外の要件。"],
+["投資額に対して得られた利益の割合を示す指標は？","ROI","ROE","Return on Investment（投資利益率）。"],
+["グリーン調達とは？","環境負荷の小さい製品を選ぶ","最も安い製品を選ぶ","環境への影響を考えて調達先や製品を選ぶ。"]
+],
+"システム開発技術":[
+["要件定義の次に行う工程は？","設計","運用","要件定義→設計→プログラミング→テスト→導入→運用・保守。"],
+["内部構造を考えず、入力と出力だけでテストする方法は？","ブラックボックステスト","ホワイトボックステスト","仕様どおりに動くかを確認する。"],
+["プログラムの内部構造に着目してテストする方法は？","ホワイトボックステスト","ブラックボックステスト","命令や分岐がすべて実行されるかなどを確認する。"],
+["利用者がシステムを要件どおりか確認するテストは？","受入れテスト","単体テスト","単体テストは開発者がモジュール単位で行う。"],
+["修正によって他の部分に悪影響がないか確かめるテストは？","回帰テスト","負荷テスト","リグレッションテストとも呼ぶ。"],
+["ソフトウェア保守に当たる作業は？","稼働後の不具合修正","要件の聞き取り","運用開始後の修正や改良が保守。"],
+["ファンクションポイント法で見積もるのは？","ソフトウェアの規模","要員の熟練度","入出力や内部ファイルなどの機能の数と複雑さから規模を見積もる。"]
+],
+"ソフトウェア開発管理技術":[
+["工程を順番に進め、原則として後戻りしない開発モデルは？","ウォーターフォール","スパイラル","大規模で要件が固まっている開発に向く。"],
+["短い期間で開発とリリースを繰り返す開発手法は？","アジャイル","ウォーターフォール","変化への対応を重視する。スクラムやXPが代表的。"],
+["スクラムで、一定期間に区切った開発サイクルは？","スプリント","マイルストーン","1〜4週間程度で区切って繰り返す。"],
+["2人1組で1台のPCを使ってコードを書くXPの実践は？","ペアプログラミング","コードインスペクション","1人が書き、もう1人がその場でレビューする。"],
+["開発チームと運用チームが連携し、素早くリリースする考え方は？","DevOps","BPR","Development（開発）とOperations（運用）を組み合わせた言葉。"],
+["試作品を作り、利用者に確認しながら進める開発モデルは？","プロトタイピング","ウォーターフォール","要件があいまいなときに有効。"],
+["既存のソフトウェアを解析して仕様を明らかにすることは？","リバースエンジニアリング","リファクタリング","リファクタリングは動作を変えずに内部構造を改善すること。"]
+],
+"プロジェクトマネジメント":[
+["プロジェクトの作業を階層的に細かく分解した図は？","WBS","E-R図","Work Breakdown Structure。"],
+["アローダイアグラムで、余裕日数がない経路は？","クリティカルパス","ダミー作業","この経路が遅れるとプロジェクト全体が遅れる。"],
+["プロジェクトに関わる利害関係者は？","ステークホルダ","マイルストーン","顧客・発注者・メンバ・経営者など。"],
+["作業ごとの予定と実績を横棒で示す図は？","ガントチャート","アローダイアグラム","進捗の把握に使う。作業の依存関係を表すのはアローダイアグラム。"],
+["リスク対応で、保険に入って損失を他者に移すのは？","転嫁","回避","回避・転嫁・軽減・受容の4つ。"],
+["プロジェクトの特徴は？","期限（有期性）がある","定常的に繰り返す","独自の成果を、決められた期間で作り出す活動。"],
+["要員を追加して作業期間を短縮する技法は？","クラッシング","ファストトラッキング","ファストトラッキングは作業を並行して進める技法。"],
+["3人で5日かかる作業を、同じ能力の5人で行うと何日？","3日","4日","作業量は3×5＝15人日。15÷5＝3日。"]
+],
+"サービスマネジメント":[
+["サービスの品質を提供者と利用者で合意した文書は？","SLA","NDA","Service Level Agreement。NDAは秘密保持契約。"],
+["インシデント管理の目的は？","サービスの迅速な復旧","根本原因の除去","根本原因の特定と除去は問題管理の役割。"],
+["インシデントの根本原因を突き止めて取り除くのは？","問題管理","インシデント管理","再発防止を目的とする。"],
+["利用者からの問い合わせを一元的に受け付ける窓口は？","サービスデスク","ファシリティ管理","単一窓口（SPOC）とも呼ばれる。"],
+["ITサービス管理のベストプラクティス集は？","ITIL","PMBOK","PMBOKはプロジェクトマネジメントの知識体系。"],
+["停電時に一時的に電力を供給する装置は？","UPS","ルータ","無停電電源装置。ファシリティマネジメントの対策の一つ。"],
+["変更したシステムを本番環境に導入する作業を管理するのは？","リリース管理","問題管理","リリース及び展開管理とも呼ぶ。"],
+["よくある質問と回答をまとめたものは？","FAQ","SLA","利用者が自分で問題を解決できるようにする。"]
+],
+"システム監査":[
+["システム監査人に求められるのは？","監査対象からの独立性","監査対象の開発への参加","外観上も精神上も独立していることが必要。"],
+["システム監査の結果を報告する相手は？","監査の依頼者（経営者）","被監査部門","監査報告書は依頼者である経営者に提出する。"],
+["監査人の結論を裏付ける資料は？","監査証拠","監査計画","監査手続を通じて集め、監査調書に記録する。"],
+["内部統制の目的に含まれるのは？","財務報告の信頼性","売上の最大化","業務の有効性・効率性、財務報告の信頼性、法令遵守、資産の保全の4つ。"],
+["業務を複数の担当者に分け、相互にけん制させる考え方は？","職務の分離","職務の兼任","不正や誤りを防ぐ内部統制の基本。"],
+["企業を健全に経営するよう監視・統制する仕組みは？","コーポレートガバナンス","コンプライアンス","企業統治。株主などが経営を監視する。"]
+],
+"基礎理論":[
+["1バイトは何ビット？","8ビット","16ビット","1バイト＝8ビット。256通りの値を表せる。"],
+["2進数の 1010 を10進数にすると？","10","12","8＋0＋2＋0＝10。"],
+["16進数の FF を10進数にすると？","255","256","15×16＋15＝255。"],
+["論理積（AND）の結果が1になるのは？","両方が1のとき","どちらかが1のとき","どちらかが1のときに1になるのは論理和（OR）。"],
+["nビットで表せる値は何通り？","2のn乗","nの2乗","1ビット増えるごとに2倍になる。"],
+["多層のニューラルネットワークで特徴を自動で学ぶ手法は？","ディープラーニング","ルールベース","ルールベースは人が決めた規則で判断する方式。"],
+["データを大きさ順に並べたとき真ん中にくる値は？","中央値","最頻値","最頻値は最も多く出現する値。"],
+["データのばらつきの大きさを表す指標は？","標準偏差","平均値","分散の正の平方根。"],
+["正解のラベルが付いたデータで学習させる機械学習は？","教師あり学習","強化学習","強化学習は試行錯誤で報酬を最大化する学習。"]
+],
+"アルゴリズムとプログラミング":[
+["スタックからデータを取り出す順序は？","後入れ先出し","先入れ先出し","スタックはLIFO。キューはFIFO。"],
+["キューからデータを取り出す順序は？","先入れ先出し","後入れ先出し","キューはFIFO。待ち行列のイメージ。"],
+["配列の先頭から順に探す探索方法は？","線形探索","二分探索","データが整列していなくても使える。"],
+["二分探索を使うための前提条件は？","データが整列済み","データに重複がない","中央の値と比べて探索範囲を半分にしていくため。"],
+["Webページの構造を記述する言語は？","HTML","SQL","SQLはデータベースを操作する言語。"],
+["流れ図（フローチャート）のひし形の記号の意味は？","判断（分岐）","処理","条件によって処理を分ける。"],
+["関数が自分自身を呼び出すことは？","再帰","反復","再帰呼出し。階乗の計算などに使う。"]
+],
+"コンピュータ構成要素":[
+["CPUと主記憶の速度差を埋める高速なメモリは？","キャッシュメモリ","仮想記憶","仮想記憶は補助記憶を使って主記憶を大きく見せる仕組み。"],
+["CPUが動作するタイミングを決める信号の、1秒あたりの回数は？","クロック周波数","MIPS","単位はHz。MIPSは1秒間に実行できる命令数（百万単位）。"],
+["電源を切ると記憶内容が消えるメモリは？","DRAM","フラッシュメモリ","DRAMは揮発性。フラッシュメモリは不揮発性。"],
+["1つのCPUに複数の処理装置（コア）を持つプロセッサは？","マルチコアプロセッサ","マルチタスク","複数の処理を並行して実行できる。"],
+["画像処理に特化し、AIの計算にも使われるプロセッサは？","GPU","SSD","大量の単純計算を並列に処理するのが得意。"],
+["無線で近距離の機器をつなぐ規格は？","Bluetooth","HDMI","HDMIは映像・音声を送る有線の規格。"],
+["USBやHDMIなど、機器同士をつなぐ接続規格を何という？","インタフェース","アプリケーション","入出力インタフェース。"]
+],
+"システム構成要素":[
+["2台のディスクに同じデータを書き込むRAIDは？","RAID1","RAID0","RAID1はミラーリング。RAID0はストライピングで冗長性がない。"],
+["データを一定期間ためてまとめて処理する方式は？","バッチ処理","リアルタイム処理","給与計算など。リアルタイム処理はすぐに処理する方式。"],
+["サービスを提供する側のコンピュータは？","サーバ","クライアント","クライアントはサービスを要求する側。"],
+["稼働率0.9の装置2台を直列にした稼働率は？","0.81","0.99","0.9×0.9＝0.81。"],
+["MTBFが表すのは？","平均故障間隔","平均修理時間","Mean Time Between Failures。平均修理時間はMTTR。"],
+["2系統を用意し、片方を待機させておく構成は？","デュプレックスシステム","デュアルシステム","デュアルシステムは2系統で同じ処理をして結果を照合する。"],
+["障害が起きたとき、安全な側に止める考え方は？","フェールセーフ","フェールソフト","フェールソフトは機能を落としてでも動き続ける考え方。"],
+["サーバの台数を増やして処理能力を上げることは？","スケールアウト","スケールアップ","スケールアップはサーバ自体の性能を上げること。"]
+],
+"ソフトウェア":[
+["オープンソースソフトウェア（OSS）の例は？","Linux","Windows","Linuxはソースコードが公開され、自由に改変・再配布できる。"],
+["OS（オペレーティングシステム）の役割は？","ハードウェア資源の管理","文書の作成","CPU・メモリ・ファイルなどを管理し、アプリが使えるようにする。"],
+["ルートディレクトリからファイルの場所を示す指定方法は？","絶対パス","相対パス","相対パスはカレントディレクトリを基準にする。"],
+["表計算ソフトで、セルA1の絶対参照の書き方は？","$A$1","#A#1","$を付けた行・列は、式をコピーしてもずれない。"],
+["表計算ソフトで、範囲の値を合計する関数は？","SUM","COUNT","COUNTは数値の入ったセルの個数を数える。"],
+["階層型ファイルシステムの最上位のディレクトリは？","ルートディレクトリ","カレントディレクトリ","カレントディレクトリは現在作業しているディレクトリ。"],
+["ワープロや表計算など、利用者が直接使うソフトは？","アプリケーションソフト","ミドルウェア","ミドルウェアはOSとアプリの間で共通機能を提供する。"]
+],
+"ハードウェア":[
+["電源を切っても消えず、電気的に書き換えられるメモリは？","フラッシュメモリ","DRAM","USBメモリやSSDに使われる。"],
+["SSDの特徴は？","可動部がなく高速","磁気ディスクが回転する","磁気ディスクが回転するのはHDD。"],
+["インクを細かく吹き付けて印刷する方式は？","インクジェット","レーザ","レーザプリンタはトナーを熱で定着させる。"],
+["ディスプレイの画像を構成する最小の点は？","画素（ピクセル）","フォント","解像度は横と縦の画素数で表す。"],
+["IoT機器で、電気信号を物理的な動きに変える装置は？","アクチュエータ","センサ","センサは物理量を計測して電気信号に変える。"]
+],
+"情報デザイン":[
+["年齢や能力に関係なく、誰もが使いやすいよう設計する考え方は？","ユニバーサルデザイン","バリアフリー","バリアフリーは特定の人の障壁を取り除く考え方。"],
+["利用者が目的を効率よく満足に達成できる度合いは？","ユーザビリティ","アクセシビリティ","使いやすさ。"],
+["高齢者や障害者を含め、誰もが情報を利用できることは？","アクセシビリティ","ユーザビリティ","利用しやすさ。Webアクセシビリティなど。"],
+["複数の選択肢から1つだけ選ばせる画面部品は？","ラジオボタン","チェックボックス","チェックボックスは複数選択できる。"],
+["製品やサービスを通じて利用者が得る体験全体は？","UX","UI","User Experience。UIは操作画面などの接点。"]
+],
+"情報メディア":[
+["音声の圧縮形式は？","MP3","JPEG","JPEGは静止画の形式。"],
+["写真によく使われる、非可逆圧縮の画像形式は？","JPEG","PNG","PNGは可逆圧縮。"],
+["ディスプレイの色表現に使う光の三原色は？","RGB","CMY","CMYは印刷に使う色の三原色。"],
+["現実の映像にデジタル情報を重ねて表示する技術は？","AR","VR","拡張現実。VRは仮想空間に入り込む技術。"],
+["圧縮前の状態に完全に戻せる圧縮方式は？","可逆圧縮","非可逆圧縮","ZIPやPNGなど。"],
+["人の動きを計測してCGのキャラクタに反映させる技術は？","モーションキャプチャ","レンダリング","レンダリングはデータから画像を生成する処理。"]
+],
+"データベース":[
+["表の行を一意に識別するための列は？","主キー","外部キー","重複やNULLは許されない。"],
+["他の表の主キーを参照する列は？","外部キー","主キー","表と表の関連付けに使う。"],
+["表から条件に合う行を取り出す関係演算は？","選択","射影","射影は特定の列を取り出す演算。"],
+["表から特定の列を取り出す関係演算は？","射影","選択","選択は条件に合う行を取り出す演算。"],
+["共通の列で2つの表をつなぐ関係演算は？","結合","射影","JOIN。"],
+["データの重複をなくすよう表を分割することは？","正規化","暗号化","更新時の矛盾を防ぐ。"],
+["複数の更新処理を1つのまとまりとして扱う単位は？","トランザクション","インデックス","すべて成功するか、すべて取り消すかのどちらかになる。"],
+["同時に更新してデータが矛盾するのを防ぐ仕組みは？","排他制御","正規化","ロックをかけて、他の処理が同じデータを更新できないようにする。"],
+["障害が起きたとき、トランザクション開始前の状態に戻すことは？","ロールバック","ロールフォワード","ロールフォワードは更新後ログで障害直前まで回復すること。"]
+],
+"ネットワーク":[
+["電子メールを送信するときに使うプロトコルは？","SMTP","POP3","SMTPは送信・転送用。POP3やIMAPは受信用。"],
+["メールをサーバ上に残したまま読める受信プロトコルは？","IMAP","SMTP","複数の端末で同じ受信箱を見られる。"],
+["ドメイン名をIPアドレスに変換する仕組みは？","DNS","DHCP","DNSは名前解決の仕組み。"],
+["PCにIPアドレスを自動で割り当てる仕組みは？","DHCP","DNS","DHCPサーバがIPアドレスなどの設定を配る。"],
+["Webの通信をSSL/TLSで暗号化したプロトコルは？","HTTPS","FTP","FTPはファイル転送用のプロトコル。"],
+["IPアドレスを見て、異なるネットワーク間を中継する機器は？","ルータ","ハブ","ハブは同じネットワーク内で信号を中継する。"],
+["ネットワーク機器に固有の物理的なアドレスは？","MACアドレス","IPアドレス","製造時に割り当てられる48ビットのアドレス。"],
+["無線LANの規格は？","IEEE 802.11","IEEE 802.3","IEEE 802.3は有線LAN（イーサネット）の規格。"],
+["IPv4アドレスの長さは？","32ビット","128ビット","IPv6は128ビット。"],
+["プライベートIPアドレスとグローバルIPアドレスを変換する技術は？","NAT","DNS","Network Address Translation。"],
+["通信速度の単位 bps の意味は？","1秒あたりのビット数","1秒あたりのバイト数","bits per second。"],
+["メールで、他の受信者にアドレスを見せずに送る欄は？","Bcc","Cc","Ccに入れたアドレスは他の受信者にも見える。"],
+["Webサーバがブラウザに情報を保存させ、次回の利用に使う仕組みは？","Cookie","キャッシュ","ログイン状態の保持などに使われる。"]
+],
+"セキュリティ":[
+["情報セキュリティの3要素（CIA）に含まれるのは？","可用性","拡張性","機密性・完全性・可用性の3つ。"],
+["本物そっくりの偽サイトに誘導して情報を盗む攻撃は？","フィッシング","DoS攻撃","DoS攻撃は大量のアクセスでサービスを止める攻撃。"],
+["データを暗号化して身代金を要求するマルウェアは？","ランサムウェア","スパイウェア","スパイウェアは利用者の情報をこっそり収集して送る。"],
+["公開鍵暗号で、相手に送る文書を暗号化する鍵は？","受信者の公開鍵","送信者の秘密鍵","受信者だけが持つ秘密鍵で復号する。"],
+["デジタル署名で確認できることは？","改ざんの有無","通信の盗聴防止","送信者の確認と改ざんの検知ができる。盗聴防止は暗号化の役割。"],
+["人の心理的な隙を突いてパスワードなどを聞き出す手口は？","ソーシャルエンジニアリング","ブルートフォース攻撃","電話でなりすます、画面をのぞき見るなど。"],
+["考えられるパスワードをすべて試す攻撃は？","ブルートフォース攻撃","フィッシング","総当たり攻撃。"],
+["情報セキュリティマネジメントシステムの略称は？","ISMS","BCP","組織的に情報セキュリティを管理する仕組み。"],
+["リスク対応で、リスクの原因となる活動をやめるのは？","リスク回避","リスク保有","回避・低減・移転・保有（受容）がある。"],
+["社内ネットワークと外部の間で、通信を制限する仕組みは？","ファイアウォール","VPN","許可された通信だけを通す。"],
+["公開サーバを置く、社内と外部の間の区域は？","DMZ","VPN","非武装地帯。社内ネットワークを守る。"],
+["インターネット上に仮想の専用線を作る技術は？","VPN","DMZ","Virtual Private Network。暗号化して通信する。"],
+["知識・所持・生体のうち2つ以上を組み合わせる認証は？","多要素認証","シングルサインオン","パスワード＋スマホの確認コードなど。"],
+["1回の認証で複数のサービスを利用できる仕組みは？","シングルサインオン","多要素認証","SSO。"],
+["電子証明書を発行して、公開鍵の持ち主を証明する機関は？","認証局（CA）","ISP","ISPはインターネット接続事業者。"],
+["セキュリティ事故に対応する組織内の専門チームは？","CSIRT","CIO","CIOは最高情報責任者。"],
+["修正プログラムが公開される前の脆弱性を突く攻撃は？","ゼロデイ攻撃","DDoS攻撃","対策が出るまでの間をねらう。"],
+["ウイルス対策ソフトが検出に使う、ウイルスの特徴を登録したファイルは？","パターンファイル","ログファイル","定義ファイルとも呼ぶ。常に最新にしておく。"],
+["生体認証の例は？","指紋認証","パスワード認証","身体的特徴（指紋・顔・静脈）や行動的特徴（署名）を使う。"]
+]};
+const Q_FE={
+"企業活動":[
+["流動比率の計算式は？","流動資産÷流動負債","流動負債÷流動資産","短期的な支払能力を表す。高いほど安全。"],
+["ROE（自己資本利益率）の分母は？","自己資本","総資本","ROE＝当期純利益÷自己資本。"],
+["工程が安定した状態にあるかを調べる図は？","管理図","特性要因図","管理限界線を超えた点や、片側への偏りで異常を見つける。"],
+["ABC分析に使う図は？","パレート図","散布図","累積比率で重要度の高いA群から順に管理する。"],
+["制約条件の中で利益を最大にする組合せを求める手法は？","線形計画法","移動平均法","生産計画などに使う。"],
+["在庫が一定量を下回ったら、決まった量を発注する方式は？","定量発注方式","定期発注方式","定期発注方式は決まった間隔で、必要な量を計算して発注する。"],
+["確率0.6で100万円の利益、0.4で50万円の損失の期待値は？","40万円","50万円","0.6×100＋0.4×(−50)＝60−20＝40万円。"],
+["先に仕入れた物から払い出したとみなす在庫評価法は？","先入先出法","移動平均法","移動平均法は仕入れのたびに平均単価を計算する。"],
+["固定費400万円、変動費率0.6のときの損益分岐点売上高は？","1,000万円","667万円","固定費÷(1−変動費率)＝400÷0.4＝1,000万円。"]
+],
+"法務":[
+["著作権法でプログラムの著作物として保護されないのは？","アルゴリズム（解法）","ソースコード","プログラム言語・規約・解法は保護の対象外。"],
+["派遣先が派遣労働者をさらに別の会社へ派遣することは？","二重派遣で禁止","条件付きで認められる","職業安定法で禁止されている。"],
+["社員が職務で作成したプログラムの著作権（契約等に定めなし）は？","会社（法人）","作成した社員","職務著作として法人が著作者になる。"],
+["外部に委託して作成したプログラムの著作権（契約に定めなし）は？","委託先（受託者）","委託元（発注者）","実際に作成した側に帰属する。譲渡するなら契約で定める。"],
+["請負契約で、作業者に指揮命令をするのは？","請負事業者","発注者","発注者が直接指示すると偽装請負になる。"],
+["個人情報を第三者に提供するとき、原則として必要なのは？","本人の同意","監督官庁の許可","法令に基づく場合などの例外を除き、あらかじめ本人の同意が必要。"],
+["特定電子メール法が規制するのは？","同意のない広告メール","ウイルスの作成","迷惑メール対策の法律。オプトイン方式を定めている。"],
+["コンピュータウイルスの作成を罰する規定があるのは？","刑法","不正アクセス禁止法","不正指令電磁的記録に関する罪（ウイルス作成罪）。"]
+],
+"経営戦略マネジメント":[
+["PPMで、市場成長率もシェアも高い事業は？","花形","金のなる木","花形は成長のための投資も必要。"],
+["製品ライフサイクルで、売上が最大になる時期は？","成熟期","導入期","導入期→成長期→成熟期→衰退期。"],
+["アンゾフの成長マトリクスで、新製品を新市場に投入するのは？","多角化","市場浸透","既存製品×既存市場が市場浸透。"],
+["細分化した市場の中から、狙う市場を決めることは？","ターゲティング","ポジショニング","STP分析：セグメンテーション→ターゲティング→ポジショニング。"],
+["競争のない新しい市場を作り出す戦略は？","ブルーオーシャン戦略","コストリーダーシップ戦略","競争の激しい既存市場はレッドオーシャン。"],
+["経営陣が自社の株式を買い取って独立する手法は？","MBO","TOB","Management Buyout。TOBは株式の公開買付け。"],
+["バランススコアカードの4つの視点に含まれるのは？","学習と成長","技術開発","財務・顧客・内部ビジネスプロセス・学習と成長。"],
+["他社にまねできない、自社の中核となる強みは？","コアコンピタンス","コンプライアンス","経営資源を集中させる対象になる。"]
+],
+"技術戦略マネジメント":[
+["製品開発から事業化までの間にある障壁は？","死の谷","ダーウィンの海","魔の川（研究→開発）、死の谷（開発→事業化）、ダーウィンの海（事業化→産業化）。"],
+["優良企業が新しい技術を軽視し、新興企業に市場を奪われる現象は？","イノベーションのジレンマ","ロングテール","クリステンセンが提唱。"],
+["技術の性能向上が時間とともにS字を描くことを示すのは？","技術のSカーブ","ハイプ・サイクル","初期は伸びが遅く、急成長の後に限界に近づく。"],
+["技術ロードマップとは？","技術の将来像を時系列で示したもの","保有特許の一覧","研究開発の計画づくりに使う。"]
+],
+"ビジネスインダストリ":[
+["必要な物を、必要な時に、必要な量だけ作る生産方式は？","ジャストインタイム","MRP","かんばん方式で知られるトヨタ生産方式の柱。"],
+["生産計画と部品表から、資材の必要量を計算する手法は？","MRP","ジャストインタイム","Material Requirements Planning（資材所要量計画）。"],
+["営業活動を支援し、商談や顧客訪問を管理するシステムは？","SFA","POS","Sales Force Automation。"],
+["製品の生産から消費までの履歴を追跡できることは？","トレーサビリティ","ユーザビリティ","食品の産地や部品の製造履歴の追跡など。"],
+["企業間で取引データを標準形式で電子的に交換するのは？","EDI","ERP","Electronic Data Interchange。"],
+["クレジットカード情報を守るための業界のセキュリティ基準は？","PCI DSS","ISMS","カード会員データを扱う事業者が守る基準。"]
+],
+"システム戦略":[
+["アプリの実行環境（OSやミドルウェア）を提供するクラウドは？","PaaS","IaaS","Platform as a Service。"],
+["機能をサービス単位で部品化し、組み合わせて作る考え方は？","SOA","ERP","Service Oriented Architecture。"],
+["EAで整理する4つの体系に含まれるのは？","データアーキテクチャ","組織アーキテクチャ","ビジネス・データ・アプリケーション・テクノロジの4つ。"],
+["業務の進め方を抜本的に作り直すことは？","BPR","BPO","Business Process Re-engineering。"],
+["経営戦略とIT戦略を整合させ、ITを統制する仕組みは？","ITガバナンス","ITサービス管理","経営者が責任を持ってIT活用を方向付け、監視する。"]
+],
+"システム企画":[
+["ベンダに具体的な提案書の提出を求める文書は？","RFP","RFI","Request for Proposal（提案依頼書）。"],
+["ベンダに技術や製品の情報提供を求める文書は？","RFI","RFP","Request for Information（情報提供依頼書）。"],
+["非機能要件の例は？","応答時間","受注の入力機能","性能・信頼性・セキュリティなど。"],
+["将来の収益を現在価値に割り引いて投資を評価する指標は？","NPV","ROI","正味現在価値。正なら投資する価値がある。"],
+["グリーン調達とは？","環境負荷の小さい製品を選ぶ","最も安い製品を選ぶ","環境への影響を考えて調達する。"]
+],
+"システム開発技術":[
+["ブラックボックステストで使う技法は？","同値分割","命令網羅","命令網羅・条件網羅はホワイトボックステストの技法。"],
+["ホワイトボックステストで使う技法は？","条件網羅","境界値分析","境界値分析・同値分割はブラックボックステストの技法。"],
+["データと手続きをまとめ、内部を外から隠すことは？","カプセル化","継承","情報隠蔽とも呼ぶ。"],
+["上位クラスの属性やメソッドを下位クラスが引き継ぐことは？","継承","カプセル化","インヘリタンス。共通部分を再利用できる。"],
+["モジュール強度で最も望ましいのは？","機能的強度","暗合的強度","1つの機能だけを実行するのが最も強度が高い。"],
+["モジュール結合度で最も望ましい（弱い）のは？","データ結合","内容結合","必要なデータだけを引数で渡すのが望ましい。"],
+["UMLで、オブジェクト間のやり取りを時系列で表す図は？","シーケンス図","クラス図","クラス図はクラスの構造と関係を表す。"],
+["DFDで表すのは？","データの流れ","処理の順序","Data Flow Diagram。処理の順序や分岐は表さない。"],
+["テストで、未完成の下位モジュールの代わりに使うのは？","スタブ","ドライバ","ドライバは上位モジュールの代わりにテスト対象を呼び出す。"],
+["テストで、上位モジュールの代わりにテスト対象を呼び出すのは？","ドライバ","スタブ","ボトムアップテストで使う。"]
+],
+"ソフトウェア開発管理技術":[
+["共通フレームの目的は？","作業や用語の共通の物差し","開発費の標準価格","発注者と受注者が同じ言葉で話せるようにする。"],
+["CMMIで評価するのは？","開発プロセスの成熟度","製品の性能","5段階の成熟度レベルで評価する。"],
+["テスト駆動開発で最初に書くのは？","テストコード","本体のコード","テストを書いてから、それを通すコードを書く。"],
+["外部から見た動作を変えずに内部構造を改善することは？","リファクタリング","リバースエンジニアリング","保守しやすいコードにする。"],
+["ビルドとテストを頻繁に自動で行い、早く不具合を見つける手法は？","継続的インテグレーション","ペアプログラミング","CI。"],
+["スクラムで、一定期間に区切った開発サイクルは？","スプリント","マイルストーン","1〜4週間程度で区切って繰り返す。"]
+],
+"プロジェクトマネジメント":[
+["アローダイアグラムで、余裕日数がない経路は？","クリティカルパス","ダミー作業","この経路が遅れると全体が遅れる。"],
+["EVMでSPI（EV÷PV）が1未満のとき、プロジェクトは？","スケジュール遅延","スケジュール前倒し","計画価値（PV）より出来高（EV）が少ない状態。"],
+["EVMで、計画した作業の予算額を表すのは？","PV","AC","PV（計画価値）、EV（出来高）、AC（実コスト）。"],
+["COCOMOで見積もりの基礎にするのは？","プログラムの規模（行数）","画面の数","開発規模に係数をかけて工数を見積もる。"],
+["RACIチャートで明確にするのは？","作業の役割分担","作業の順序","実行・説明・相談・報告の役割を示す。"],
+["リスク対応で、対策により発生確率や影響を下げるのは？","軽減","受容","回避・転嫁・軽減・受容の4つ。"],
+["作業を並行して進めて期間を短縮する技法は？","ファストトラッキング","クラッシング","クラッシングは資源を追加して短縮する。"],
+["プロジェクト憲章で行うのは？","プロジェクトの正式な認可","詳細な作業手順の決定","目的・概要・PMの任命などを定める。"],
+["10人で12日かかる作業を、同じ能力の15人で行うと何日？","8日","10日","作業量は10×12＝120人日。120÷15＝8日。"]
+],
+"サービスマネジメント":[
+["インシデント管理の目的は？","サービスの迅速な復旧","根本原因の除去","根本原因の特定と除去は問題管理の役割。"],
+["インシデントの根本原因を突き止めて取り除くのは？","問題管理","インシデント管理","再発防止を目的とする。"],
+["変更管理の目的は？","変更を安全・確実に行う","障害の一次対応","変更要求を評価・承認し、影響を抑える。"],
+["構成管理で管理対象となる要素は？","構成品目（CI）","SLA","ハードウェア・ソフトウェア・文書など。"],
+["サービス提供予定200時間のうち停止が10時間のときの可用性は？","95%","90%","(200−10)÷200＝0.95。"],
+["前回のフルバックアップ以降の変更をすべて保存するのは？","差分バックアップ","増分バックアップ","復元はフル＋最新の差分で済む。"],
+["前回のバックアップ以降の変更だけを保存するのは？","増分バックアップ","差分バックアップ","復元にはフル＋すべての増分が必要。"]
+],
+"システム監査":[
+["システム監査人に求められるのは？","監査対象からの独立性","監査対象の開発への参加","外観上も精神上も独立していることが必要。"],
+["システム管理基準を公表しているのは？","経済産業省","総務省","システム監査基準も経済産業省が公表している。"],
+["監査調書とは？","監査の実施記録","業務マニュアル","監査手続の結果や入手した証拠をまとめる。"],
+["開発・運用・アクセス管理など、業務処理統制を支える統制は？","IT全般統制","IT業務処理統制","IT業務処理統制は個々の業務システムの統制。"],
+["監査で指摘した事項の改善状況を確かめることは？","フォローアップ","予備調査","改善が実施されたかを確認する。"]
+],
+"基礎理論":[
+["10進数の 0.1 を2進数で表すと？","無限に続く小数","有限桁で正確に表せる","0.1は2進数では循環小数になり、浮動小数点で誤差が出る。"],
+["8ビットの2の補数で表せる最小値は？","−128","−127","範囲は−128〜127。"],
+["2進数を左に1ビット論理シフトすると値は？","2倍","半分","あふれがなければ2倍になる。右シフトは1/2。"],
+["16進数の 1A を10進数にすると？","26","20","1×16＋10＝26。"],
+["排他的論理和（XOR）が1になるのは？","2つの入力が異なるとき","2つの入力が同じとき","0と1、1と0のときに1。"],
+["ド・モルガンの法則で NOT(A AND B) と等しいのは？","NOT A OR NOT B","NOT A AND NOT B","否定するとANDとORが入れ替わる。"],
+["絶対値の大きい数に小さい数を足すと、小さい数が無視される誤差は？","情報落ち","桁落ち","桁落ちは値の近い数同士の減算で有効桁数が減る誤差。"],
+["値の近い数同士を引くと有効桁数が減る誤差は？","桁落ち","情報落ち","丸め誤差の影響が大きくなる。"],
+["機械学習で、訓練データに適合しすぎて未知データに弱くなることは？","過学習","学習不足","汎化性能が下がる。"],
+["相関係数がとる値の範囲は？","−1〜1","0〜1","1に近いほど正の相関、−1に近いほど負の相関。"],
+["試行錯誤しながら報酬が最大になる行動を学ぶ機械学習は？","強化学習","教師あり学習","ゲームAIやロボット制御などに使う。"]
+],
+"アルゴリズムとプログラミング":[
+["スタックからデータを取り出す順序は？","後入れ先出し","先入れ先出し","LIFO。"],
+["二分探索法の計算量のオーダーは？","O(log n)","O(n)","1回の比較で探索範囲が半分になる。"],
+["クイックソートの平均計算量は？","O(n log n)","O(n²)","最悪の場合はO(n²)。"],
+["隣り合う要素を比べて交換していく整列法は？","バブルソート","クイックソート","計算量はO(n²)。"],
+["整列済みの列に、要素を正しい位置へ入れていく整列法は？","挿入ソート","選択ソート","選択ソートは最小値を選んで先頭と交換していく。"],
+["左の子孫は小さく、右の子孫は大きい値をもつ木は？","2分探索木","ヒープ","中間順にたどると整列した順になる。"],
+["親が子以上（または以下）の値をもつ完全2分木は？","ヒープ","2分探索木","ヒープソートや優先度付きキューに使う。"],
+["連結リストの特徴は？","挿入・削除が容易","添字で直接参照できる","ポインタをつなぎ替えるだけで挿入・削除できる。"],
+["逆ポーランド記法の AB+C× が表す式は？","(A+B)×C","A+B×C","演算子は直前の2つの値に作用する。"],
+["複数のタスクから同時に呼ばれても正しく動くプログラムの性質は？","再入可能","再配置可能","リエントラント。変数をタスクごとに持つ。"],
+["ハッシュ表で、異なるキーが同じ格納位置になることは？","シノニム（衝突）","オーバフロー","チェイン法などで解決する。"]
+],
+"コンピュータ構成要素":[
+["命令の実行を複数の段階に分け、重ねて実行する方式は？","パイプライン","スプーリング","スプーリングは入出力を補助記憶にためて処理する方式。"],
+["MIPSが表すのは？","1秒間の命令実行数（百万）","1命令の実行時間","Million Instructions Per Second。"],
+["クロック1GHz、平均CPI 4のCPUの性能は？","250 MIPS","4,000 MIPS","10⁹÷4＝2.5×10⁸命令/秒。"],
+["キャッシュに書くと同時に主記憶にも書き込む方式は？","ライトスルー","ライトバック","ライトバックはキャッシュから追い出すときに主記憶へ書く。"],
+["主記憶を複数のバンクに分け、並行してアクセスする方式は？","メモリインタリーブ","キャッシュメモリ","連続したアドレスを別バンクに割り当てて高速化する。"],
+["DRAMの特徴は？","リフレッシュが必要","フリップフロップで記憶","コンデンサの電荷で記憶し、定期的な再書込みが必要。"],
+["SRAMが主に使われる用途は？","キャッシュメモリ","主記憶","高速だが高価で集積度が低い。主記憶はDRAM。"],
+["0で割り算したときに発生する割込みは？","プログラム割込み","入出力割込み","実行中のプログラムが原因の内部割込み。"],
+["CPUを介さずに入出力装置と主記憶の間でデータを転送する方式は？","DMA","PIO","Direct Memory Access。CPUの負荷が減る。"]
+],
+"システム構成要素":[
+["稼働率0.9の装置2台を並列にした（どちらか動けばよい）稼働率は？","0.99","0.81","1−(1−0.9)²＝0.99。"],
+["MTBF 90時間、MTTR 10時間のときの稼働率は？","0.9","0.1","MTBF÷(MTBF＋MTTR)＝90÷100。"],
+["スループットとは？","単位時間あたりの処理量","応答開始までの時間","応答開始までの時間はレスポンスタイム。"],
+["機能を縮退させてでもシステムを動かし続ける考え方は？","フェールソフト","フェールセーフ","フェールセーフは安全な側に止める考え方。"],
+["障害が起きても機能を維持できるようにする考え方は？","フォールトトレランス","フールプルーフ","フールプルーフは誤操作を防ぐ考え方。"],
+["RAID5の特徴は？","パリティを分散して記録","同じデータを2台に複製","3台以上で構成し、1台の故障に耐えられる。"],
+["稼働中の仮想マシンを止めずに別の物理サーバへ移すのは？","ライブマイグレーション","スナップショット","メモリの内容ごと転送する。"],
+["サーバ自体の性能を上げて処理能力を高めることは？","スケールアップ","スケールアウト","スケールアウトは台数を増やすこと。"],
+["ネットワーク経由でファイル単位で共有するストレージは？","NAS","SAN","SANはブロック単位で接続する専用ネットワーク。"]
+],
+"ソフトウェア":[
+["必要なページが主記憶にないときに起こるのは？","ページフォールト","スラッシング","スラッシングはページの入れ替えが多発して性能が落ちる状態。"],
+["最も長い間参照されていないページを追い出す方式は？","LRU","FIFO","Least Recently Used。"],
+["CPUの割当てを待っているタスクの状態は？","実行可能状態","待ち状態","待ち状態は入出力の完了などを待っている状態。"],
+["一定時間ごとに順番にCPUを割り当てる方式は？","ラウンドロビン","到着順方式","タイムクォンタムを使い切ると列の最後に回る。"],
+["複数の処理が互いに相手の資源を待ち続ける状態は？","デッドロック","スタベーション","資源を確保する順序をそろえると防げる。"],
+["主記憶の空き領域が細切れになることは？","フラグメンテーション","スワッピング","断片化。コンパクションで解消する。"],
+["ソースコードをまとめて機械語に変換するのは？","コンパイラ","インタプリタ","インタプリタは1命令ずつ解釈して実行する。"],
+["改変して配布するときも同じライセンスを求める考え方は？","コピーレフト","パブリックドメイン","GPLが代表例。"],
+["複数のオブジェクトモジュールを結合して実行可能にするのは？","リンカ","ローダ","ローダは実行可能なプログラムを主記憶に読み込む。"],
+["決められた時間内に処理を終えることを重視する組込み向けOSは？","リアルタイムOS","汎用OS","RTOS。"]
+],
+"ハードウェア":[
+["NAND回路の出力が0になるのは？","両方の入力が1のとき","両方の入力が0のとき","ANDの結果を否定する。"],
+["半加算器で「和」を出力する回路は？","XOR回路","AND回路","桁上がりはAND回路で求める。"],
+["フリップフロップの特徴は？","1ビットを記憶できる","電荷で記憶する","SRAMやレジスタに使われる。"],
+["A/D変換の標本化とは？","一定間隔で値を取り出す","値を段階的な数値に丸める","値を段階に丸めるのは量子化。"],
+["センサで測った結果をもとに出力を調整する制御は？","フィードバック制御","シーケンス制御","シーケンス制御は決められた順序で動かす制御。"],
+["PWM制御で調整するのは？","パルスの幅（デューティ比）","電源の電圧","モータの速度やLEDの明るさを調整する。"]
+],
+"ヒューマンインタフェース":[
+["年齢や能力に関係なく、誰もが使いやすいよう設計する考え方は？","ユニバーサルデザイン","バリアフリー","バリアフリーは特定の人の障壁を取り除く考え方。"],
+["選択肢が多く、画面の場所を取りたくないときに適した部品は？","プルダウンメニュー","ラジオボタン","選択肢を必要なときだけ表示できる。"],
+["専門家が経験則に照らして使いやすさを評価する方法は？","ヒューリスティック評価","思考発話法","思考発話法は利用者が考えを声に出しながら操作する。"],
+["Webアクセシビリティに関する日本の規格は？","JIS X 8341","ISO 9001","ISO 9001は品質マネジメントシステムの規格。"]
+],
+"マルチメディア":[
+["PCMで音声をデジタル化する順序は？","標本化→量子化→符号化","量子化→標本化→符号化","一定間隔で値を取り、段階に丸め、ビット列にする。"],
+["8kHzで標本化し、8ビットで量子化した音声のデータ量は？","64kビット/秒","8kビット/秒","8,000回×8ビット＝64,000ビット/秒。"],
+["動画の圧縮規格は？","MPEG","GIF","GIFは静止画（アニメーションも可）の形式。"],
+["3DCGで、物体の表面に画像を貼り付ける手法は？","テクスチャマッピング","レンダリング","レンダリングは3Dデータから画像を生成する処理。"],
+["1画素を24ビットで表すと、表現できる色の数は？","約1,677万色","65,536色","2の24乗＝16,777,216色。"]
+],
+"データベース":[
+["表の行を一意に識別するための列は？","主キー","外部キー","重複やNULLは許されない。"],
+["SQLのSELECTで重複した行を除くキーワードは？","DISTINCT","UNIQUE","SELECT DISTINCT 列名。"],
+["SQLでグループごとの集計結果に条件を付ける句は？","HAVING","WHERE","WHEREはグループ化の前の行を絞り込む。"],
+["トランザクションのACID特性の「I」は？","独立性","完全性","原子性・一貫性・独立性（隔離性）・耐久性。"],
+["部分関数従属を取り除いた形は？","第2正規形","第3正規形","第3正規形は推移的関数従属を取り除いた形。"],
+["SQLで表に行を追加する命令は？","INSERT","UPDATE","UPDATEは既存の行の値を変更する。"],
+["SQLで結果を並べ替える句は？","ORDER BY","GROUP BY","GROUP BYはグループごとにまとめる。"],
+["外部キーによって保たれる整合性は？","参照整合性","一意性","参照先に存在しない値を入れられないようにする。"],
+["E-R図で表すのは？","実体と関連","処理の流れ","Entity（実体）とRelationship（関連）。"],
+["検索を速くするために列に作るものは？","インデックス","ビュー","ビューは表から導出した仮想的な表。"],
+["障害後、バックアップに更新後ログを適用して回復するのは？","ロールフォワード","ロールバック","ロールバックは更新前ログで取り消す。"],
+["2つの表で、結合条件に一致する行だけを取り出す結合は？","内部結合","外部結合","外部結合は一致しない行も残す。"]
+],
+"ネットワーク":[
+["IPが属するOSI参照モデルの層は？","ネットワーク層","トランスポート層","第3層。TCP・UDPは第4層。"],
+["TCPが属するOSI参照モデルの層は？","トランスポート層","データリンク層","第4層。"],
+["サブネットマスク255.255.255.0で割り当てられるホスト数は？","254","256","256からネットワークアドレスとブロードキャストアドレスを引く。"],
+["MACアドレスを見て通信を中継する機器は？","L2スイッチ","ルータ","ルータはIPアドレスを見て中継する。"],
+["コネクションを確立せず、到達確認もしないプロトコルは？","UDP","TCP","高速なので音声・動画の配信などに使う。"],
+["IPアドレスからMACアドレスを求めるプロトコルは？","ARP","DNS","ブロードキャストで問い合わせる。"],
+["ネットワークの疎通確認に使う、ICMPを利用するコマンドは？","ping","ftp","エコー要求を送り、応答を確かめる。"],
+["HTTPの標準のポート番号は？","80","25","25はSMTP、443はHTTPS。"],
+["192.168.1.0/24 の「/24」が表すのは？","ネットワーク部のビット数","ホストの数","先頭24ビットがネットワーク部。"],
+["1つのスイッチの中で、ネットワークを論理的に分割する技術は？","VLAN","VPN","Virtual LAN。"],
+["IPアドレスとポート番号を組み合わせて変換する技術は？","NAPT","DHCP","1つのグローバルIPを複数の端末で共有できる。"],
+["ネットワーク上の機器の時刻を合わせるプロトコルは？","NTP","SNMP","Network Time Protocol。"],
+["ネットワーク機器を監視・管理するプロトコルは？","SNMP","SMTP","Simple Network Management Protocol。"]
+],
+"セキュリティ":[
+["共通鍵暗号方式の代表例は？","AES","RSA","RSAは公開鍵暗号方式。"],
+["デジタル署名を作成するときに使う鍵は？","送信者の秘密鍵","受信者の公開鍵","検証には送信者の公開鍵を使う。"],
+["共通鍵暗号で、n人が互いに通信するのに必要な鍵の数は？","n(n−1)/2","2n","2人の組合せごとに1つの鍵が必要。"],
+["公開鍵暗号で、n人が互いに通信するのに必要な鍵の数は？","2n","n(n−1)/2","1人につき公開鍵と秘密鍵の2つ。"],
+["SQLインジェクションへの有効な対策は？","プレースホルダの使用","パスワードの暗号化","入力値をSQL文の構造から切り離す。"],
+["クロスサイトスクリプティングの対策は？","出力時のエスケープ","ファイアウォールの設置","画面に出す値の < > & \" などを置き換える。"],
+["Webアプリケーションへの攻撃を検知・遮断する仕組みは？","WAF","IDS","Web Application Firewall。"],
+["不正な侵入を検知して管理者に通知する仕組みは？","IDS","WAF","侵入検知システム。遮断まで行うのはIPS。"],
+["特定の組織をねらい、業務を装ったメールでウイルスを送る攻撃は？","標的型攻撃","DDoS攻撃","添付ファイルやURLを開かせる。"],
+["他のサイトから流出したIDとパスワードを使ってログインを試す攻撃は？","パスワードリスト攻撃","辞書攻撃","パスワードの使い回しがねらわれる。"],
+["パスに ../ を入れて、公開していないファイルを読み出す攻撃は？","ディレクトリトラバーサル","クリックジャッキング","入力値をファイル名に使うときは検証する。"],
+["リスクアセスメントの正しい順序は？","特定→分析→評価","分析→特定→評価","リスクを洗い出し、大きさを分析し、対応の優先度を評価する。"],
+["電子署名で送信元ドメインを認証するメールの技術は？","DKIM","SPF","SPFは送信サーバのIPアドレスで認証する。"],
+["TLSで、接続先が本物のサーバか確かめるのに使うのは？","サーバ証明書","MACアドレス","認証局が発行した証明書で確認する。"],
+["許可された人だけが情報にアクセスできる性質は？","機密性","可用性","可用性は必要なときに使える性質。"],
+["ハッシュ関数の性質として正しいのは？","元データの復元が困難","鍵で元に戻せる","一方向性がある。"]
+]};
+const Q_AP={
+"企業活動":[
+["固定費400万円、変動費率0.6のときの損益分岐点売上高は？","1,000万円","667万円","固定費÷(1−変動費率)＝400÷0.4＝1,000万円。"],
+["限界利益の計算式は？","売上高−変動費","売上高−固定費","限界利益から固定費を引くと営業利益になる。"],
+["減価償却で、毎年同じ額を費用にする方法は？","定額法","定率法","定率法は未償却残高に一定の率をかける。"],
+["ゲーム理論のマクシミン原理で選ぶのは？","最悪の結果が最も良い案","最良の結果が最も良い案","最悪の場合に備える保守的な判断。"],
+["直近の実績ほど重みを大きくする需要予測法は？","指数平滑法","単純移動平均法","前回の予測値と実績値に平滑化係数で重みを付ける。"],
+["OC曲線が表すのは？","ロットの合格する確率","工程の安定性","抜取検査で、不良率ごとの合格確率を示す。"],
+["TOC（制約理論）で重視するのは？","ボトルネックの改善","全工程の均等な改善","全体の能力は最も弱い工程で決まる。"]
+],
+"法務":[
+["個人の著作物の著作権の保護期間は原則？","死後70年","死後50年","2018年の法改正で70年になった。"],
+["営業秘密として保護される3要件に含まれるのは？","秘密管理性","新規性","秘密管理性・有用性・非公知性の3つ。"],
+["準委任契約で受託者が負う義務は？","善管注意義務","完成義務","仕事の完成ではなく、注意を尽くして事務を行う義務。"],
+["偽装請負とは？","請負なのに発注者が指揮命令","派遣先が直接雇用","実態が労働者派遣なのに請負契約を結んでいる状態。"],
+["個人情報保護法の匿名加工情報とは？","特定の個人を識別できないよう加工","暗号化した個人情報","元に戻せないように加工した情報。"],
+["電子署名法で、本人の電子署名がある電磁的記録は？","真正に成立したと推定","法的に無効","手書きの署名や押印と同じように扱われる。"]
+],
+"経営戦略マネジメント":[
+["ポーターの競争戦略で、低いコストで優位に立つのは？","コストリーダーシップ","差別化","ほかに差別化戦略、集中戦略がある。"],
+["ファイブフォース分析に含まれる要因は？","代替品の脅威","法規制の変化","新規参入・代替品・買い手・売り手・業界内の競争の5つ。"],
+["VRIO分析で評価するのは？","経営資源の競争優位性","市場の成長性","価値・希少性・模倣困難性・組織の4つ。"],
+["PEST分析の「T」は？","技術","取引","政治・経済・社会・技術のマクロ環境を分析する。"],
+["顧客が取引期間全体で企業にもたらす利益は？","LTV","KPI","Life Time Value（顧客生涯価値）。"],
+["KGIの達成に向けた途中経過を測る指標は？","KPI","CSF","KGIは最終目標の指標、CSFは重要成功要因。"],
+["3C分析で分析する3つは？","顧客・競合・自社","価格・流通・販促","Customer・Competitor・Company。"]
+],
+"技術戦略マネジメント":[
+["研究から製品開発に進むまでの障壁は？","魔の川","死の谷","魔の川（研究→開発）、死の谷（開発→事業化）、ダーウィンの海（事業化→産業化）。"],
+["初期採用者と前期多数派の間にある、普及を妨げる溝は？","キャズム","死の谷","ムーアが提唱。この溝を越えると大きく普及する。"],
+["専門家へのアンケートを繰り返して意見を集約する予測手法は？","デルファイ法","回帰分析","前回の集計結果を示しながら回答を繰り返す。"],
+["企業同士が互いの特許の使用を許諾し合うことは？","クロスライセンス","特許の譲渡","特許紛争の回避にも使われる。"],
+["製品開発から事業化までの間にある障壁は？","死の谷","ダーウィンの海","資金や体制が足りず、製品化しても事業にならない。"]
+],
+"ビジネスインダストリ":[
+["実世界のデータを仮想空間で分析し、実世界に還元する仕組みは？","CPS","CSS","Cyber Physical System。"],
+["需要に合わせて価格を変動させる仕組みは？","ダイナミックプライシング","定価販売","航空券やホテルなどで使われる。"],
+["データを端末の近くで処理するエッジコンピューティングの利点は？","応答の遅延を減らせる","端末の電力を増やせる","クラウドまでの通信を減らせる。"],
+["サプライチェーンの上流ほど需要の変動が大きくなる現象は？","ブルウィップ効果","ロングテール","情報共有で抑えられる。"],
+["ジャストインタイムで使う、部品の引き取りや生産を指示する票は？","かんばん","部品表","後工程が必要な分だけ前工程から引き取る。"],
+["生産計画と部品表から資材の必要量を計算する手法は？","MRP","JIT","Material Requirements Planning。"]
+],
+"システム戦略":[
+["EAで、現状の業務やシステムの姿を表すモデルは？","As-Is","To-Be","To-Beはあるべき姿。両者の差を埋める計画を立てる。"],
+["SoE（Systems of Engagement）とは？","顧客とのつながりを作るシステム","記録のための基幹システム","記録のための基幹システムはSoR。"],
+["クラウドで、利用者が管理する範囲が最も広いサービスは？","IaaS","SaaS","IaaSはOSから上を利用者が管理する。"],
+["BYODとは？","私物の端末を業務に使う","会社の端末を持ち出す","Bring Your Own Device。"],
+["ITポートフォリオの目的は？","IT投資の最適配分","IT資産の棚卸し","投資をリスクと効果で分類し、配分を決める。"],
+["アソシエーション分析で見つけるのは？","同時に起こる事象の関連","時系列の周期","「AとBが一緒に買われる」などの関連ルール。"]
+],
+"システム企画":[
+["将来の収益を現在価値に割り引いて投資を評価する指標は？","NPV","ROI","正味現在価値。正なら投資する価値がある。"],
+["要求の優先度付けMoSCoWの「M」は？","Must（必須）","More（追加）","Must・Should・Could・Won't。"],
+["利害関係者から要求を引き出す活動は？","要求の抽出","要求の検証","インタビューやワークショップなどで行う。"],
+["投資回収期間法で評価するのは？","投資額を回収する年数","将来の収益の現在価値","短いほど良い。貨幣の時間価値を考えない。"],
+["成果物を完成させる責任を負う契約は？","請負契約","準委任契約","準委任契約は事務の遂行を約束し、完成義務はない。"]
+],
+"システム開発技術":[
+["インスタンスを1つだけに限定するデザインパターンは？","Singleton","Observer","Observerは状態の変化を複数のオブジェクトに通知する。"],
+["UMLで、状態とその遷移を表す図は？","ステートマシン図","アクティビティ図","アクティビティ図は処理の流れを表す。"],
+["同じメッセージに対して、オブジェクトごとに異なる振る舞いをすることは？","ポリモーフィズム","カプセル化","多相性・多態性とも呼ぶ。"],
+["判定条件の真と偽をそれぞれ1回は実行するテスト網羅基準は？","判定条件網羅","命令網羅","分岐網羅とも呼ぶ。命令網羅より強い。"],
+["マッケーブのサイクロマティック数が示すのは？","プログラムの複雑さ","実行速度","制御フローの経路の数から求める。"],
+["JIS X 25010の品質特性に含まれるのは？","保守性","価格","機能適合性・性能効率性・互換性・使用性・信頼性・セキュリティ・保守性・移植性。"],
+["ペアワイズ法の目的は？","少ないテストで組合せを網羅","全組合せをテストする","任意の2つの因子の組合せを少なくとも1回含める。"]
+],
+"ソフトウェア開発管理技術":[
+["スクラムで、プロダクトバックログの優先順位を決めるのは？","プロダクトオーナ","スクラムマスタ","プロダクトの価値の最大化に責任を持つ。"],
+["スクラムマスタの役割は？","スクラムの促進と障害の除去","要件の優先順位付け","チームが自律的に動けるよう支援する。"],
+["かんばんで制限するのは？","仕掛り作業（WIP）の量","作業者の人数","WIPを制限して流れを良くする。"],
+["GPLのソフトウェアを改変して配布するときの条件は？","改変物もGPLで公開","改変物は非公開でよい","コピーレフト型のライセンス。"],
+["リーンソフトウェア開発が重視するのは？","ムダの排除","詳細な事前設計","トヨタ生産方式の考え方をソフトウェア開発に応用した。"]
+],
+"プロジェクトマネジメント":[
+["EVMでCPI（EV÷AC）が1未満のとき、プロジェクトは？","コスト超過","コスト節約","出来高（EV）より実コスト（AC）が多い。"],
+["EVMでSPI（EV÷PV）が1未満のとき、プロジェクトは？","スケジュール遅延","スケジュール前倒し","計画価値（PV）より出来高（EV）が少ない。"],
+["現在のCPIが続くとしたときの完成時総コスト見積り（EAC）は？","BAC÷CPI","BAC×CPI","BACは完成時総予算。"],
+["三点見積りで楽観4日・最頻6日・悲観14日のときの見積りは？","7日","8日","(4＋4×6＋14)÷6＝42÷6＝7日。"],
+["RACIチャートの「A」は？","説明責任者","実行責任者","Accountable。実行責任者はR（Responsible）。"],
+["リスクの定性的分析で使うのは？","発生確率・影響度マトリックス","モンテカルロシミュレーション","モンテカルロシミュレーションは定量的分析の手法。"],
+["クラッシングの特徴は？","資源を追加するためコストが増える","コストは変わらない","ファストトラッキングは並行作業で手戻りのリスクが増える。"],
+["作業を並行して進めて期間を短縮する技法は？","ファストトラッキング","クラッシング","並行作業により手戻りのリスクが高まる。"],
+["ファンクションポイント法で見積もるのは？","ソフトウェアの規模","要員の熟練度","機能の数と複雑さから規模を見積もる。"]
+],
+"サービスマネジメント":[
+["インシデント管理の目的は？","サービスの迅速な復旧","根本原因の除去","根本原因の特定と除去は問題管理の役割。"],
+["問題管理で「既知の誤り」とは？","原因が判明し回避策がある問題","未調査の障害","根本原因と回避策が記録された問題。"],
+["RPOとは？","どの時点までデータを戻すかの目標","復旧にかかる時間の目標","目標復旧時点。目標復旧時間はRTO。"],
+["RTOとは？","目標復旧時間","目標復旧時点","業務を再開するまでに許される時間。"],
+["MTBFを長くする施策は？","予防保守","保守要員の増員","保守要員の増員はMTTRを短くする施策。"],
+["容量・能力管理の目的は？","将来の需要に応える資源の確保","障害の迅速な復旧","性能や資源の使用状況を監視し、計画的に増強する。"],
+["データセンタの電力使用効率を表す指標は？","PUE","MTBF","施設全体の消費電力÷IT機器の消費電力。1に近いほど効率が良い。"]
+],
+"システム監査":[
+["システム監査人が監査報告に基づいて行うのは？","改善の提案（指摘・助言）","改善の実施","改善は監査対象部門が行い、監査人はフォローアップする。"],
+["監査手続で、複数の記録を照らし合わせて確かめることは？","突合","閲覧","閲覧は文書を読んで確かめること。"],
+["監査人が用意したデータで処理結果が正しいか確かめる技法は？","テストデータ法","ITF法","ITF法は本番環境に架空の口座などを設けて検証する。"],
+["COSOフレームワークの内部統制の構成要素は？","統制環境","品質保証","統制環境・リスク評価・統制活動・情報と伝達・モニタリング。"],
+["情報セキュリティ監査の保証型監査とは？","適切さを保証する意見を表明","改善の助言だけを行う","助言だけを行うのは助言型監査。"],
+["システム監査人に求められる独立性は？","外観上と精神上の独立性","経済上の独立性のみ","監査対象と利害関係がなく、公正な判断ができること。"]
+],
+"基礎理論":[
+["ハミング符号の特徴は？","1ビットの誤りを訂正できる","誤りの検出しかできない","2ビットの誤りは検出できる。"],
+["パリティチェックで検出できるのは？","奇数個のビット誤り","偶数個のビット誤り","偶数個のビットが反転すると検出できない。"],
+["CRCで使うのは？","生成多項式による除算","ビットの総和","バースト誤りの検出に強い。"],
+["M/M/1の待ち行列で、到着率λ・サービス率μのときの利用率は？","λ÷μ","μ÷λ","利用率ρが1に近づくと待ち時間が急に増える。"],
+["M/M/1で、利用率ρ・平均サービス時間Tのときの平均待ち時間は？","ρ÷(1−ρ)×T","(1−ρ)÷ρ×T","サービス時間を加えると平均応答時間になる。"],
+["発生確率が1/8の事象の情報量は？","3ビット","8ビット","−log₂(1/8)＝3ビット。"],
+["ニューラルネットで、誤差を出力側から入力側へ伝えて学習する手法は？","誤差逆伝播法","ドロップアウト","ドロップアウトは過学習を防ぐ手法。"],
+["0未満の入力を0に、0以上はそのまま出力する活性化関数は？","ReLU","シグモイド関数","シグモイド関数は0〜1の値を出力する。"],
+["正規分布で、平均±1σの範囲に入る割合はおよそ？","68%","95%","±2σで約95%、±3σで約99.7%。"]
+],
+"アルゴリズムとプログラミング":[
+["ハッシュ表でシノニムとは？","異なるキーが同じハッシュ値","同じキーが異なるハッシュ値","チェイン法などで解決する。"],
+["ヒープソートの最悪の計算量は？","O(n log n)","O(n²)","クイックソートの最悪はO(n²)。"],
+["マージソートの特徴は？","安定で最悪もO(n log n)","不安定で最悪O(n²)","作業用の領域が必要。"],
+["ダイクストラ法で求めるのは？","最短経路","最小全域木","辺の重みが負でないグラフで使う。"],
+["B木の特徴は？","多分木で高さを均一に保つ","葉の深さがばらばらになる","データベースの索引に使われる。"],
+["動的計画法の特徴は？","部分問題の結果を再利用する","乱数で近似解を求める","同じ計算の繰り返しを避ける。"],
+["衝突の少ないハッシュ表の探索の平均計算量は？","O(1)","O(log n)","キーから格納位置を直接計算する。"]
+],
+"コンピュータ構成要素":[
+["クロック2GHz、平均CPI 4のCPUの性能は？","500 MIPS","8,000 MIPS","2×10⁹÷4＝5×10⁸命令/秒。"],
+["キャッシュ10ns・主記憶50ns・ヒット率90%の実効アクセス時間は？","14ns","45ns","0.9×10＋0.1×50＝14ns。"],
+["アムダールの法則が示すことは？","並列化の効果の上限","集積度の倍増周期","並列化できない部分が性能向上を制限する。"],
+["パイプラインで、分岐命令が原因で起こる乱れは？","制御ハザード","構造ハザード","構造ハザードは資源の競合で起こる。"],
+["VLIWの特徴は？","コンパイラが並列実行を決める","実行時にハードが並列化を決める","複数の命令を1つの長い命令にまとめる。"],
+["キャッシュのダイレクトマッピング方式の特徴は？","格納先が一意に決まる","どこにでも格納できる","どこにでも格納できるのはフルアソシエイティブ方式。"],
+["ライトバック方式の特徴は？","追い出すときに主記憶へ書く","毎回主記憶へ書く","毎回書くのはライトスルー方式。"],
+["複数のプロセッサが主記憶を共有する方式は？","密結合","疎結合","疎結合はそれぞれが主記憶を持つ。"]
+],
+"システム構成要素":[
+["稼働率Rの装置3台のうち2台以上動けばよいシステムの稼働率は？","3R²−2R³","R³","3台とも動くR³と、ちょうど2台動く3R²(1−R)の和。"],
+["人が誤った操作をしても危険が起きないようにする設計は？","フールプルーフ","フェールソフト","フェールソフトは機能を縮退させて動き続ける考え方。"],
+["RAID6の特徴は？","2台のディスク故障に耐える","1台の故障にしか耐えない","2種類のパリティを分散して記録する。"],
+["ホットスタンバイの特徴は？","待機系が起動済みで切替が速い","障害後に待機系を起動する","障害後に起動するのはコールドスタンバイ。"],
+["コンテナ型仮想化の特徴は？","ゲストOSが不要","ハイパーバイザが必須","ホストOSのカーネルを共有するため軽量で起動が速い。"],
+["処理を複数のサーバに振り分ける装置は？","ロードバランサ","リピータ","負荷分散装置。"],
+["稼働率99.9%のとき、30日間に許される停止時間はおよそ？","約43分","約4.3時間","30×24×60×0.001＝43.2分。"],
+["TPC-Cベンチマークで評価するのは？","トランザクション処理性能","浮動小数点演算性能","受注処理のような業務を想定して測る。"]
+],
+"ソフトウェア":[
+["参照回数が最も少ないページを追い出す方式は？","LFU","FIFO","Least Frequently Used。LRUは最も長く参照されていないページ。"],
+["優先度の低いタスクがいつまでも実行されない現象は？","スタベーション","スラッシング","エージングで優先度を上げると防げる。"],
+["優先度逆転を防ぐ方法は？","優先度継承","ラウンドロビン","資源を持つ低優先度タスクの優先度を一時的に上げる。"],
+["セマフォの用途は？","資源の排他制御","ページの置換","P操作とV操作で資源の使用を制御する。"],
+["JITコンパイラの特徴は？","実行時に機械語へ変換","実行前にすべて変換","よく実行される部分を実行中に変換して高速化する。"],
+["ガーベジコレクションの役割は？","不要なメモリ領域の回収","ディスクの最適化","参照されなくなった領域を自動で解放する。"]
+],
+"ハードウェア":[
+["フラッシュメモリの書換えが特定の場所に偏らないようにする技術は？","ウェアレベリング","デフラグ","書換え回数に上限があるため、平均化して寿命を延ばす。"],
+["FPGAの特徴は？","回路を後から書き換えられる","製造時に回路が固定される","製造時に固定されるのはASIC。"],
+["CMOSの消費電力が電圧の2乗に比例するとき、電圧を半分にすると？","1/4","1/2","P∝CV²fより、(1/2)²＝1/4。"],
+["MEMSとは？","微小な機械と回路を集積したもの","大容量の記憶装置","加速度センサやジャイロなどに使われる。"],
+["RISCの特徴は？","単純な命令でパイプラインを生かす","複雑な命令を多数持つ","複雑な命令を多数持つのはCISC。"]
+],
+"ヒューマンインタフェース":[
+["専門家が経験則に照らして使いやすさを評価する方法は？","ヒューリスティック評価","思考発話法","思考発話法は利用者が考えを声に出しながら操作する。"],
+["JIS Z 8521（ISO 9241-11）でユーザビリティを構成する3要素は？","有効さ・効率・満足度","速度・価格・容量","特定の利用状況での使いやすさを定義している。"],
+["ペルソナ法のペルソナとは？","典型的な利用者像","開発チームの役割","名前や生活などを具体的に設定した架空の人物。"],
+["利用者が考えていることを声に出しながら操作する評価法は？","思考発話法","認知的ウォークスルー","問題が起きた理由を把握しやすい。"]
+],
+"マルチメディア":[
+["44.1kHz・16ビット・ステレオの音声1秒分のデータ量は？","約1.4Mビット","約706kビット","44,100×16×2＝1,411,200ビット。"],
+["動画圧縮で、前後のフレームとの差分を使う方法は？","フレーム間予測","フレーム内符号化","動きの少ない部分のデータを大きく減らせる。"],
+["視点から光線を逆にたどって反射や屈折を描画する手法は？","レイトレーシング","Zバッファ法","リアルな映像になるが計算量が多い。"],
+["画素ごとに奥行きを比べて隠れた面を消す方法は？","Zバッファ法","テクスチャマッピング","隠面消去の手法の一つ。"]
+],
+"データベース":[
+["第3正規化で取り除くのは？","推移的関数従属","部分関数従属","部分関数従属は第2正規化で取り除く。"],
+["2相ロック方式で保証されることは？","直列可能性","デッドロックが起きない","デッドロックは起こりうる。"],
+["障害後にロールフォワードで使うログは？","更新後ログ","更新前ログ","バックアップに更新後ログを適用して障害直前まで戻す。"],
+["トランザクションをロールバックするときに使うログは？","更新前ログ","更新後ログ","更新前の値で書き戻す。"],
+["他のトランザクションが確定前に更新したデータを読む現象は？","ダーティリード","ファントムリード","隔離性水準をREAD COMMITTED以上にすると防げる。"],
+["ビューの説明として正しいのは？","実表から導出した仮想的な表","物理的に複製した表","データ自体は持たず、問合せ結果を表として見せる。"],
+["分散データベースで、全サイトの更新を確実にそろえる方式は？","2相コミット","2相ロック","準備フェーズとコミットフェーズで確定する。"],
+["CAP定理で、分散システムが同時に満たせる性質は最大いくつ？","2つ","3つ","一貫性・可用性・分断耐性のうち最大2つ。"],
+["データウェアハウスのデータを多次元で分析するのは？","OLAP","OLTP","OLTPは日々の取引を処理するオンライン処理。"],
+["SQLで、値がNULLかどうかを判定する書き方は？","IS NULL","= NULL","NULLは = で比較できない。"]
+],
+"ネットワーク":[
+["CSMA/CDを使うのは？","有線LAN","無線LAN","無線LANは衝突を検知できないためCSMA/CAを使う。"],
+["NAPTの働きは？","IPアドレスとポート番号の変換","名前からIPアドレスへの変換","1つのグローバルIPを複数の端末で共有できる。"],
+["IPv6アドレスの長さは？","128ビット","64ビット","IPv4は32ビット。"],
+["OSPFが経路の選択に使う値は？","コスト","ホップ数","リンクステート型。ホップ数を使うのはRIP。"],
+["RIPが経路の選択に使う値は？","ホップ数","帯域幅","距離ベクトル型。最大15ホップ。"],
+["TCPで、確認応答を待たずに送信できるデータ量は？","ウィンドウサイズ","MTU","フロー制御に使う。"],
+["IP電話で、通話の開始や終了を制御するプロトコルは？","SIP","SMTP","Session Initiation Protocol。"],
+["サブネットマスクが /26 のときのホスト数は？","62","64","2⁶−2＝62。"],
+["1本のケーブルで複数のVLANの通信を区別して送る方式は？","タグVLAN","ポートVLAN","IEEE 802.1Qのタグを付けて区別する。"],
+["SDNの特徴は？","制御と転送を分離しソフトで制御","物理配線で経路を決める","OpenFlowなどで一元的に制御する。"],
+["IoT機器向けの軽量なメッセージプロトコルは？","MQTT","SMTP","publish/subscribe型で通信する。"],
+["PoEとは？","LANケーブルで電力も供給","無線で電力を供給","アクセスポイントやカメラの電源配線を減らせる。"]
+],
+"セキュリティ":[
+["クロスサイトスクリプティングの対策は？","出力時のエスケープ","ファイアウォールの設置","画面に出す値の < > & \" などを置き換える。"],
+["CSRF（クロスサイトリクエストフォージェリ）の対策は？","秘密のトークンで確認","入力文字数の制限","正規の画面から送られた要求かを確かめる。"],
+["ゼロデイ攻撃とは？","修正プログラム公開前の攻撃","公開日当日だけの攻撃","脆弱性が見つかってから対策が出るまでの間をねらう。"],
+["ハイブリッド暗号で、共通鍵を相手に渡すのに使うのは？","公開鍵暗号","ハッシュ関数","本文は高速な共通鍵暗号、鍵の受け渡しは公開鍵暗号で行う。"],
+["SPFの目的は？","送信元ドメイン詐称の検知","メール本文の暗号化","DNSに登録した送信サーバのIPと照合する。"],
+["DNSSECで防げる攻撃は？","DNS応答の改ざん","DDoS攻撃","デジタル署名で応答を検証し、キャッシュポイズニングを防ぐ。"],
+["OAuth 2.0の目的は？","アクセス権限の委譲","パスワードの暗号化","パスワードを渡さずに、他のサービスへ権限を与える。"],
+["パスワードのハッシュ値にソルトを加える目的は？","レインボーテーブル対策","ハッシュ計算の高速化","同じパスワードでも別のハッシュ値になる。"],
+["SIEMの役割は？","ログを集約して相関分析","通信の暗号化","複数の機器のログを分析し、攻撃の兆候を見つける。"],
+["TPMの機能は？","鍵を安全に保管する耐タンパチップ","無線LANの暗号化","PCのマザーボードなどに搭載される。"],
+["ゼロトラストの考え方は？","すべての通信を信頼せず検証","社内の通信は信頼する","社内と社外を区別せず、アクセスのたびに確認する。"],
+["IPsecで、データの暗号化を行うプロトコルは？","ESP","AH","AHは認証と改ざん検知のみで、暗号化はしない。"],
+["S/MIMEで実現できるのは？","電子メールの暗号化と署名","Web通信の暗号化","公開鍵証明書を使う。"],
+["隔離した環境でプログラムを動かして挙動を調べる仕組みは？","サンドボックス","ハニーポット","ハニーポットは攻撃者をおびき寄せるおとりのシステム。"],
+["攻撃者が用意したセッションIDを使わせて乗っ取る攻撃は？","セッションフィクセーション","クリックジャッキング","ログイン後にセッションIDを再発行すると防げる。"],
+["CVSSで評価するのは？","脆弱性の深刻度","パスワードの強度","共通脆弱性評価システム。0.0〜10.0で表す。"],
+["大量の異常なデータを入力して脆弱性を探すテストは？","ファジング","ペネトレーションテスト","ペネトレーションテストは実際に侵入を試みる検査。"],
+["TLS 1.3で廃止された鍵交換方式は？","RSA鍵交換","ECDHE","前方秘匿性のある鍵交換だけが使えるようになった。"],
+["楕円曲線暗号の特徴は？","短い鍵長でRSAと同等の安全性","共通鍵暗号の一種","公開鍵暗号の一種。"]
+]};
+const BANK={ip:Q_IP,fe:Q_FE,ap:Q_AP};
+const F_S=["企業活動","法務","経営戦略マネジメント","技術戦略マネジメント","ビジネスインダストリ","システム戦略","システム企画"];
+const F_M=["システム開発技術","ソフトウェア開発管理技術","プロジェクトマネジメント","サービスマネジメント","システム監査"];
+const fieldOf=c=>F_S.includes(c)?"S":F_M.includes(c)?"M":"T";
+const FIELDS=[["all","全分野"],["S","ストラテジ系"],["M","マネジメント系"],["T","テクノロジ系"]];
+const FNAME={S:"ストラテジ系",M:"マネジメント系",T:"テクノロジ系"};
+const ALLQ={};for(const p of Object.keys(BANK)){ALLQ[p]=[];for(const c of Object.keys(BANK[p]))for(const q of BANK[p][c])ALLQ[p].push({q:q[0],a:q[1],w:q[2],e:q[3],src:p,cat:c,f:fieldOf(c),id:p+"|"+q[0]})}
+let stats={};try{stats=JSON.parse(localStorage.getItem("nobishiro_stats")||"{}")||{}}catch(e){stats={}}
+function saveStats(){try{localStorage.setItem("nobishiro_stats",JSON.stringify(stats))}catch(e){}}
+function poolFor(m){return MODES[m].pool.flatMap(p=>ALLQ[p])}
+function cover(list){let seen=0,ok=0,weak=0,n=0,c=0;for(const q of list){const r=stats[q.id];if(r){seen++;n+=r[0];c+=r[1];if(r[2]===1)ok++;else weak++}}return{total:list.length,seen,ok,weak,acc:n?Math.round(c/n*100):null}}
+const MODES={
+ ip:{name:"ITパスポート",short:"ITパス",desc:"ストラテジ・マネジメント・テクノロジ",pool:["ip"],speed:7.4},
+ fe:{name:"基本情報",short:"基本情報",desc:"アルゴリズム・DB・ネットワーク",pool:["fe"],speed:7.8},
+ ap:{name:"応用情報",short:"応用情報",desc:"計算問題・セキュリティ・PM",pool:["ap"],speed:7.8},
+ mix:{name:"ミックス",short:"ミックス",desc:"3試験からランダム出題",pool:["ip","fe","ap"],speed:7.8}};
+const POOLNAME={ip:"ITパスポート",fe:"基本情報",ap:"応用情報"};
+/* 称号：ITQ 100ごとに変わる（100段階）。完走（ITQ 10000）はAI級 */
+const RANK_NAMES=["404 Not Found", "電源ボタン探し", "Ctrl+Z連打", "再起動で直す", "パスワード「1234」", "文字化け", "無限ループ", "ぬるぽ", "ブルースクリーン", "ping応答なし", "半角カナ", "Shift_JIS", "Hello World", "コピペプログラマ", "ググり力だけ", "ExcelでDB", "神Excel職人", "printfデバッグ", "コメントアウト職人", "スパゲッティコード", "動けばヨシ", "仕様です", "再現しません", "金曜リリース", "本番環境で直接修正", "rm -rf 寸前", "タブvsスペース論争", "セミコロン忘れ", "インデント警察", "Gitコンフリクト", "force push", "マージ地獄", "プルリク放置", "レビュー待ち", "技術的負債ローン", "レガシーコード考古学者", "COBOL発掘", "2038年問題おびえ", "うるう秒こわい", "タイムゾーン迷子", "正規表現読めない", "正規表現書けちゃう", "SQL直書き", "インデックス張り忘れ", "N+1問題", "キャッシュで全部解決", "とりあえずメモリ増設", "スケールアウトで殴る", "ロードバランサ", "CDNでごまかす", "ファイアウォール", "パケットキャプチャ", "3ウェイハンドシェイク", "TCP再送", "DNS浸透待ち", "IPv6移行まだ", "サブネットマスク暗算", "VPN越しの哀愁", "ゼロトラスト", "多要素認証", "公開鍵配りおじさん", "ハッシュ値ソムリエ", "ソルト多め", "SQLインジェクション返し", "XSS無効化", "CSIRT出動", "ログ監視24時", "SLA 99.999%", "冗長化マニア", "RAID6で安心", "バックアップ3-2-1", "障害報告書職人", "夜間バッチ見守り", "オンコール勇者", "Kubernetes船長", "コンテナ詰め放題", "マイクロサービス分割しすぎ", "サーバーレス（でもサーバーある）", "クラウド破産回避", "Infrastructure as Code", "CI/CD全自動", "テストカバレッジ100%", "リファクタリングの鬼", "デザインパターン全制覇", "アーキテクト見習い", "ドメイン駆動設計", "計算量O(1)", "再帰で世界を語る", "アセンブラで語る", "機械語で夢を見る", "量子ビット重ね合わせ", "ビッグデータの海", "ディープラーニング沼", "GPU争奪戦", "過学習寸前", "ハルシネーション克服", "シンギュラリティ前夜", "チューリングテスト合格", "自己学習ループ", "人類最後のエンジニア"].map(n=>n+"級");
+const RANKS=[[0,""]];/* ゲージ用は下のRANK_TICKS */
+const RANK_TICKS=[1000,3000,5000,7000];
+let NQ=10;const GAP=60,HALF=2.6,RDZ=4;
+
+const $=id=>document.getElementById(id);
+const cv=$("cv"),cx=cv.getContext("2d");
+let W=0,H=0,DPR=1,F=400,CAMY=3,HOR=200;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);
+ F=Math.min(W*1.05,H*0.8);HOR=H*0.3;CAMY=(H*0.56)*RDZ/F;}
+addEventListener("resize",resize);resize();
+
+/* ===== 保存 ===== */
+let best={};try{best=JSON.parse(localStorage.getItem("nobishiro_best")||"{}")||{}}catch(e){best={}}
+function saveBest(){try{localStorage.setItem("nobishiro_best",JSON.stringify(best))}catch(e){}}
+
+/* ===== 音 ===== */
+let ac=null,sound=true;
+function beep(f,d,type,vol){if(!sound||!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.type=type||"square";o.frequency.value=f;g.gain.value=vol||0.06;g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function sfxGood(){beep(660,.12,"square");setTimeout(()=>beep(990,.18,"square"),90)}
+function sfxBad(){beep(220,.25,"sawtooth",.07)}
+function sfxPlus(){beep(880,.1,"triangle",.08)}
+function sfxJump(){beep(520,.08,"triangle",.07);setTimeout(()=>beep(780,.08,"triangle",.06),60)}
+/* ===== BGM：勉強アクションゲーム向け（音声ファイルなし、ブラウザ内で合成） =====
+   テンポ120・イ短調。Am→F→C→G の前向きな進行を16小節でくり返す。
+   1〜8小節：ビート＋ベース＋16分のアルペジオ、9〜16小節：メインメロディ（矩形波）が乗る。16小節目の最後にフィル */
+const BGM_BPM=120;
+const BGM={on:false,init:false,next:0,step:0,timer:0,master:null,lp:null,dly:null,noise:null};
+const BGM_CH=[[45,[57,60,64]],[41,[57,60,65]],[48,[55,60,64]],[43,[55,59,62]]];   /* [ベース, 和音] Am F C G */
+const BGM_MEL=[[76,-1,81,-1,79,76,-1,72],[72,-1,74,76,-1,77,76,74],[76,-1,79,-1,84,-1,79,76],[74,-1,71,-1,74,79,-1,-1],
+ [81,-1,79,76,-1,72,74,76],[77,-1,76,74,-1,72,-1,69],[72,74,76,-1,79,-1,76,-1],[74,-1,-1,71,74,-1,-1,-1]];
+const BGM_BASS=[0,0,12,0,0,0,12,0];
+const midiHz=m=>440*Math.pow(2,(m-69)/12);
+function bgmSetup(){if(BGM.init||!ac)return;BGM.init=true;
+ const m=ac.createGain();m.gain.value=0;const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=3200;lp.Q.value=0.3;
+ const d=ac.createDelay(1);d.delayTime.value=60/BGM_BPM*0.75;const fb=ac.createGain();fb.gain.value=0.22;const wet=ac.createGain();wet.gain.value=0.28;
+ d.connect(fb);fb.connect(d);d.connect(wet);wet.connect(lp);lp.connect(m);
+ const cp=ac.createDynamicsCompressor();cp.threshold.value=-30;cp.knee.value=12;cp.ratio.value=6;cp.attack.value=0.004;cp.release.value=0.2;const og=ac.createGain();og.gain.value=0.3;m.connect(cp);cp.connect(og);og.connect(ac.destination);
+ const nb=ac.createBuffer(1,Math.floor(ac.sampleRate*0.3),ac.sampleRate),nd=nb.getChannelData(0);for(let k=0;k<nd.length;k++)nd[k]=Math.random()*2-1;
+ Object.assign(BGM,{master:m,lp,dly:d,noise:nb})}
+function bgmVoice(freq,t0,dur,type,vol,att,rel,toDelay,cut){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=freq;
+ let out=g;if(cut){const f=ac.createBiquadFilter();f.type="lowpass";f.frequency.value=cut;g.connect(f);out=f}
+ g.gain.setValueAtTime(0.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+att);g.gain.setValueAtTime(vol,t0+Math.max(att,dur-rel));g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+ o.connect(g);out.connect(BGM.lp);if(toDelay)out.connect(BGM.dly);o.start(t0);o.stop(t0+dur+0.05)}
+function bgmKick(t0,v){const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.setValueAtTime(140,t0);o.frequency.exponentialRampToValueAtTime(48,t0+0.12);
+ g.gain.setValueAtTime(0.0001,t0);g.gain.linearRampToValueAtTime(v,t0+0.004);g.gain.exponentialRampToValueAtTime(0.0001,t0+0.22);o.connect(g);g.connect(BGM.master);o.start(t0);o.stop(t0+0.25)}
+function bgmNoise(t0,vol,type,freq,dur){const n=ac.createBufferSource();n.buffer=BGM.noise;const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;const g=ac.createGain();
+ g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);n.connect(f);f.connect(g);g.connect(BGM.master);n.start(t0);n.stop(t0+dur+0.02)}
+function bgmStep(i,t0){const e8=60/BGM_BPM/2,e16=e8/2,bar=Math.floor(i/8)%16,b=i%8,ch=BGM_CH[bar%4],lead=bar>=8;
+ /* ビート：キックは4つ打ち、2・4拍にクラップ、16分のハイハット */
+ if(b%2===0)bgmKick(t0,0.05);
+ if(b===2||b===6)bgmNoise(t0,0.028,"bandpass",1700,0.12);
+ bgmNoise(t0,b%2?0.011:0.006,"highpass",8000,0.035);bgmNoise(t0+e16,0.005,"highpass",9000,0.03);
+ if(bar===15&&b>=6){for(let k=1;k<4;k++)bgmNoise(t0+k*e16*0.66,0.015,"bandpass",2200,0.06)}
+ /* ベース：8分で弾むオクターブ */
+ bgmVoice(midiHz(ch[0]+BGM_BASS[b]),t0,e8*0.85,"sawtooth",0.03,0.005,0.08,false,700);
+ /* 和音：小節の頭に短いスタブ */
+ if(b===0||b===3)for(const n of ch[1])bgmVoice(midiHz(n),t0,0.28,"sawtooth",0.0045,0.005,0.2,false,1800);
+ /* アルペジオ：16分で和音を上下（メロディ中は控えめ） */
+ const ar=[0,1,2,1];for(let k=0;k<2;k++){const n=ch[1][ar[(b*2+k)%4]]+12;bgmVoice(midiHz(n),t0+k*e16,0.16,"triangle",lead?0.007:0.013,0.004,0.12,!lead,0)}
+ /* メロディ：9〜16小節 */
+ if(lead){const mel=BGM_MEL[bar-8],n=mel[b];if(n>0){let len=1;while(b+len<8&&mel[b+len]<0&&len<3)len++;
+  bgmVoice(midiHz(n),t0,e8*len*0.92,"square",0.016,0.01,0.08,true,2400)}}}
+function bgmTick(){if(!BGM.on||!ac)return;const e8=60/BGM_BPM/2;while(BGM.next<ac.currentTime+0.45){bgmStep(BGM.step,BGM.next);BGM.next+=e8;BGM.step++}}
+function bgmStart(){if(!ac)return;try{if(ac.state==="suspended")ac.resume();bgmSetup();const t=ac.currentTime;BGM.master.gain.cancelScheduledValues(t);BGM.master.gain.setValueAtTime(BGM.master.gain.value,t);BGM.master.gain.linearRampToValueAtTime(0.6,t+2);
+ if(!BGM.on){BGM.on=true;BGM.next=t+0.1;clearInterval(BGM.timer);BGM.timer=setInterval(bgmTick,120);bgmTick()}}catch(e){}}
+function bgmStop(fade){if(!ac||!BGM.on)return;try{const t=ac.currentTime,f=fade||1.2;BGM.master.gain.cancelScheduledValues(t);BGM.master.gain.setValueAtTime(BGM.master.gain.value,t);BGM.master.gain.linearRampToValueAtTime(0,t+f);
+ BGM.on=false;clearInterval(BGM.timer);BGM.step=0}catch(e){}}
+
+
+/* ===== モード選択 ===== */
+let mode="ip";
+try{const m=localStorage.getItem("nobishiro_mode");if(MODES[m])mode=m}catch(e){}
+const view="fps";/* 視点は一人称（FPS）のみ */
+let field="all",weakOnly=false;
+try{const f=localStorage.getItem("nobishiro_field");if(FIELDS.some(x=>x[0]===f))field=f}catch(e){}
+function renderModes(){$("modes").innerHTML=Object.keys(MODES).map(k=>{const m=MODES[k];
+ return `<button class="mode" data-m="${k}" aria-pressed="${k===mode}"><b>${m.name}</b><small>${best[k]?`ベスト ITQ ${best[k]}`:"ベスト ―"}</small></button>`}).join("");
+ $("fieldSel").innerHTML=FIELDS.map(([k,n])=>`<option value="${k}"${k===field?" selected":""}>${n}</option>`).join("");
+ $("weakBtn").setAttribute("aria-pressed",String(weakOnly));
+ const cv=cover(filtered(false));$("weakBtn").textContent=`苦手だけ（${cv.weak}）`;$("startMsg").textContent=""}
+function filtered(weak){return poolFor(mode).filter(q=>(field==="all"||q.f===field)&&(!weak||(stats[q.id]&&stats[q.id][2]===0)))}
+$("fieldSel").addEventListener("change",e=>{field=e.target.value;try{localStorage.setItem("nobishiro_field",field)}catch(e){}renderModes()});
+$("howBtn").onclick=()=>show("sHow");$("howBack").onclick=()=>show("sStart");
+$("weakBtn").onclick=()=>{weakOnly=!weakOnly;renderModes()};
+/* 学習記録 */
+let recEx="ip",resetArm=false;
+function openRec(){recEx=MODES[mode].pool.length===1?MODES[mode].pool[0]:recEx;resetArm=false;renderRec();show("sRec")}
+function renderRec(){
+ $("recTabs").innerHTML=["ip","fe","ap"].map(k=>`<button class="chip" data-ex="${k}" aria-pressed="${k===recEx}">${POOLNAME[k]}</button>`).join("");
+ const all=ALLQ[recEx],cv=cover(all);
+ $("recSum").innerHTML=`<div>網羅<b>${Math.round(cv.seen/cv.total*100)}%</b>${cv.seen}/${cv.total}問</div><div>正答率<b>${cv.acc===null?"―":cv.acc+"%"}</b>のべ回答から</div><div>苦手<b>${cv.weak}問</b>前回まちがい</div>`;
+ let html="";for(const f of ["S","M","T"]){html+=`<h3>${FNAME[f]}</h3>`;
+  for(const c of Object.keys(BANK[recEx]).filter(c=>fieldOf(c)===f)){const list=all.filter(q=>q.cat===c),v=cover(list);
+   const okW=v.ok/v.total*100,ngW=v.weak/v.total*100;
+   html+=`<div class="rrow"><span>${c}</span><em>${v.seen}/${v.total}問・${v.acc===null?"未出題":"正答率"+v.acc+"%"}</em><div class="rbar" aria-hidden="true"><i style="width:${okW}%"></i><u style="width:${ngW}%"></u></div></div>`}}
+ $("recList").innerHTML=html+'<p class="note">緑＝前回正解、赤＝前回まちがい、灰色＝まだ出ていない問題</p>';
+ $("recReset").textContent=resetArm?"もう一度押すとリセット":`${POOLNAME[recEx]}の記録をリセット`}
+$("recTabs").addEventListener("click",e=>{const b=e.target.closest("[data-ex]");if(!b)return;recEx=b.dataset.ex;resetArm=false;renderRec()});
+$("recReset").onclick=()=>{if(!resetArm){resetArm=true;renderRec();return}for(const q of ALLQ[recEx])delete stats[q.id];saveStats();resetArm=false;renderRec()};
+$("recBtn").onclick=openRec;$("recBack").onclick=()=>{renderModes();show("sStart")};
+$("modes").addEventListener("click",e=>{const b=e.target.closest(".mode");if(!b)return;mode=b.dataset.m;try{localStorage.setItem("nobishiro_mode",mode)}catch(e){}renderModes()});
+renderModes();
+
+try{localStorage.removeItem("nobishiro_illust")}catch(e){}
+
+/* ===== ゲーム状態 ===== */
+let st="title",z=0,x=0,tx=0,h=100,shownH=100,peak=100,streak=0,maxStreak=0,objs=[],qs=[],results=[],fx=[],shake=0,t=0,speed=7.5,curQ=-1,revealT=0,endT=0,cleared=false;
+let nextQZ=45,U=new Set(),asked={},recent=[];
+const keys={};
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function pick(a){return a[Math.random()*a.length|0]}
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+/* ITQのラインを越えると難しくなる。一度発動したらゲームオーバーまで戻らない */
+const LINES=[[100,"r","赤いバグが出現"],[300,"y","黄色いバグが出現"],[500,"b","青いバグが出現"],
+ [700,"n3","バグが増えた"],[1000,"n4","バグがさらに増えた"],[1500,"g","緑のバグが出現"],[2000,"p","紫のバグが出現"],
+ [3000,"k","黒いバグが出現"],[4000,"jump","バグがジャンプする"],[5000,"s1","スピードアップ"],[6000,"s2","スピードアップ"],[7000,"s3","スピードアップ"],
+ [8000,"s4","スピードアップ"],[9000,"s5","スピードアップ"]];
+const GOAL=10000;
+function speedNow(){let n=0;for(const k of["s1","s2","s3","s4","s5"])if(U.has(k))n++;return MODES[mode].speed*Math.pow(1.1,n)}
+function updNext(){const nx=LINES.find(l=>!U.has(l[1]));$("hNext").textContent=nx?`次 ${nx[0]}：${nx[2].replace(/が出現|（.*?）/g,"")}`:`完走まで ${GOAL}`}
+/* 解放のお知らせは順番に表示 */
+let toastQ=[],toastBusy=false;
+function toast(msg){toastQ.push(msg);if(!toastBusy)toastNext()}
+function toastNext(){const el=$("toast"),m=toastQ.shift();if(!m){toastBusy=false;el.classList.remove("on");return}toastBusy=true;el.innerHTML=wbrHTML(m);el.classList.add("on");setTimeout(()=>{el.classList.remove("on");setTimeout(toastNext,250)},toastQ.length?1300:2000)}
+function checkUnlocks(){if(h>peak)peak=h;for(const [v,k,msg] of LINES)if(h>v&&!U.has(k)){U.add(k);toast(msg);sfxPlus()}speed=speedNow();updNext()}
+/* バグ：赤＝動かない、黄＝道に平行に直進、青＝ななめに直進（道の端ではね返る）、緑＝他の0.5倍の速さでプレイヤーを追う、紫＝道に垂直に動く、黒＝体長2倍で動きは他の色のどれか */
+const BUGC={r:"#e2334f",y:"#f2c40f",b:"#2f7bff",g:"#22b45a",p:"#9b4dff",k:"#1d1d22"};
+function mkBug(bz){const cols=["r","y","b","g","p","k"].filter(c=>U.has(c));const type=pick(cols);
+ return{k:"bug",z:bz,x:(Math.random()*2-1)*2,type,mv:type==="k"?pick(["r","y","b","g","p"]):type,size:type==="k"?2:1,jump:U.has("jump")&&Math.random()<0.3,ph:Math.random()*6,jy:0,
+  vx:(Math.random()<.5?-1:1)*2.3,mvx:0,mvz:0}}
+function spawnBugs(qz){if(!["r","y","b","g","p","k"].some(c=>U.has(c)))return;const n=U.has("n4")?4:U.has("n3")?3:2;
+ for(let k=0;k<n;k++)objs.push(mkBug(qz+GAP*(k+1)/(n+1)))}
+function moveBugs(dt){for(const o of objs){if(o.k!=="bug"||o.done)continue;const ahead=o.z-z;if(ahead>60||ahead<-1)continue;
+ let vx=0,vz=0;
+ if(o.mv==="y")vz=3.4;
+ else if(o.mv==="b"){vz=2.4;vx=o.vx}
+ else if(o.mv==="g"){const dx=x-o.x,dz=Math.max(0.01,o.z-z),L=Math.hypot(dx,dz);vx=dx/L*1.7;vz=dz/L*1.7}
+ else if(o.mv==="p")vx=o.vx*1.15;
+ o.x+=vx*dt;o.z-=vz*dt;
+ if(o.x>2.2){o.x=2.2;o.vx=-Math.abs(o.vx)}else if(o.x<-2.2){o.x=-2.2;o.vx=Math.abs(o.vx)}
+ o.mvx=vx;o.mvz=vz;o.jy=o.jump?Math.abs(Math.sin(t*2.2+o.ph))*(charH(shownH)+1.6):0}}
+/* 出題（エンドレス）：まだ出ていない問題 → 前回まちがえた問題 → 正答率の低い問題。この回で出した問題は後回し */
+function pickNext(){let pool=filtered(weakOnly);if(!pool.length)pool=filtered(false);if(!pool.length)pool=poolFor(mode);
+ const win=Math.min(20,pool.length-1),rec=new Set(recent.slice(-win));let cand=pool.filter(q=>!rec.has(q.id));if(!cand.length)cand=pool;
+ const pri=q=>{const r=stats[q.id];let k=!r?0:r[2]===0?1:2+r[1]/r[0];return k+3*(asked[q.id]||0)+Math.random()*0.5};
+ let best=null,bk=1e9;for(const q of cand){const k=pri(q);if(k<bk){bk=k;best=q}}
+ asked[best.id]=(asked[best.id]||0)+1;recent.push(best.id);return best}
+/* 問題ゲートは遠くまで先に置き、バグはその区間が近づいた時点のITQで決める（解放がすぐ反映される） */
+function genAhead(){while(nextQZ<z+190){const q=pickNext();qs.push(Object.assign({},q,{side:Math.random()<.5?0:1}));
+  objs.push({k:"quiz",z:nextQZ,i:qs.length-1,sp:false});nextQZ+=GAP}
+ for(const o of objs)if(o.k==="quiz"&&!o.sp&&o.z<z+75){o.sp=true;spawnBugs(o.z)}
+ objs=objs.filter(o=>!(o.done&&o.z<z-8))}
+function startGame(){
+ if(filtered(weakOnly).length===0){$("startMsg").textContent=weakOnly?"苦手な問題はありません。全分野で遊んでみよう":"この条件の問題がありません";show("sStart");st="title";return}
+ if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+ toastQ=[];lives=LIVES;drawLife();py=0;vy=0;z=0;x=tx=0;h=100;shownH=100;peak=100;streak=0;maxStreak=0;results=[];fx=[];curQ=-1;revealT=0;cleared=false;
+ objs=[];qs=[];nextQZ=45;U=new Set();asked={};recent=[];speed=speedNow();genAhead();updNext();
+ show(null);$("hud").classList.add("on");st="play";updBanner(true);bgmStart();
+}
+function show(id){for(const s of document.querySelectorAll(".screen"))s.classList.toggle("on",s.id===id)}
+function pause(){if(st!=="play")return;st="pause";show("sPause");bgmStop(0.6)}
+function resume(){if(st!=="pause")return;st="play";show(null);last=performance.now();bgmStart()}
+function toMenu(){bgmStop(0.8);st="title";$("hud").classList.remove("on");renderModes();show("sStart")}
+
+/* ===== 問題バナー ===== */
+function nextQuiz(){let b=null;for(const o of objs)if(o.k==="quiz"&&!o.done&&(!b||o.z<b.z))b=o;return b}
+function updBanner(force){
+ if(revealT>0)return;
+ const o=nextQuiz();const b=$("banner");
+ if(!o){b.classList.add("hide");return}
+ if(o.i!==curQ||force){curQ=o.i;const q=qs[o.i];
+  $("bTag").textContent=`Q${o.i+1}　${POOLNAME[q.src]}・${q.cat}`;$("bQ").innerHTML=wbrHTML(q.q);
+  const L=q.side===0?q.a:q.w,R=q.side===0?q.w:q.a;
+  $("bL").querySelector("span").innerHTML=wbrHTML(L);$("bR").querySelector("span").innerHTML=wbrHTML(R);
+  $("bL").className="";$("bR").className="";b.classList.remove("hide");$("hQ").textContent=`Q${o.i+1}`}
+}
+function markSide(){if(revealT>0)return;$("bL").classList.toggle("here",x<0);$("bR").classList.toggle("here",x>=0)}
+
+/* ===== 判定 ===== */
+function addFx(txt,col){fx.push({txt,col,t:0})}
+/* ライフ制：3つ固定。バグに当たる・不正解でライフ−1（ITQは減らない）。0でゲームオーバー */
+const LIVES=3;let lives=LIVES;
+const HEART='<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.8 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.9 3.8 4.3 7.3C19.5 16.4 12 21 12 21z" fill="FILL" stroke="#ff8fa8" stroke-width="1.5"/></svg>';
+function drawLife(){$("hLife").innerHTML=Array.from({length:LIVES},(_,i)=>HEART.replace("FILL",i<lives?"#ff3d6e":"none")).join("");$("hLife").setAttribute("aria-label",`ライフ ${lives}/${LIVES}`)}
+function loseLife(why){lives=Math.max(0,lives-1);addFx(`${why} ライフ−1`,"#ff3d6e");sfxBad();drawLife();const el=$("hLife");el.classList.remove("hurt");void el.offsetWidth;el.classList.add("hurt")}
+function hit(o){
+ const side=x<0?0:1;o.done=true;o.side=side;
+ if(o.k==="quiz"){const q=qs[o.i],ok=side===q.side;
+  if(ok){streak++;maxStreak=Math.max(maxStreak,streak);const g=10*ri(10,50);h+=g;addFx(`正解 +${g}`,"#1e7bff");sfxGood();if(streak>=2){const c=$("combo");c.textContent=`${streak}問連続正解！`;c.classList.remove("on");void c.offsetWidth;c.classList.add("on")}}
+  else{streak=0;loseLife("不正解");shake=.35}
+  results.push({q,ok});{const r=stats[q.id]||[0,0,0];r[0]++;if(ok)r[1]++;r[2]=ok?1:0;stats[q.id]=r;saveStats()}
+  const okEl=q.side===0?$("bL"):$("bR"),ngEl=q.side===0?$("bR"):$("bL");
+  okEl.className="ok";ngEl.className=ok?"":"ng";$("bTag").textContent=ok?`正解！（連続${streak}問）`:`不正解… 正解は「${q.a}」`;revealT=1.6;
+ }
+ else if(o.k==="bug"){if(Math.abs(x-o.x)<0.85*(o.size||1)){
+   /* 上下の重なりで判定：バグの上を飛び越えた／跳ねたバグの下をくぐったら当たらない */
+   const by=o.jy||0,bTop=by+0.6*(o.size||1),pTop=py+charH(shownH)*0.95;
+   if(py>=bTop){addFx("飛び越えた！","#0fa86a");sfxPlus()}
+   else if(by>=pTop){addFx("くぐった！","#0fa86a");sfxPlus()}
+   else{loseLife("バグ");shake=.3}}}
+ checkUnlocks();
+ if(h>=GOAL){h=GOAL;peak=GOAL;finish(true);return}
+ if(lives<=0)finish(false)
+}
+function finish(ok){cleared=ok;st="end";endT=0;$("banner").classList.add("hide")}
+function rankOf(v){return v>=GOAL?"AI級":RANK_NAMES[Math.max(0,Math.min(99,Math.floor(v/100)))]}
+function showResult(){
+ bgmStop(2.5);
+ const v=Math.round(peak);$("hud").classList.remove("on");
+ $("rHead").innerHTML=cleared?"完走！ ITQ 10000 達成":"ゲームオーバー<br><small style=\"font-size:13px\">ライフが0になりました。この回のITQ</small>";
+ $("rH").textContent=v;$("rRank").textContent=rankOf(v);
+ const c=results.filter(r=>r.ok).length;$("rC").textContent=`${c}/${results.length}`;$("rS").textContent=maxStreak;$("rM").textContent=MODES[mode].short;
+ let msg="";if(v>(best[mode]||0)){msg=best[mode]?`自己ベスト更新！（前回 ITQ ${best[mode]}）`:"初記録！";best[mode]=v;saveBest()}else if(best[mode])msg=`自己ベスト ITQ ${best[mode]}`;
+ $("rBest").textContent=msg;$("rBest").className=msg.includes("更新")||msg.includes("初")?"newb":"";
+ const pos=n=>Math.sqrt(Math.min(n,GOAL)/GOAL)*100;
+ $("gauge").innerHTML='<i id="gBar"></i>'+RANK_TICKS.map(n=>`<s style="left:${pos(n)}%"><span>${n}</span></s>`).join("");
+ $("rNext").textContent=v>=GOAL?"最高の称号です":`次の「${rankOf(Math.floor(v/100)*100+100)}」まで あとITQ ${Math.floor(v/100)*100+100-v}`;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{$("gBar").style.width=pos(v)+"%"}));
+ const esc=escH;
+ $("review").innerHTML=results.map((r,i)=>`<details><summary><span class="mk ${r.ok?"o":"x"}">${r.ok?"○":"×"}</span>Q${i+1}. ${wbrHTML(r.q.q)}<span class="ra">正解：<b>${wbrHTML(r.q.a)}</b></span><span class="more">くわしい解説を見る</span></summary>${expHTML(r.q)}</details>`).join("")||'<p style="font-size:14px">クイズゲートに着く前に終了しました。</p>';
+ show("sResult");
+}
+
+
+/* ===== 結果画面の解説：用語（略語の正式名称）・ワンポイント・図解 ===== */
+/* 用語辞書：[正式名称（略語の元）, 日本語, 意味, 覚え方] */
+const GLOSS={
+"SLA":["Service Level Agreement","サービスレベル合意書","提供者と利用者が、稼働率や復旧時間などサービスの品質を約束する文書。","Service（サービスの）Level（水準を）Agreement（合意）。数字で約束するのがポイント。"],
+"SLO":["Service Level Objective","サービスレベル目標","SLAの中で定める、達成すべき具体的な目標値（稼働率99.9%など）。",""],
+"NDA":["Non-Disclosure Agreement","秘密保持契約","取引で知った秘密を外にもらさないと約束する契約。","Non（しない）Disclosure（公開）＝ばらさない契約。"],
+"BCP":["Business Continuity Plan","事業継続計画","災害や事故のときも重要な業務を続け、早く復旧するための計画。","Continuity＝継続。止めないための計画。"],
+"BPR":["Business Process Re-engineering","業務プロセス・リエンジニアリング","業務の進め方を根本から作り直すこと。","Re-engineering＝設計し直し。BPO（外に出す）と区別。"],
+"BPO":["Business Process Outsourcing","業務プロセス・アウトソーシング","業務の一部を外部の専門業者にまるごと委託すること。","O＝Outsourcing（外に出す）。"],
+"CSR":["Corporate Social Responsibility","企業の社会的責任","利益だけでなく、環境・地域・従業員などに対して企業が果たすべき責任。","S＝Social（社会）。"],
+"CRM":["Customer Relationship Management","顧客関係管理","顧客の情報を一元管理して、長く良い関係を築く手法。","C＝Customer（顧客）。"],
+"ERP":["Enterprise Resource Planning","企業資源計画","会計・人事・生産・販売など企業全体の資源を統合管理する仕組み。","E＝Enterprise（企業全体）。"],
+"SCM":["Supply Chain Management","サプライチェーン管理","調達→生産→物流→販売の流れ全体を最適化する手法。","Supply Chain＝供給の鎖。"],
+"SWOT":["Strengths / Weaknesses / Opportunities / Threats","SWOT分析","強み・弱み（内部）と機会・脅威（外部）の4つで整理する分析。","S・Wは自社の中、O・Tは外の環境。"],
+"PPM":["Product Portfolio Management","プロダクト・ポートフォリオ・マネジメント","市場成長率と市場占有率で事業を4つに分け、資源配分を考える手法。","縦が成長率、横がシェア。金のなる木で稼いで花形・問題児に投資。"],
+"MOT":["Management of Technology","技術経営","技術を事業の成果に結びつけるための経営の考え方。",""],
+"MBO":["Management Buyout（または Management by Objectives）","経営陣による買収／目標管理","企業戦略ではMBO＝経営陣が自社株を買い取ること。人事では目標管理制度の意味もある。","文脈で見分ける。株の話ならBuyout。"],
+"TOB":["Take Over Bid","株式公開買付け","買付けの期間・価格・株数を公表して、市場外で株式を買い集めること。",""],
+"IoT":["Internet of Things","モノのインターネット","家電やセンサなど、さまざまなモノがネットにつながる仕組み。","Things＝モノ。"],
+"RPA":["Robotic Process Automation","ロボティック・プロセス・オートメーション","PC上の定型作業をソフトウェアのロボットで自動化すること。","物理ロボットではなくソフトのロボット。"],
+"POS":["Point of Sales","販売時点情報管理","レジで売れた瞬間に商品情報を集めるシステム。","Point of Sales＝売った地点。"],
+"RFID":["Radio Frequency Identification","電波による個体識別","ICタグの情報を電波で非接触に読み書きする技術。","Radio＝電波。バーコードと違い、離れていても読める。"],
+"OCR":["Optical Character Recognition","光学文字認識","印刷や手書きの文字を画像から読み取り、文字データにする技術。","Optical＝光学、Character＝文字。"],
+"GPS":["Global Positioning System","全地球測位システム","人工衛星の電波で現在地を求める仕組み。",""],
+"O2O":["Online to Offline","オンライン・ツー・オフライン","ネット（オンライン）から実店舗（オフライン）へ客を呼び込む施策。",""],
+"C to C":["Consumer to Consumer","消費者間取引","フリマアプリなど、消費者同士の取引。","B＝Business、C＝Consumer。"],
+"B to C":["Business to Consumer","企業と消費者の取引","ネット通販など、企業が消費者に売る取引。",""],
+"SaaS":["Software as a Service","サースと読む","ソフトウェアの機能をネット経由で提供するクラウド。利用者はアプリを使うだけ。","S＝Software。メールやグループウェアなど。"],
+"PaaS":["Platform as a Service","パースと読む","アプリを動かす実行環境（OS・ミドルウェア）を提供するクラウド。","P＝Platform（土台）。"],
+"IaaS":["Infrastructure as a Service","イアースと読む","サーバ・ストレージ・ネットワークなどの基盤を提供するクラウド。利用者の管理範囲が最も広い。","I＝Infrastructure。OSから上は自分で管理。"],
+"EA":["Enterprise Architecture","エンタープライズアーキテクチャ","業務と情報システムの全体像を整理し、全体最適を図る手法。現状（As-Is）とあるべき姿（To-Be）を描く。","ビジネス・データ・アプリケーション・テクノロジの4つの体系。"],
+"DX":["Digital Transformation","デジタルトランスフォーメーション","デジタル技術でビジネスモデルや組織そのものを変革すること。","Trans（横切る）をXと書く習慣から、DTではなくDX。"],
+"RFP":["Request for Proposal","提案依頼書","ベンダに具体的な提案（システム構成・費用など）を求める文書。","P＝Proposal（提案）。RFI→RFPの順で出す。"],
+"RFI":["Request for Information","情報提供依頼書","ベンダに技術動向や製品の情報提供を求める文書。","I＝Information（情報）。"],
+"ROI":["Return on Investment","投資利益率","投資額に対してどれだけ利益が出たかを示す指標。","I＝Investment（投資）。"],
+"ROE":["Return on Equity","自己資本利益率","当期純利益÷自己資本。株主のお金でどれだけ稼いだか。","E＝Equity（自己資本）。総資本で割るのはROA。"],
+"ROA":["Return on Assets","総資産利益率","利益÷総資産（総資本）。会社全体の資産でどれだけ稼いだか。",""],
+"WBS":["Work Breakdown Structure","作業分解構成図","プロジェクトの作業を階層的に細かく分解した図。","Breakdown＝分解。"],
+"PMBOK":["Project Management Body of Knowledge","ピンボック","プロジェクトマネジメントの知識体系をまとめたガイド。",""],
+"ITIL":["Information Technology Infrastructure Library","アイティル","ITサービス管理のベストプラクティス集。","L＝Library（集めた本棚）。"],
+"UPS":["Uninterruptible Power Supply","無停電電源装置","停電時に一時的に電力を供給し、安全に停止させる装置。","Uninterruptible＝止まらない。"],
+"FAQ":["Frequently Asked Questions","よくある質問","よく寄せられる質問と回答をまとめたもの。",""],
+"CSIRT":["Computer Security Incident Response Team","シーサート","セキュリティ事故に対応する組織内の専門チーム。","I・R＝Incident Response（事故対応）。"],
+"CIO":["Chief Information Officer","最高情報責任者","情報システムやIT戦略に責任を持つ役員。",""],
+"ISMS":["Information Security Management System","情報セキュリティマネジメントシステム","組織的に情報セキュリティを管理し、PDCAで改善し続ける仕組み。規格はISO/IEC 27001。",""],
+"DMZ":["DeMilitarized Zone","非武装地帯","社内LANとインターネットの間に置く区域。Webサーバなど公開サーバを置く。","社内と外の間の緩衝地帯。"],
+"VPN":["Virtual Private Network","仮想専用網","インターネット上に暗号化した仮想の専用線を作る技術。","Virtual＝仮想、Private＝専用。"],
+"シングルサインオン":["Single Sign-On（SSO）","","1回の認証で、複数のサービスを利用できる仕組み。","サインオン（ログイン）が1回だけ。"],
+"多要素認証":["Multi-Factor Authentication（MFA）","","知識（パスワード）・所持（スマホ）・生体（指紋）のうち2つ以上を組み合わせる認証。","同じ種類を2回（パスワード2つ）は多要素にならない。"],
+"認証局":["Certificate Authority（CA）","","電子証明書を発行して、公開鍵の持ち主を証明する機関。",""],
+"ISP":["Internet Service Provider","インターネット接続事業者","利用者をインターネットに接続するサービスを提供する事業者。",""],
+"DNS":["Domain Name System","ドメインネームシステム","ドメイン名（example.jp）とIPアドレスを対応付ける仕組み。","Name＝名前→番号に変換。電話帳のイメージ。"],
+"DHCP":["Dynamic Host Configuration Protocol","","PCにIPアドレスなどのネットワーク設定を自動で割り当てるプロトコル。","Dynamic（動的に）Configuration（設定する）。"],
+"SMTP":["Simple Mail Transfer Protocol","","電子メールを送信・転送するプロトコル（ポート25）。","Transfer＝転送。送信はSMTP、受信はPOP・IMAP。"],
+"POP3":["Post Office Protocol version 3","","メールをサーバから受信するプロトコル。受信後はサーバから消すのが基本。","Post Office＝郵便局から手紙を持ち帰る。"],
+"IMAP":["Internet Message Access Protocol","","メールをサーバ上に置いたまま読むプロトコル。複数の端末で同じ受信箱を見られる。","Access＝サーバへ見に行く。"],
+"HTTPS":["HyperText Transfer Protocol Secure","","WebのHTTP通信をSSL/TLSで暗号化したもの（ポート443）。","S＝Secure（安全）。"],
+"HTTP":["HyperText Transfer Protocol","","Webページを転送するプロトコル（ポート80）。",""],
+"FTP":["File Transfer Protocol","","ファイルを転送するプロトコル。",""],
+"NAT":["Network Address Translation","ネットワークアドレス変換","プライベートIPアドレスとグローバルIPアドレスを変換する技術。","Translation＝変換。"],
+"NAPT":["Network Address Port Translation","","IPアドレスとポート番号を組み合わせて変換し、1つのグローバルIPを複数端末で共有する技術。IPマスカレードとも呼ぶ。","NATにP（Port）が加わった。"],
+"MACアドレス":["Media Access Control address","","ネットワーク機器に製造時に割り当てられる48ビットの固有アドレス。","機器の背番号。IPは住所、MACは名札。"],
+"TCP":["Transmission Control Protocol","","コネクションを確立し、到達確認や再送をする信頼性の高いプロトコル（トランスポート層）。","C＝Control（制御）する＝確実。"],
+"UDP":["User Datagram Protocol","","到達確認をしない、軽くて速いプロトコル（トランスポート層）。音声・動画などに使う。","確認なしで送りっぱなし。"],
+"IP":["Internet Protocol","","IPアドレスを使ってパケットを宛先まで届けるプロトコル（ネットワーク層）。",""],
+"ARP":["Address Resolution Protocol","アドレス解決プロトコル","IPアドレスからMACアドレスを求めるプロトコル。","Resolution＝解決。IP→MAC。"],
+"ping":["","","ICMPのエコー要求を送り、相手からの応答で通信できるか確かめるコマンド。",""],
+"NTP":["Network Time Protocol","","ネットワーク上の機器の時刻を合わせるプロトコル。","T＝Time（時刻）。"],
+"SNMP":["Simple Network Management Protocol","","ネットワーク機器の状態を監視・管理するプロトコル。","M＝Management（管理）。SMTPと1文字違いに注意。"],
+"VLAN":["Virtual LAN","仮想LAN","スイッチの中でネットワークを論理的に分割する技術。","V＝Virtual。配線を変えずにグループ分け。"],
+"LAN":["Local Area Network","","建物内など限られた範囲のネットワーク。",""],
+"IEEE 802.11":["","","無線LAN（Wi-Fi）の規格。IEEE 802.3は有線LAN（イーサネット）。","「11」は無線、「3」は有線。"],
+"L2スイッチ":["Layer 2 Switch","","MACアドレスを見て通信を中継する機器（データリンク層）。","L2＝第2層。"],
+"GPU":["Graphics Processing Unit","","画像処理に特化したプロセッサ。単純な計算を大量に並列処理するのが得意で、AIの学習にも使う。","G＝Graphics。"],
+"SSD":["Solid State Drive","","フラッシュメモリを使う記憶装置。可動部がなく速い。","Solid State＝固体（回転部分なし）。"],
+"DRAM":["Dynamic Random Access Memory","","コンデンサの電荷で記憶するメモリ。定期的なリフレッシュが必要。主記憶に使う。","Dynamic＝動的（放っておくと消えるので書き直す）。"],
+"SRAM":["Static Random Access Memory","","フリップフロップで記憶するメモリ。リフレッシュ不要で高速。キャッシュメモリに使う。","Static＝静的（リフレッシュ不要）。"],
+"RAID":["Redundant Arrays of Inexpensive Disks","","複数のディスクを組み合わせて、速度や信頼性を高める技術。","RAID0＝分散（速いが冗長なし）、1＝複製、5＝パリティ分散、6＝パリティ2つ。"],
+"MTBF":["Mean Time Between Failures","平均故障間隔","故障してから次に故障するまでの平均時間。長いほど故障しにくい。","Between Failures＝故障と故障の間。"],
+"MTTR":["Mean Time To Repair","平均修理時間","故障してから修理が終わるまでの平均時間。短いほど良い。","R＝Repair（修理）。稼働率＝MTBF÷(MTBF＋MTTR)。"],
+"MIPS":["Million Instructions Per Second","ミップス","1秒間に実行できる命令の数を百万単位で表したもの。","MIPS＝クロック周波数÷CPI÷10⁶。"],
+"CPI":["Cycles Per Instruction ／ Cost Performance Index","","CPUでは「1命令あたりのクロック数」。EVMでは「コスト効率指数（EV÷AC）」で、1未満ならコスト超過。","同じ略語で2つの意味。CPUの話かプロジェクトの話かで見分ける。"],
+"SPI":["Schedule Performance Index","スケジュール効率指数","EVMで EV÷PV。1未満ならスケジュールが遅れている。","S＝Schedule。"],
+"PV":["Planned Value","計画価値","EVMで、計画した作業の予算額。",""],
+"EV":["Earned Value","出来高","EVMで、実際に終わった作業の予算額。",""],
+"AC":["Actual Cost","実コスト","EVMで、実際にかかった費用。",""],
+"BAC":["Budget at Completion","完成時総予算","EVMで、プロジェクト全体の予算。",""],
+"EAC":["Estimate at Completion","完成時総コスト見積り","EVMで、今の状況から見込んだ完成時の総費用。",""],
+"EVM":["Earned Value Management","アーンドバリューマネジメント","計画価値・出来高・実コストの3つで、進捗とコストを金額で管理する手法。","PV（予定）とEVを比べると進捗、ACとEVを比べるとコスト。"],
+"OSS":["Open Source Software","オープンソースソフトウェア","ソースコードが公開され、自由に使用・改変・再配布できるソフトウェア。",""],
+"GPL":["GNU General Public License","","改変したものを配布するときも、同じGPLでソースコードを公開する必要があるライセンス（コピーレフト）。",""],
+"UX":["User Experience","ユーザー体験","製品やサービスを通じて利用者が得る体験全体。","UIは画面などの接点、UXは体験全体。"],
+"UI":["User Interface","ユーザーインタフェース","画面やボタンなど、利用者と製品の接点。",""],
+"AR":["Augmented Reality","拡張現実","現実の映像にデジタル情報を重ねる技術。","Augmented＝拡張。VRは仮想空間に入り込む。"],
+"VR":["Virtual Reality","仮想現実","仮想空間に入り込んだような体験を作る技術。",""],
+"MP3":["MPEG-1 Audio Layer-3","","音声の圧縮形式（非可逆）。",""],
+"JPEG":["Joint Photographic Experts Group","","写真に向く、非可逆圧縮の静止画形式。",""],
+"PNG":["Portable Network Graphics","","可逆圧縮の静止画形式。透過も扱える。",""],
+"GIF":["Graphics Interchange Format","","256色までの静止画形式。アニメーションも扱える。",""],
+"MPEG":["Moving Picture Experts Group","","動画の圧縮規格。",""],
+"RGB":["Red / Green / Blue","光の三原色","ディスプレイの色表現。すべて混ぜると白になる（加法混色）。","CMY（印刷のインク）は混ぜると黒に近づく。"],
+"PCM":["Pulse Code Modulation","パルス符号変調","音声などのアナログ信号を、標本化→量子化→符号化でデジタルにする方式。",""],
+"SQL":["Structured Query Language","","関係データベースを操作する言語。",""],
+"ACID":["Atomicity / Consistency / Isolation / Durability","","トランザクションが守るべき4つの性質：原子性・一貫性・独立性（隔離性）・耐久性。",""],
+"OLAP":["OnLine Analytical Processing","","データウェアハウスのデータを多次元で分析する処理。","A＝Analytical（分析）。"],
+"OLTP":["OnLine Transaction Processing","","日々の取引を処理するオンライン処理。","T＝Transaction（取引）。"],
+"CAP":["Consistency / Availability / Partition tolerance","","分散システムでは、一貫性・可用性・分断耐性の3つを同時にすべては満たせない（最大2つ）という定理。",""],
+"E-R図":["Entity-Relationship Diagram","","データベース設計で、実体（エンティティ）と関連（リレーションシップ）を表す図。",""],
+"DFD":["Data Flow Diagram","","データの流れ（どこから来て、どの処理を経て、どこへ行くか）を表す図。処理の順序は表さない。",""],
+"UML":["Unified Modeling Language","","オブジェクト指向の設計で使う統一の図の表記法（クラス図・シーケンス図など）。",""],
+"CI":["Continuous Integration ／ Configuration Item","","開発では「継続的インテグレーション」（頻繁に自動ビルド・テスト）。サービス管理では「構成品目」。","同じ略語で2つの意味。"],
+"CMMI":["Capability Maturity Model Integration","","開発プロセスの成熟度を5段階で評価するモデル。","Maturity＝成熟度。"],
+"DevOps":["Development ＋ Operations","","開発チームと運用チームが連携して、素早く確実にリリースする考え方。",""],
+"COCOMO":["Constructive Cost Model","","プログラムの規模（行数）をもとに工数を見積もる手法。",""],
+"RACI":["Responsible / Accountable / Consulted / Informed","","作業ごとに、実行責任者・説明責任者・相談先・報告先を示す表。","A（Accountable）は1作業に1人だけ。"],
+"SPF":["Sender Policy Framework","","送信元ドメインのDNSに正規の送信サーバのIPを登録し、なりすましを見つける仕組み。","IPアドレスで確かめるのがSPF、電子署名で確かめるのがDKIM。"],
+"DKIM":["DomainKeys Identified Mail","","メールに電子署名を付け、送信元ドメインが正しいかを確かめる仕組み。",""],
+"DNSSEC":["DNS Security Extensions","","DNSの応答にデジタル署名を付け、改ざん（キャッシュポイズニング）を防ぐ仕組み。",""],
+"TLS":["Transport Layer Security","","通信を暗号化し、サーバ証明書で相手を確かめるプロトコル。SSLの後継。",""],
+"S/MIME":["Secure / Multipurpose Internet Mail Extensions","","電子メールの暗号化と電子署名を行う規格。公開鍵証明書を使う。",""],
+"IPsec":["IP Security","","IPレベルで通信を暗号化・認証するプロトコル群。VPNで使われる。","ESPは暗号化あり、AHは認証のみ。"],
+"ESP":["Encapsulating Security Payload","","IPsecで、データの暗号化と認証を行うプロトコル。",""],
+"AH":["Authentication Header","","IPsecで、認証と改ざん検知だけを行うプロトコル（暗号化はしない）。",""],
+"AES":["Advanced Encryption Standard","","代表的な共通鍵暗号方式。",""],
+"RSA":["Rivest-Shamir-Adleman（考案者3人の頭文字）","","代表的な公開鍵暗号方式。大きな数の素因数分解の難しさを利用する。",""],
+"WAF":["Web Application Firewall","","SQLインジェクションやXSSなど、Webアプリへの攻撃を検知・遮断する仕組み。",""],
+"IDS":["Intrusion Detection System","侵入検知システム","不正な侵入を検知して管理者に通知する。遮断まで行うのはIPS。","D＝Detection（検知）、P＝Prevention（防止）。"],
+"IPS":["Intrusion Prevention System","侵入防止システム","不正な侵入を検知し、通信を遮断する。",""],
+"SIEM":["Security Information and Event Management","シーム","複数の機器のログを集めて相関分析し、攻撃の兆候を見つける仕組み。",""],
+"TPM":["Trusted Platform Module","","鍵などを安全に保管する、耐タンパ性のあるセキュリティチップ。",""],
+"CVSS":["Common Vulnerability Scoring System","共通脆弱性評価システム","脆弱性の深刻度を0.0〜10.0の数値で表す。",""],
+"XSS":["Cross Site Scripting","クロスサイトスクリプティング","Webページに悪意のあるスクリプトを埋め込み、閲覧者のブラウザで実行させる攻撃。","CSSと区別するためXSSと書く。対策は出力時のエスケープ。"],
+"CSRF":["Cross Site Request Forgery","クロスサイトリクエストフォージェリ","ログイン中の利用者に、意図しない操作（送金・投稿など）をさせる攻撃。","Forgery＝偽造。対策は推測できないトークン。"],
+"OAuth":["Open Authorization","オーオース","パスワードを渡さずに、他のサービスへアクセス権限を委譲する仕組み。",""],
+"DoS攻撃":["Denial of Service attack","サービス妨害攻撃","大量のアクセスでサーバを過負荷にし、サービスを止める攻撃。","複数の場所から一斉に行うのがDDoS（Distributed）。"],
+"DDoS攻撃":["Distributed Denial of Service attack","分散型サービス妨害攻撃","多数の機器から一斉に大量のアクセスを送り、サービスを止める攻撃。",""],
+"NPV":["Net Present Value","正味現在価値","将来の収入を現在の価値に割り引いた合計から投資額を引いた値。正なら投資する価値がある。",""],
+"LTV":["Life Time Value","顧客生涯価値","1人の顧客が取引期間全体で企業にもたらす利益。",""],
+"KPI":["Key Performance Indicator","重要業績評価指標","目標達成に向けた途中経過を測る指標。","KGI（ゴール）に向けた途中のものさし。"],
+"KGI":["Key Goal Indicator","重要目標達成指標","最終的な目標の達成度を測る指標。",""],
+"CSF":["Critical Success Factor","重要成功要因","目標の達成に欠かせない、重要な要因。",""],
+"PEST":["Politics / Economy / Society / Technology","","政治・経済・社会・技術の4つの外部環境（マクロ環境）を分析する手法。",""],
+"VRIO":["Value / Rarity / Imitability / Organization","","経営資源を価値・希少性・模倣困難性・組織の4つで評価する分析。",""],
+"JIT":["Just In Time","ジャストインタイム","生産では、必要な物を必要な時に必要な量だけ作る方式。コンパイラでは、実行時に機械語へ変換すること。",""],
+"MRP":["Material Requirements Planning","資材所要量計画","生産計画と部品表から、必要な資材の量と時期を計算する手法。",""],
+"SFA":["Sales Force Automation","営業支援システム","営業活動や商談の状況を管理し、営業を効率化するシステム。",""],
+"EDI":["Electronic Data Interchange","電子データ交換","企業間で受発注などの取引データを標準形式でやり取りすること。",""],
+"PCI DSS":["Payment Card Industry Data Security Standard","","クレジットカード会員データを守るための業界のセキュリティ基準。",""],
+"BYOD":["Bring Your Own Device","","私物のスマホやPCを業務に使うこと。",""],
+"SoE":["Systems of Engagement","","顧客とのつながりを作るためのシステム（アプリ・SNSなど）。記録のための基幹システムはSoR（Systems of Record）。",""],
+"CPS":["Cyber Physical System","サイバーフィジカルシステム","実世界のデータを集めて仮想空間で分析し、結果を実世界に還元する仕組み。",""],
+"SDN":["Software Defined Networking","","ネットワークの制御と転送を分け、ソフトウェアで一元的に制御する技術。",""],
+"MQTT":["Message Queuing Telemetry Transport","","IoT機器向けの軽量な通信プロトコル（publish/subscribe型）。",""],
+"PoE":["Power over Ethernet","","LANケーブルでデータと一緒に電力も供給する技術。",""],
+"CSMA/CD":["Carrier Sense Multiple Access with Collision Detection","","有線LANで、通信路が空いているか確かめて送信し、衝突を検出したら再送する方式。","CD＝Collision Detection（衝突検出）。無線はCA（衝突回避）。"],
+"OSPF":["Open Shortest Path First","","コスト（回線の速さなど）で最適な経路を選ぶリンクステート型のルーティングプロトコル。",""],
+"RIP":["Routing Information Protocol","","ホップ数（経由するルータの数）で経路を選ぶ距離ベクトル型のルーティングプロトコル。",""],
+"SIP":["Session Initiation Protocol","","IP電話などで、通話の開始・終了を制御するプロトコル。",""],
+"RPO":["Recovery Point Objective","目標復旧時点","障害のとき、どの時点までのデータを取り戻すかの目標。","Point＝時点。"],
+"RTO":["Recovery Time Objective","目標復旧時間","障害から業務を再開するまでに許される時間の目標。","Time＝時間。"],
+"PUE":["Power Usage Effectiveness","電力使用効率","データセンタ全体の消費電力÷IT機器の消費電力。1に近いほど効率が良い。",""],
+"COSO":["Committee of Sponsoring Organizations of the Treadway Commission","","内部統制の代表的なフレームワーク。統制環境・リスク評価・統制活動・情報と伝達・モニタリングの5要素。",""],
+"ITF法":["Integrated Test Facility","","本番環境に監査用の架空口座などを設け、処理の正しさを確かめる監査技法。",""],
+"FPGA":["Field Programmable Gate Array","","製造後に回路を書き換えられる集積回路。","Field Programmable＝現場でプログラムできる。"],
+"MEMS":["Micro Electro Mechanical Systems","","微小な機械部品と電子回路を1つのチップに集積したもの。加速度センサなど。",""],
+"RISC":["Reduced Instruction Set Computer","","単純な命令を少なく持ち、パイプラインで高速に処理する方式。複雑な命令を多く持つのはCISC。",""],
+"VLIW":["Very Long Instruction Word","","同時に実行できる複数の命令を、コンパイラが1つの長い命令にまとめる方式。",""],
+"LRU":["Least Recently Used","","最も長い間参照されていないページを追い出す方式。","Recently＝最近。最近使っていないものから。"],
+"LFU":["Least Frequently Used","","参照回数が最も少ないページを追い出す方式。","Frequently＝頻繁に。回数で決める。"],
+"FIFO":["First In First Out","先入れ先出し","最初に入れたものから先に取り出す（キュー）。",""],
+"DMA":["Direct Memory Access","","CPUを介さずに、入出力装置と主記憶の間で直接データを転送する方式。",""],
+"ReLU":["Rectified Linear Unit","","0未満の入力を0に、0以上はそのまま出力する活性化関数。",""],
+"CRC":["Cyclic Redundancy Check","巡回冗長検査","生成多項式による割り算の余りで誤りを検出する方式。バースト誤りに強い。",""],
+"PDCA":["Plan / Do / Check / Act","","計画→実行→評価→改善のサイクルを回して、継続的に良くする考え方。",""],
+"BSC":["Balanced Scorecard","バランススコアカード","財務・顧客・内部ビジネスプロセス・学習と成長の4つの視点で業績を評価する手法。",""],
+"3C":["Customer / Competitor / Company","","顧客・競合・自社の3つの視点で事業環境を分析する手法。",""],
+"LIFO":["Last In First Out","後入れ先出し","最後に入れたものから先に取り出す（スタック）。",""],
+"SoR":["Systems of Record","","取引などを正確に記録するための基幹システム。",""],
+"ASIC":["Application Specific Integrated Circuit","","特定の用途向けに作られ、製造時に回路が固定される集積回路。",""],
+"CISC":["Complex Instruction Set Computer","","複雑で多機能な命令を多く持つ方式。",""],
+"HDMI":["High-Definition Multimedia Interface","","映像と音声を1本のケーブルで送る規格。",""],
+"USB":["Universal Serial Bus","","機器をつなぐ汎用の接続規格。",""],
+"CPU":["Central Processing Unit","中央処理装置","命令を解読して実行する、コンピュータの中心となる装置。",""],
+"OS":["Operating System","","ハードウェア資源を管理し、アプリが動く土台を提供する基本ソフト。",""],
+"AI":["Artificial Intelligence","人工知能","",""],
+"IPv6":["Internet Protocol version 6","","128ビットのIPアドレスを使うIPの規格。IPv4は32ビット。",""],
+"IPv4":["Internet Protocol version 4","","32ビットのIPアドレスを使うIPの規格。",""]
+};
+/* 分野ごとのワンポイント */
+const CAT_TIP={
+"企業活動":"財務指標は「何を何で割るか」をセットで覚える（ROE＝純利益÷自己資本、流動比率＝流動資産÷流動負債）。QC七つ道具は図の形とセットで。",
+"法務":"「誰に権利があるか」が狙われる。職務で作った物は会社、外注で作った物は契約がなければ受託者。派遣は指揮命令が派遣先、請負は請負事業者。",
+"経営戦略マネジメント":"分析手法は「何と何の軸か」で覚える。PPM＝成長率×シェア、SWOT＝内部（強み・弱み）×外部（機会・脅威）。",
+"技術戦略マネジメント":"研究→開発→事業化→産業化の間の障壁を順に「魔の川→死の谷→ダーウィンの海」と覚える。",
+"ビジネスインダストリ":"アルファベットの略語が多い分野。最後の1語（POSのSales、SFAのAutomationなど）が意味の決め手になる。",
+"システム戦略":"クラウドは「どこまで提供されるか」で区別。SaaS（アプリまで）＞PaaS（実行環境まで）＞IaaS（基盤だけ）。",
+"システム企画":"RFI（情報をください）→RFP（提案をください）の順。非機能要件は「機能以外」＝性能・信頼性・セキュリティ。",
+"システム開発技術":"テスト技法は「中を見るか」で分ける。ホワイトボックス＝命令・条件網羅、ブラックボックス＝同値分割・境界値分析。",
+"ソフトウェア開発管理技術":"開発モデルは「後戻りするか」で整理。ウォーターフォール＝しない、スパイラル・アジャイル＝繰り返す。",
+"プロジェクトマネジメント":"人日の計算は「作業量＝人数×日数」を先に出す。EVMは「EVが主役」：EV÷PVで進捗、EV÷ACでコスト。",
+"サービスマネジメント":"インシデント管理＝まず復旧、問題管理＝根本原因、変更管理＝安全に変える。目的の違いがよく問われる。",
+"システム監査":"監査人は「独立して、意見を言う人」。改善を実施するのは監査される側。報告先は監査の依頼者（経営者）。",
+"基礎理論":"2進数は位の重み（…8・4・2・1）を書いて足す。16進数は1けた＝4ビット。AIは学習の種類（教師あり・なし・強化）を区別。",
+"アルゴリズムとプログラミング":"データ構造は出し入れの順で覚える。スタック＝積み重ね（後入れ先出し）、キュー＝行列（先入れ先出し）。",
+"コンピュータ構成要素":"速い順に「レジスタ→キャッシュ→主記憶→SSD/HDD」。速いほど小さくて高い。計算問題は式を自分で書けるように。",
+"システム構成要素":"稼働率は直列なら「掛け算」、並列なら「1−（止まる確率の掛け算）」。",
+"ソフトウェア":"ページ置換は略語の最後の語で見分ける。LRU＝Recently（最近使っていない）、LFU＝Frequently（回数が少ない）。",
+"ハードウェア":"論理回路は真理値表を書けば迷わない。NANDはANDの反対、XORは「違うとき1」。",
+"情報デザイン":"ユーザビリティ＝使いやすさ、アクセシビリティ＝誰でも使えること。似た言葉は対で覚える。",
+"ヒューマンインタフェース":"ユーザビリティ＝使いやすさ、アクセシビリティ＝誰でも使えること。評価法は専門家か利用者かで区別。",
+"情報メディア":"可逆（元に戻せる：PNG・ZIP）か非可逆（戻せない：JPEG・MP3）かで整理。",
+"マルチメディア":"データ量は「標本化の回数×ビット数×チャンネル数×秒数」で計算する。",
+"データベース":"関係演算は「選択＝行」「射影＝列」「結合＝表をつなぐ」。正規化は第1→第2（部分関数従属）→第3（推移的関数従属）の順。",
+"ネットワーク":"OSI参照モデルの層とプロトコル・機器の対応をセットで覚える（第3層＝IP・ルータ、第2層＝MAC・L2スイッチ）。",
+"セキュリティ":"暗号は「誰の、どの鍵か」が勝負。暗号化は受信者の公開鍵、署名は送信者の秘密鍵。攻撃名は対策とセットで覚える。"
+};
+/* ===== 図解（SVG）。問題・答えのキーワードで選ぶ ===== */
+const DG=(()=>{
+ const W=320,G="#0f5c4a",C="#d9a441",B="#1e7bff",R="#ff3d6e",K="#0d1f1a",L="#eaf1ea";
+ const svg=(h,body,label)=>`<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="${label}" style="width:100%;max-width:420px;height:auto;display:block;margin:6px 0">${body}</svg>`;
+ const t=(x,y,s,o={})=>`<text x="${x}" y="${y}" font-size="${o.fs||12}" text-anchor="${o.a||"middle"}" fill="${o.c||K}" font-weight="${o.w||700}">${s}</text>`;
+ const r=(x,y,w,h,f,o={})=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx??6}" fill="${f}" stroke="${o.s||"none"}" stroke-width="${o.sw||2}"/>`;
+ const ln=(x1,y1,x2,y2,c=K,o={})=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${o.sw||2}" ${o.arrow?'marker-end="url(#ah)"':""} ${o.dash?'stroke-dasharray="4 3"':""}/>`;
+ const defs=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${K}"/></marker></defs>`;
+ const D={};
+ D.stackqueue=()=>svg(170,defs+t(70,16,"スタック（後入れ先出し）")+[0,1,2].map(i=>r(40,110-i*28,60,24,i===2?C:L,{s:G})+t(70,127-i*28,["A","B","C"][i])).join("")+t(70,34,"上から入れて上から出す",{fs:10,w:500})+t(70,160,"最後に入れたCから出る",{fs:11,w:500})
+  +t(235,16,"キュー（先入れ先出し）")+[0,1,2].map(i=>r(175+i*42,70,38,30,i===0?C:L,{s:G})+t(194+i*42,90,["A","B","C"][i])).join("")+ln(318,85,302,85,K,{arrow:1})+ln(173,85,152+10,85,K,{arrow:1})+t(235,60,"← 出　　　入 ←",{fs:11,w:500})+t(235,130,"最初に入れたAから出る",{fs:11,w:500}),"スタックとキュー");
+ D.ppm=()=>svg(190,r(70,20,110,70,"#dff7ea",{s:G})+r(180,20,110,70,"#fff4cf",{s:G})+r(70,90,110,70,"#e6f0ff",{s:G})+r(180,90,110,70,L,{s:G})
+  +t(125,50,"花形")+t(125,68,"投資して育てる",{fs:10,w:500})+t(235,50,"問題児")+t(235,68,"育てるか撤退か",{fs:10,w:500})+t(125,120,"金のなる木")+t(125,138,"稼いだ資金を回す",{fs:10,w:500})+t(235,120,"負け犬")+t(235,138,"撤退を検討",{fs:10,w:500})
+  +t(30,58,"高",{fs:11})+t(30,128,"低",{fs:11})+t(30,98,"成長率",{fs:10})+t(125,178,"シェア 高",{fs:11})+t(235,178,"シェア 低",{fs:11}),"PPMの4象限");
+ D.swot=()=>svg(180,r(70,30,115,60,"#dff7ea",{s:G})+r(185,30,115,60,"#ffe3ea",{s:G})+r(70,90,115,60,"#e6f0ff",{s:G})+r(185,90,115,60,"#fff4cf",{s:G})
+  +t(127,58,"S 強み")+t(242,58,"W 弱み")+t(127,118,"O 機会")+t(242,118,"T 脅威")+t(127,76,"Strength",{fs:10,w:500})+t(242,76,"Weakness",{fs:10,w:500})+t(127,136,"Opportunity",{fs:10,w:500})+t(242,136,"Threat",{fs:10,w:500})
+  +t(35,64,"内部",{fs:11})+t(35,124,"外部",{fs:11})+t(127,20,"プラス",{fs:11})+t(242,20,"マイナス",{fs:11})+t(185,172,"内部＝自社の中、外部＝市場や社会の環境",{fs:11,w:500}),"SWOT分析");
+ D.raid=()=>{const disk=(x,y,lb,arr)=>r(x,y,52,74,L,{s:G})+arr.map((s,i)=>t(x+26,y+20+i*20,s,{fs:11,c:s.startsWith("P")?R:K})).join("")+t(x+26,y+90,lb,{fs:10,w:500});
+  return svg(190,t(52,16,"RAID0 分散")+disk(0,28,"ディスク1",["A1","A3"])+disk(56,28,"ディスク2",["A2","A4"])+t(57,140,"速いが冗長なし",{fs:10,w:500})
+   +t(165,16,"RAID1 複製")+disk(122,28,"ディスク1",["A","B"])+disk(178,28,"ディスク2",["A","B"])+t(178,140,"同じ内容を2台に",{fs:10,w:500})
+   +t(280,16,"RAID5")+r(240,28,24,74,L,{s:G})+r(268,28,24,74,L,{s:G})+r(296,28,24,74,L,{s:G})+["A1|A2|P","B1|P|B2","P|C1|C2"].map((row,i)=>row.split("|").map((s,j)=>t(252+j*28,46+i*22,s,{fs:10,c:s==="P"?R:K})).join("")).join("")+t(276,118,"パリティPを分散",{fs:10,w:500})+t(276,132,"1台の故障まで復元",{fs:10,w:500})+t(160,178,"RAID6はパリティを2つ持ち、2台の故障まで耐える",{fs:10,w:500}),"RAIDの比較")};
+ D.avail=()=>svg(190,defs+t(80,18,"直列（両方動く必要）")+r(15,40,54,32,L,{s:G})+t(42,61,"0.9")+ln(69,56,95,56)+r(95,40,54,32,L,{s:G})+t(122,61,"0.9")+t(82,100,"0.9×0.9＝0.81",{c:B})+t(82,118,"掛け算で下がる",{fs:10,w:500})
+  +t(245,18,"並列（どちらか動けばよい）")+ln(180,70,200,70)+ln(200,50,200,90)+r(205,34,54,30,L,{s:G})+t(232,54,"0.9")+r(205,76,54,30,L,{s:G})+t(232,96,"0.9")+ln(259,50,280,50)+ln(259,90,280,90)+ln(280,50,280,90)+ln(280,70,300,70)
+  +t(245,132,"1−(1−0.9)×(1−0.9)",{c:B,fs:11})+t(245,148,"＝0.99",{c:B})+t(160,180,"稼働率＝MTBF÷(MTBF＋MTTR)",{fs:11}),"稼働率の直列と並列");
+ D.osi=(hl)=>{const rows=[["7","アプリケーション層","HTTP・SMTP・DNS"],["6","プレゼンテーション層","文字コード・圧縮"],["5","セッション層","通信の開始と終了"],["4","トランスポート層","TCP・UDP"],["3","ネットワーク層","IP・ルータ"],["2","データリンク層","MAC・L2スイッチ"],["1","物理層","ケーブル・リピータ"]];
+  return svg(196,rows.map((a,i)=>{const on=hl&&hl.includes(a[1]);return r(10,6+i*27,300,24,on?"#fff4cf":L,{s:on?C:G,sw:on?3:1})+t(28,23+i*27,a[0])+t(48,23+i*27,a[1],{a:"start"})+t(300,23+i*27,a[2],{a:"end",fs:10,w:500})}).join(""),"OSI参照モデル")};
+ D.crypto=()=>svg(190,defs+t(160,16,"公開鍵暗号で送る（盗聴を防ぐ）")+r(5,26,60,30,L,{s:G})+t(35,46,"送信者")+ln(65,41,108,41,K,{arrow:1})+r(110,26,100,30,"#e6f0ff",{s:B})+t(160,40,"受信者の公開鍵",{fs:10})+t(160,52,"で暗号化",{fs:10})+ln(210,41,253,41,K,{arrow:1})+r(255,26,60,30,L,{s:G})+t(285,46,"受信者")+t(315,72,"自分の秘密鍵で復号",{fs:10,w:500,a:"end"})
+  +t(160,104,"デジタル署名（なりすまし・改ざんを見つける）")+r(5,114,60,30,L,{s:G})+t(35,134,"送信者")+ln(65,129,108,129,K,{arrow:1})+r(110,114,100,30,"#ffe3ea",{s:R})+t(160,128,"送信者の秘密鍵",{fs:10})+t(160,140,"で署名",{fs:10})+ln(210,129,253,129,K,{arrow:1})+r(255,114,60,30,L,{s:G})+t(285,134,"受信者")+t(315,160,"送信者の公開鍵で検証",{fs:10,w:500,a:"end"})
+  +t(160,184,"ハイブリッド暗号：本文は共通鍵、その鍵を公開鍵で送る",{fs:10,w:500}),"公開鍵暗号とデジタル署名");
+ D.net=()=>svg(170,r(5,40,70,60,"#e6f0ff",{s:B})+t(40,66,"インター")+t(40,82,"ネット")+r(85,30,18,80,R)+t(94,126,"FW",{fs:10})+r(113,40,90,60,"#fff4cf",{s:C})+t(158,64,"DMZ")+t(158,82,"公開Webサーバ",{fs:10,w:500})+r(213,30,18,80,R)+t(222,126,"FW",{fs:10})+r(241,40,74,60,"#dff7ea",{s:G})+t(278,66,"社内LAN")+t(278,82,"守る場所",{fs:10,w:500})
+  +ln(40,140,278,140,G,{dash:1,sw:3})+t(160,158,"VPN：インターネット上の暗号化した専用の通り道",{fs:10,w:500})+t(160,18,"外から直接、社内LANに入れないようにする",{fs:11}),"DMZとファイアウォール");
+ D.bep=()=>svg(200,defs+ln(40,170,305,170,K,{arrow:1})+ln(40,170,40,15,K,{arrow:1})+t(300,190,"売上高",{fs:10,a:"end"})+t(46,14,"金額",{fs:10,a:"start"})+ln(40,120,300,120,"#7b8b85",{dash:1})+t(300,114,"固定費",{fs:10,a:"end",c:"#7b8b85"})
+  +ln(40,120,300,60,R,{sw:3})+t(300,54,"総費用＝固定費＋変動費",{fs:10,a:"end",c:R})+ln(40,170,260,20,B,{sw:3})+t(220,22,"売上高",{fs:10,c:B})+`<circle cx="165" cy="91" r="6" fill="${C}"/>`+t(178,104,"損益分岐点",{a:"start",fs:11})+t(170,150,"これより右で利益",{fs:10,w:500})+t(160,198,"損益分岐点売上高＝固定費÷(1−変動費率)",{fs:10,w:500}),"損益分岐点のグラフ");
+ D.pdca=()=>svg(180,defs+`<circle cx="160" cy="90" r="58" fill="none" stroke="${G}" stroke-width="3"/>`+[["P 計画",160,22],["D 実行",250,96],["C 評価",160,170],["A 改善",70,96]].map(a=>r(a[1]-38,a[2]-14,76,24,"#fff4cf",{s:C})+t(a[1],a[2]+3,a[0],{fs:11})).join("")+t(160,95,"くり返して",{fs:11,w:500})+t(160,110,"良くする",{fs:11,w:500}),"PDCAサイクル");
+ D.cia=()=>svg(180,`<polygon points="160,20 290,150 30,150" fill="${L}" stroke="${G}" stroke-width="2"/>`+t(160,16,"機密性：許可された人だけが見られる",{fs:11})+t(8,172,"完全性：正しく保たれる",{fs:11,a:"start"})+t(312,172,"可用性：いつでも使える",{fs:11,a:"end"})+t(160,110,"情報セキュリティ",{fs:12})+t(160,126,"の3要素（CIA）",{fs:11,w:500}),"情報セキュリティの3要素");
+ D.dev=()=>svg(190,defs+t(80,16,"ウォーターフォール")+["要件定義","設計","製造","テスト","運用"].map((s,i)=>r(8+i*26,26+i*22,72,20,L,{s:G})+t(44+i*26,40+i*22,s,{fs:10})).join("")+t(80,150,"上から順に、戻らない",{fs:10,w:500})
+  +t(245,16,"アジャイル（スクラム）")+`<circle cx="245" cy="85" r="46" fill="none" stroke="${B}" stroke-width="3"/>`+t(245,52,"計画",{fs:10})+t(276,90,"開発",{fs:10})+t(245,126,"テスト",{fs:10})+t(214,90,"確認",{fs:10})+t(245,150,"短い期間をくり返す",{fs:10,w:500})+t(160,182,"プロトタイピング：試作品を見せて要件を固める",{fs:10,w:500}),"開発モデルの比較");
+ D.cp=()=>{const n=(x,y,s)=>`<circle cx="${x}" cy="${y}" r="13" fill="#fff" stroke="${G}" stroke-width="2"/>`+t(x,y+4,s,{fs:11});
+  return svg(170,defs+ln(43,85,117,40,R,{arrow:1,sw:3})+t(70,50,"A 3日",{fs:10,c:R})+ln(43,85,117,130,K,{arrow:1})+t(70,126,"B 2日",{fs:10})+ln(143,40,217,85,R,{arrow:1,sw:3})+t(195,50,"C 4日",{fs:10,c:R})+ln(143,130,217,85,K,{arrow:1})+t(195,126,"D 3日",{fs:10})
+   +n(30,85,"1")+n(130,40,"2")+n(130,130,"3")+n(230,85,"4")+t(250,70,"A→C＝7日",{fs:11,a:"start",c:R})+t(250,88,"B→D＝5日",{fs:11,a:"start"})+t(160,162,"いちばん長い経路（赤）＝クリティカルパス。遅れると全体が遅れる",{fs:10,w:500}),"アローダイアグラムとクリティカルパス")};
+ D.norm=()=>svg(180,defs+[["非正規形","繰り返しがある"],["第1正規形","繰り返しをなくす"],["第2正規形","部分関数従属をなくす"],["第3正規形","推移的関数従属をなくす"]].map((a,i)=>r(10,8+i*42,140,30,i===0?L:"#e6f0ff",{s:G})+t(80,28+i*42,a[0],{fs:11})+t(160,28+i*42,a[1],{fs:11,a:"start",w:500})+(i<3?ln(80,38+i*42,80,50+i*42,K,{arrow:1}):"")).join(""),"正規化の流れ");
+ D.search=()=>svg(150,defs+[1,3,4,6,8,9,11,13].map((v,i)=>r(10+i*38,40,34,30,i===3?"#fff4cf":L,{s:i===3?C:G})+t(27+i*38,60,v)).join("")+t(160,22,"二分探索：真ん中と比べて範囲を半分にする（整列済みが条件）",{fs:10})+ln(141,92,141,74,C,{arrow:1})+t(141,106,"まず真ん中",{fs:10})+t(160,136,"比較回数はおよそ log₂n 回。線形探索は先頭から順に最大 n 回",{fs:10,w:500}),"二分探索");
+ D.mem=()=>svg(190,`<polygon points="160,10 220,60 100,60" fill="#fff4cf" stroke="${C}"/>`+`<polygon points="100,62 220,62 260,105 60,105" fill="#e6f0ff" stroke="${B}"/>`+`<polygon points="60,107 260,107 295,150 25,150" fill="${L}" stroke="${G}"/>`
+  +t(160,48,"キャッシュ",{fs:11})+t(160,90,"主記憶（DRAM）",{fs:11})+t(160,134,"補助記憶（SSD・HDD）",{fs:11})+t(300,30,"速い・小さい",{fs:10,a:"end",w:500})+t(300,165,"遅い・大きい",{fs:10,a:"end",w:500})+t(160,184,"実効アクセス時間＝ヒット率×キャッシュ＋(1−ヒット率)×主記憶",{fs:10,w:500}),"記憶階層");
+ D.c3=()=>svg(170,`<circle cx="120" cy="70" r="48" fill="#e6f0ff" fill-opacity=".8" stroke="${B}"/><circle cx="200" cy="70" r="48" fill="#ffe3ea" fill-opacity=".8" stroke="${R}"/><circle cx="160" cy="118" r="48" fill="#dff7ea" fill-opacity=".8" stroke="${G}"/>`+t(105,62,"顧客")+t(215,62,"競合")+t(160,140,"自社")+t(160,166,"Customer・Competitor・Company",{fs:10,w:500}),"3C分析");
+ D.valley=()=>svg(150,defs+["研究","開発","事業化","産業化"].map((s,i)=>r(6+i*80,40,68,34,i%2?"#e6f0ff":L,{s:G})+t(40+i*80,62,s,{fs:11})).join("")+[["魔の川",77],["死の谷",157],["ダーウィンの海",237]].map(a=>r(a[1]-3,30,6,54,"#5aa7ff",{rx:2})+t(a[1],104,a[0],{fs:10,c:B})).join("")+t(160,134,"研究→開発→事業化→産業化の間にある3つの障壁",{fs:10,w:500}),"技術経営の3つの障壁");
+ D.bin=()=>svg(150,[8,4,2,1].map((v,i)=>r(40+i*62,30,54,34,L,{s:G})+t(67+i*62,52,["1","0","1","0"][i],{fs:16})+t(67+i*62,84,"×"+v,{fs:11,w:500})).join("")+t(160,18,"2進数 1010 の位の重み",{fs:11})+t(160,112,"8＋0＋2＋0＝10",{fs:14,c:B})+t(160,138,"16進数は1けた＝4ビット（F＝1111＝15）",{fs:10,w:500}),"2進数の位の重み");
+ D.evm=()=>svg(205,defs+ln(40,170,305,170,K,{arrow:1})+ln(40,170,40,15,K,{arrow:1})+t(312,166,"時間",{fs:10,a:"end"})+t(46,14,"金額",{fs:10,a:"start"})+ln(40,170,290,40,"#7b8b85",{sw:2,dash:1})+t(292,36,"PV 計画",{fs:10,a:"end",c:"#7b8b85"})+ln(40,170,200,95,R,{sw:3})+t(202,90,"AC 実コスト",{fs:10,a:"start",c:R})+ln(40,170,200,120,B,{sw:3})+t(202,126,"EV 出来高",{fs:10,a:"start",c:B})+ln(200,77,200,170,"#ccc",{dash:1})
+  +t(160,150,"今日",{fs:10,w:500})+t(160,192,"SPI＝EV÷PV（進捗）　CPI＝EV÷AC（コスト）",{fs:10,w:500})+t(160,204,"どちらも1未満なら遅れ・超過",{fs:10,w:500}),"EVMのグラフ");
+ D.backup=()=>svg(170,t(10,20,"フル",{a:"start",fs:11})+r(50,8,44,18,G)+["月","火","水","木"].map((d,i)=>t(72+i*62,44,d,{fs:10})).join("")
+  +t(10,74,"差分",{a:"start",fs:11})+[1,2,3].map(i=>r(112+(i-1)*62,62,10+i*18,18,"#e6f0ff",{s:B})).join("")+t(10,114,"増分",{a:"start",fs:11})+[1,2,3].map(i=>r(112+(i-1)*62,102,26,18,"#fff4cf",{s:C})).join("")
+  +t(160,146,"差分＝フル以降の変更すべて（復元はフル＋最新の差分）",{fs:10,w:500})+t(160,162,"増分＝前回以降の変更だけ（復元はフル＋すべての増分）",{fs:10,w:500}),"差分と増分のバックアップ");
+ D.pcm=()=>{let p="";for(let x=0;x<=280;x+=4){const y=60-34*Math.sin(x/280*Math.PI*2);p+=(x?"L":"M")+(20+x)+","+y}
+  const pts=[0,35,70,105,140,175,210,245,280].map(x=>{const y=60-34*Math.sin(x/280*Math.PI*2),q=Math.round((60-y)/17)*17;return[20+x,y,60-q]});
+  return svg(170,`<path d="${p}" fill="none" stroke="#9bb3aa" stroke-width="2"/>`+pts.map(a=>ln(a[0],60,a[0],a[1],"#9bb3aa",{sw:1})+`<circle cx="${a[0]}" cy="${a[2]}" r="4" fill="${B}"/>`).join("")
+   +t(160,120,"① 標本化：一定間隔で値を取る　② 量子化：段階に丸める（青い点）",{fs:10,w:500})+t(160,138,"③ 符号化：ビット列にする",{fs:10,w:500})+t(160,160,"データ量＝標本化周波数×量子化ビット数×チャンネル数",{fs:10,w:500}),"PCMの手順")};
+ const RULES=[[/スタック|キュー/,"stackqueue"],[/PPM|花形|金のなる木|問題児|負け犬/,"ppm"],[/SWOT/,"swot"],[/RAID/,"raid"],[/稼働率/,"avail"],[/OSI|トランスポート層|ネットワーク層|データリンク層/,"osi"],
+  [/公開鍵|秘密鍵|デジタル署名|ハイブリッド暗号/,"crypto"],[/DMZ|ファイアウォール|VPN/,"net"],[/損益分岐/,"bep"],[/PDCA/,"pdca"],[/CIA|機密性|完全性/,"cia"],[/ウォーターフォール|アジャイル|スプリント|プロトタイピング|スクラム/,"dev"],
+  [/クリティカルパス|アローダイアグラム/,"cp"],[/正規形|正規化|関数従属/,"norm"],[/二分探索|線形探索/,"search"],[/キャッシュメモリ|実効アクセス|ライトスルー|ライトバック|ダイレクトマッピング|SRAM/,"mem"],
+  [/3C分析/,"c3"],[/死の谷|魔の川|ダーウィンの海/,"valley"],[/2進数|16進数/,"bin"],[/EVM|SPI|PV/,"evm"],[/差分バックアップ|増分バックアップ/,"backup"],[/標本化|量子化|PCM/,"pcm"]];
+ return function(q){const txt=q.q+" "+q.a+" "+q.w;for(const [re,k] of RULES)if(re.test(txt))return D[k](txt);return ""};
+})();
+
+const GKEYS=Object.keys(GLOSS).sort((a,b)=>b.length-a.length);
+function findTerms(q){const found=[];
+ for(let src of [q.a,q.w,q.q]){let s=src;
+  for(const k of GKEYS){if(found.length>=5)break;if(found.includes(k))continue;
+   const ascii=/^[\x20-\x7e]+$/.test(k);let hit=false;
+   if(ascii){const re=new RegExp("(^|[^A-Za-z0-9])"+k.replace(/[.*+?^${}()|[\]\\\/]/g,"\\$&")+"(?![A-Za-z0-9])");if(re.test(s)){hit=true;s=s.replace(re,"$1"+" ".repeat(k.length))}}
+   else if(s.includes(k)){hit=true;s=s.split(k).join(" ")}
+   if(hit)found.push(k)}}
+ return found}
+function expHTML(q){const e=escH,terms=findTerms(q);let h=`<div class="exp"><p class="meta">${e(POOLNAME[q.src])}・${e(FNAME[q.f])}・${e(q.cat)}</p>`;
+ h+=`<h4>解説</h4><p>${wbrHTML(q.e)}</p><p class="hk">ひっかけの選択肢：${wbrHTML(q.w)}</p>`;
+ if(terms.length){h+=`<h4>用語</h4><dl>`+terms.map(k=>{const g=GLOSS[k];return `<dt>${e(k)}${g[0]?` <small>${e(g[0])}</small>`:""}</dt><dd>${g[1]?`<b>${e(g[1])}</b>　`:""}${wbrHTML(g[2])}</dd>`}).join("")+`</dl>`}
+ const tips=terms.map(k=>GLOSS[k][3]).filter(Boolean);if(CAT_TIP[q.cat])tips.push(CAT_TIP[q.cat]);
+ if(tips.length)h+=`<h4>ワンポイント</h4><ul>`+tips.slice(0,3).map(x=>`<li>${wbrHTML(x)}</li>`).join("")+`</ul>`;
+ const d=DG(q);if(d)h+=`<h4>図解</h4>${d}`;
+ return h+`</div>`}
+/* ===== 入力 ===== */
+let drag=null;
+/* ジャンプ：地面にいるときだけ。高さ約1.8、滞空約0.8秒 */
+let py=0,vy=0;
+function jump(){if(st!=="play"||py>0.001||vy>0)return;vy=9;sfxJump()}
+cv.addEventListener("pointerdown",e=>{if(st!=="play")return;drag={px:e.clientX,py:e.clientY,x0:tx,t:performance.now(),moved:false,jumped:false};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.px,dy=e.clientY-drag.py;if(Math.hypot(dx,dy)>12)drag.moved=true;
+ if(!drag.jumped&&dy<-45&&Math.abs(dy)>Math.abs(dx)*1.3){drag.jumped=true;jump();return}
+ tx=Math.max(-2.3,Math.min(2.3,drag.x0+(e.clientX-drag.px)/(Math.min(W,700)*0.32)*2.3))});
+const endDrag=()=>drag=null;cv.addEventListener("pointerup",e=>{if(drag&&!drag.moved&&!drag.jumped&&performance.now()-drag.t<300)jump();endDrag()});cv.addEventListener("pointercancel",endDrag);
+addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;
+ if(st==="play"&&(e.key===" "||e.key==="ArrowUp"||e.key.toLowerCase()==="w")){e.preventDefault();jump()}
+ if(["arrowleft","arrowright"," "].includes(e.key.toLowerCase()))e.preventDefault();
+ if((e.key==="p"||e.key==="Escape")){st==="play"?pause():st==="pause"?resume():0}
+ if((e.key==="Enter"||e.key===" ")&&st==="title"&&$("sStart").classList.contains("on"))startGame()});
+addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});
+$("goBtn").onclick=startGame;$("recBtn2").onclick=openRec;$("againBtn").onclick=startGame;$("menuBtn").onclick=toMenu;$("quitBtn").onclick=toMenu;
+$("pauseBtn").onclick=pause;$("resumeBtn").onclick=resume;
+
+
+/* ===== 描画 ===== */
+/* カメラ：三人称（後ろから）か、FPS（一人称・目の高さ＝ITQで変わる） */
+let cZ=0,cX=0,cY=3,cF=400,cH=200,isFPS=false;
+function setCam(){isFPS=true;
+ if(isFPS){cZ=z-0.2;cX=x;cF=Math.min(W*0.72,H*0.9);cH=H*0.4;cY=charH(shownH)*0.92+py+(st==="play"&&py===0?Math.sin(t*14)*0.03:0)}
+ else{cZ=z-RDZ;cX=x*0.35;cF=F;cH=HOR;cY=CAMY}}
+function P(px,py,pz){const dz=Math.max(0.05,pz-cZ),s=cF/dz;return[W/2+(px-cX)*s,cH+(cY-py)*s,s]}
+function drawWorld(){
+ const sky=cx.createLinearGradient(0,0,0,HOR);sky.addColorStop(0,"#bfe6ff");sky.addColorStop(1,"#f2fbff");cx.fillStyle=sky;cx.fillRect(0,0,W,HOR+1);
+ // 遠くの配線ビル
+ cx.fillStyle="#9fcfc0";for(let i=0;i<14;i++){const bx=((i*137+40)%(W+200))-100-(x*8),bw=40+(i*53%60),bh=14+(i*71%46);cx.fillRect(bx,HOR-bh,bw,bh)}
+ cx.fillStyle="#0f5c4a";cx.fillRect(0,HOR,W,H-HOR);
+ const camZ=cZ,far=camZ+170;
+ // 基板の配線
+ cx.lineWidth=1.5;
+ for(let k=Math.ceil(camZ/6)*6;k<far;k+=6){const a=P(-40,0,k),b=P(-HALF,0,k),c=P(HALF,0,k),d=P(40,0,k);if(a[1]>H+5)continue;
+  const al=Math.max(0,Math.min(.55,1-(k-camZ)/170));cx.strokeStyle=`rgba(217,164,65,${al})`;cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.moveTo(c[0],c[1]);cx.lineTo(d[0],d[1]);cx.stroke();
+  if(((k/6)|0)%3===0){cx.fillStyle=`rgba(240,200,110,${al})`;for(const vx of[-5,-9,5,9]){const v=P(vx,0,k);cx.beginPath();cx.arc(v[0],v[1],Math.max(1,v[2]*0.12),0,7);cx.fill()}}}
+ for(const vx of[-4,-7,-11,-16,4,7,11,16]){const a=P(vx,0,camZ+0.6),b=P(vx,0,far);cx.strokeStyle="rgba(217,164,65,.35)";cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke()}
+ // チップ（道の脇の部品）
+ for(let k=Math.ceil(camZ/18)*18;k<far;k+=18){for(const sx of[-1,1]){const cxp=sx*(5.5+((k*7)%5));const p1=P(cxp-0.9,0.5,k),p2=P(cxp+0.9,0,k);if(p1[1]>H)continue;const al=Math.max(0,1-(k-camZ)/170);cx.globalAlpha=al;cx.fillStyle="#1b2422";cx.fillRect(p1[0],p1[1],p2[0]-p1[0],p2[1]-p1[1]);cx.fillStyle="#c9ccc8";const pw=(p2[0]-p1[0]);for(let j=1;j<5;j++)cx.fillRect(p1[0]+pw*j/5-1,p2[1],2,Math.max(1,p2[2]*0.12));cx.globalAlpha=1}}
+ // 道
+ const n1=P(-HALF,0,camZ+0.3),n2=P(HALF,0,camZ+0.3),f1=P(-HALF,0,far),f2=P(HALF,0,far);
+ cx.fillStyle="#eef2ec";cx.beginPath();cx.moveTo(n1[0],n1[1]);cx.lineTo(n2[0],n2[1]);cx.lineTo(f2[0],f2[1]);cx.lineTo(f1[0],f1[1]);cx.fill();
+ for(let k=Math.ceil(camZ/3)*3;k<far;k+=3){if(((k/3)|0)%2)continue;const a=P(-HALF,0,k),b=P(HALF,0,k),c=P(HALF,0,k+3),d=P(-HALF,0,k+3);cx.fillStyle="rgba(15,92,74,.05)";cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.lineTo(c[0],c[1]);cx.lineTo(d[0],d[1]);cx.fill()}
+ cx.strokeStyle="#d9a441";cx.lineWidth=4;cx.beginPath();cx.moveTo(n1[0],n1[1]);cx.lineTo(f1[0],f1[1]);cx.moveTo(n2[0],n2[1]);cx.lineTo(f2[0],f2[1]);cx.stroke();
+ cx.strokeStyle="rgba(15,92,74,.35)";cx.lineWidth=2;for(let k=Math.ceil(camZ/4)*4;k<far;k+=4){const a=P(0,0,k),b=P(0,0,k+2);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke()}
+}
+/* 日本語の改行：単語（文節）の区切りで改行し、句読点やかっこ閉じを行頭にしない。行の長さもそろえる */
+const SEGR=(()=>{try{return new Intl.Segmenter("ja",{granularity:"word"})}catch(e){return null}})();
+const KCLOSE=/^[〜、。，．・：；！？）」』】〕〉》ー～ゝゞ々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ）\]}%％,.!?:;'"]/,KOPEN=/[（「『【〔〈《(\[{〜]$/;
+function chunksJa(txt){const segs=SEGR?Array.from(SEGR.segment(txt),x=>x.segment):Array.from(txt);const out=[];let last="";
+ const KJ=/^[一-鿿々〆]+$/,KT=/^[゠-ヿー]+$/,HI=/^[ぁ-ゟ]+$/,AS=/^[0-9A-Za-zα-ωΑ-Ω.+\-−×÷/=()²³⁻√%,＋＝]+$/;
+ for(const sg of segs){const n=out.length,prev=n?out[n-1]:"";
+  if(/^\s+$/.test(sg)){if(n)out[n-1]+=sg;else out.push(sg);last=sg;continue}
+  const endSp=/\s$/.test(prev),endPunct=/[、。，．！？]$/.test(prev);
+  const join=n&&!endSp&&(
+   KCLOSE.test(sg)||KOPEN.test(prev)||
+   (HI.test(sg)&&!endPunct)||                                   /* 助詞・送りがなは前に付ける */
+   (KJ.test(sg)&&KJ.test(last)&&(sg.length===1||last.length===1||prev.length+sg.length<=4))|| /* 熟語をつなぐ */
+   (KJ.test(sg)&&sg.length===1&&!endPunct)||                       /* 「数」「年」など1字の漢字は前に付ける */
+   (/^[\u4e00-\u9fff]/.test(sg)&&/^[0-9.]+$/.test(last))||         /* 数字＋単位 */
+   (KT.test(sg)&&KT.test(last)&&(sg.length<=3||last.length<=3))||   /* 短いカタカナの切れ端をつなぐ */
+   (AS.test(sg)&&AS.test(last))||
+   (KT.test(sg)&&/^[A-Za-z]{1,4}$/.test(last)));                  /* IPアドレス など */
+  if(join)out[n-1]+=sg;else out.push(sg);last=sg}
+ return out}
+function wrapJa(txt,maxW,measure){const ch=chunksJa(txt);
+ const greedy=w=>{const L=[];let line="";
+  const push=c=>{if(measure(c.trimEnd())<=w){line=c;return}let tmp="";for(const k of c){if(measure(tmp+k)>w&&tmp&&!KCLOSE.test(k)){L.push(tmp);tmp=k}else tmp+=k}line=tmp};
+  for(const c of ch){const t=line+c;if(!line)push(c);else if(measure(t.trimEnd())>w){L.push(line.trimEnd());push(c.trimStart())}else line=t}
+  if(line.trim())L.push(line.trimEnd());return L};
+ const base=greedy(maxW);if(base.length<=1)return base;
+ let lo=maxW*0.35,hi=maxW;for(let i=0;i<14;i++){const mid=(lo+hi)/2;if(greedy(mid).length<=base.length)hi=mid;else lo=mid}return greedy(hi)}
+const escH=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function wbrHTML(txt){return chunksJa(txt).map(escH).join("<wbr>")}
+function wrap(txt,maxW){return wrapJa(txt,maxW,t=>cx.measureText(t).width)}
+function rr(x0,y0,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x0,y0,w,h,r):cx.rect(x0,y0,w,h)}
+function drawGate(o){
+ const camZ=cZ;if(o.z<camZ+0.4||o.z>camZ+170)return;
+ let al=Math.min(1,(camZ+170-o.z)/30);if(isFPS)al*=Math.max(0,Math.min(1,(o.z-camZ-0.4)/2.2));cx.globalAlpha=al;
+ for(let s=0;s<2;s++){const x0=s?0.08:-HALF,x1=s?HALF:-0.08,top=2.6;const a=P(x0,top,o.z),b=P(x1,0,o.z);const w=b[0]-a[0],hh=b[1]-a[1],sc=a[2];
+  let col,txt,fill;
+  if(o.k==="quiz"){const q=qs[o.i];txt=s===q.side?q.a:q.w;
+   if(o.done){const okSide=s===q.side;col=okSide?"#1aa36b":"#ff3d6e";fill=okSide?"rgba(26,163,107,.35)":"rgba(255,61,110,.3)"}
+   else{col="#1e7bff";fill="rgba(30,123,255,.26)"}}
+  else{txt=o.ops[s][0];col="#f2b705";fill="rgba(255,210,40,.34)"}/* 数字ゲートは左右とも黄色（色で有利・不利が分からないように） */
+  cx.fillStyle=fill;rr(a[0],a[1],w,hh,sc*0.12);cx.fill();cx.lineWidth=Math.max(2,sc*0.1);cx.strokeStyle=col;cx.stroke();
+  // 柱
+  cx.fillStyle=col;cx.fillRect(a[0]-sc*0.06,a[1],sc*0.12,hh);cx.fillRect(b[0]-sc*0.06,a[1],sc*0.12,hh);
+  // 文字
+  if(sc>6){let fs=o.k==="quiz"?Math.min(sc*0.42,48):Math.min(sc*0.62,72);cx.font=`800 ${fs}px "M PLUS Rounded 1c","Noto Sans CJK JP",sans-serif`;if(o.k!=="quiz"){while(fs>7&&cx.measureText(txt).width>w*0.9){fs*=0.9;cx.font=`800 ${fs}px "M PLUS Rounded 1c","Noto Sans CJK JP",sans-serif`}}cx.textAlign="center";cx.textBaseline="middle";
+   if(o.k==="quiz"){const ck=chunksJa(txt);while(fs>7&&ck.some(c=>cx.measureText(c.trim()).width>w*0.86)){fs*=0.9;cx.font=`800 ${fs}px "M PLUS Rounded 1c","Noto Sans CJK JP",sans-serif`}}
+   const lines=o.k==="quiz"?wrap(txt,w*0.86).slice(0,3):[txt];const lh=fs*1.15,y0=a[1]+hh*0.42-(lines.length-1)*lh/2;
+   lines.forEach((l,i)=>{cx.lineWidth=Math.max(2,fs*0.16);cx.strokeStyle="rgba(255,255,255,.9)";cx.strokeText(l,a[0]+w/2,y0+i*lh);cx.fillStyle="#0d1f1a";cx.fillText(l,a[0]+w/2,y0+i*lh)})}
+  if(o.k==="quiz"&&sc>6&&!o.done){const lb=P(s?HALF/2+0.04:-HALF/2-0.04,top,o.z);const fs2=Math.min(sc*0.24,22);cx.font=`800 ${fs2}px "M PLUS Rounded 1c",sans-serif`;cx.fillStyle="#fff";cx.textAlign="center";cx.textBaseline="bottom";cx.fillText(`Q${o.i+1}`,lb[0],lb[1]-sc*0.06)}
+ }
+ cx.globalAlpha=1;
+}
+function drawBug(o){const camZ=cZ;if(o.z<camZ+0.4||o.z>camZ+170||o.smash)return;const p=P(o.x,o.jy||0,o.z),s=p[2],r=s*0.42*(o.size||1);const al=Math.min(1,(camZ+170-o.z)/30);cx.globalAlpha=al;
+ cx.fillStyle="rgba(0,0,0,.25)";cx.beginPath();cx.ellipse(p[0],p[1],r*1.1,r*0.3,0,0,7);cx.fill();
+ cx.strokeStyle="#1b1b1b";cx.lineWidth=Math.max(1,s*0.05);for(let i=-1;i<=1;i++){cx.beginPath();cx.moveTo(p[0]-r*0.6,p[1]-r*0.55+i*r*0.25);cx.lineTo(p[0]-r*1.25,p[1]-r*0.3+i*r*0.35);cx.moveTo(p[0]+r*0.6,p[1]-r*0.55+i*r*0.25);cx.lineTo(p[0]+r*1.25,p[1]-r*0.3+i*r*0.35);cx.stroke()}
+ cx.fillStyle=BUGC[o.type]||"#e2334f";cx.beginPath();cx.ellipse(p[0],p[1]-r*0.6,r*0.8,r*0.62,0,0,7);cx.fill();cx.fillStyle="#1b1b1b";cx.beginPath();cx.arc(p[0],p[1]-r*1.25,r*0.32,0,7);cx.fill();
+ cx.strokeStyle="#1b1b1b";cx.beginPath();cx.moveTo(p[0],p[1]-r*1.2);cx.lineTo(p[0],p[1]-r*0.05);cx.stroke();
+ if(s>14){cx.font=`800 ${Math.min(s*0.2,18)}px sans-serif`;cx.fillStyle="#fff";cx.textAlign="center";cx.textBaseline="middle";cx.fillText("BUG",p[0],p[1]-r*0.55)}cx.globalAlpha=1}
+function drawGoal(o){const camZ=cZ;if(o.z<camZ+0.4||o.z>camZ+170)return;const a=P(-HALF-0.3,4.2,o.z),b=P(HALF+0.3,3.2,o.z),g=P(HALF+0.3,0,o.z);const sc=a[2];
+ cx.fillStyle="#d9a441";cx.fillRect(a[0]-sc*0.1,a[1],sc*0.2,g[1]-a[1]);cx.fillRect(b[0]-sc*0.1,a[1],sc*0.2,g[1]-a[1]);
+ const cw=(b[0]-a[0])/12,ch=(b[1]-a[1])/2;for(let i=0;i<12;i++)for(let j=0;j<2;j++){cx.fillStyle=(i+j)%2?"#0d1f1a":"#fff";cx.fillRect(a[0]+i*cw,a[1]+j*ch,cw+1,ch+1)}
+ if(sc>5){cx.font=`800 ${Math.min(sc*0.55,64)}px "M PLUS Rounded 1c",sans-serif`;cx.textAlign="center";cx.textBaseline="middle";cx.lineWidth=sc*0.12;cx.strokeStyle="#0d1f1a";cx.strokeText("合格発表",(a[0]+b[0])/2,(a[1]+b[1])/2);cx.fillStyle="#ffd35a";cx.fillText("合格発表",(a[0]+b[0])/2,(a[1]+b[1])/2)}}
+/* プレイヤーの身長は一定（ITQでは変わらない） */
+const PLAYER_H=2.1;function charH(){return PLAYER_H}
+function drawRunner(){
+ if(isFPS){drawFPS();return}
+ const p=P(x,0,z),s=p[2];let tot=charH(shownH)*s;const maxPx=p[1]-70;if(tot>maxPx)tot=maxPx;const vis=st!=="end"||cleared||endT<0.6;
+ cx.fillStyle="rgba(0,0,0,.28)";cx.beginPath();cx.ellipse(p[0],p[1],s*0.42,s*0.12,0,0,7);cx.fill();if(!vis)return;
+ const head=s*0.36,w=s*0.46,body=tot-head*2,leg=body*0.5,tor=body*0.5,run=st==="play"?Math.sin(t*14):0,fy=p[1];
+ // 脚
+ cx.fillStyle="#24344a";for(const sd of[-1,1]){const lift=Math.max(0,run*sd)*s*0.12;cx.save();cx.translate(p[0]+sd*w*0.22,fy-leg);cx.rotate(run*sd*0.18);rr(-w*0.15,0,w*0.3,leg-lift,w*0.12);cx.fill();cx.fillStyle="#1b1b1b";rr(-w*0.18,leg-lift-s*0.08,w*0.38,s*0.1,4);cx.fill();cx.fillStyle="#24344a";cx.restore()}
+ // 胴
+ const ty=fy-leg-tor;cx.fillStyle="#ffffff";rr(p[0]-w/2,ty,w,tor+s*0.05,w*0.3);cx.fill();cx.strokeStyle="#c9d4cd";cx.lineWidth=2;cx.stroke();
+ cx.fillStyle="#d9a441";cx.beginPath();cx.moveTo(p[0]-w*0.08,ty+s*0.04);cx.lineTo(p[0]+w*0.08,ty+s*0.04);cx.lineTo(p[0]+w*0.1,ty+tor*0.55);cx.lineTo(p[0],ty+tor*0.65);cx.lineTo(p[0]-w*0.1,ty+tor*0.55);cx.fill();
+ // 社員証
+ cx.fillStyle="#0f5c4a";cx.fillRect(p[0]+w*0.16,ty+tor*0.25,w*0.18,w*0.22);
+ // 腕
+ cx.strokeStyle="#ffffff";cx.lineCap="round";cx.lineWidth=w*0.2;for(const sd of[-1,1]){cx.beginPath();cx.moveTo(p[0]+sd*w*0.48,ty+w*0.25);cx.lineTo(p[0]+sd*w*0.62,ty+Math.min(tor*0.8,s*0.9)-run*sd*s*0.12);cx.stroke()}
+ cx.strokeStyle="#f2c9a0";cx.lineWidth=w*0.16;for(const sd of[-1,1]){const ey=ty+Math.min(tor*0.8,s*0.9)-run*sd*s*0.12;cx.beginPath();cx.moveTo(p[0]+sd*w*0.62,ey);cx.lineTo(p[0]+sd*w*0.64,ey+s*0.06);cx.stroke()}
+ // 頭
+ const hy=ty-head*0.85;cx.fillStyle="#f2c9a0";cx.beginPath();cx.arc(p[0],hy,head,0,7);cx.fill();
+ cx.fillStyle="#2b2018";cx.beginPath();cx.arc(p[0],hy-head*0.15,head*1.02,Math.PI*1.05,Math.PI*1.95);cx.fill();
+ cx.fillStyle="#0d1f1a";cx.beginPath();cx.arc(p[0]-head*0.35,hy+head*0.1,head*0.1,0,7);cx.arc(p[0]+head*0.35,hy+head*0.1,head*0.1,0,7);cx.fill();
+ cx.strokeStyle="#0d1f1a";cx.lineWidth=Math.max(1.5,head*0.08);cx.beginPath();cx.arc(p[0],hy+head*0.3,head*0.25,0.2,Math.PI-0.2);cx.stroke();
+ drawTag(p[0],hy-head,s);
+}
+/* ITQラベルとエフェクト（topY＝頭のてっぺん） */
+function drawTag(px,topY,s){
+ const lt=`ITQ ${Math.round(shownH)}`;cx.font=`800 ${Math.max(14,Math.min(s*0.3,24))}px "M PLUS Rounded 1c",sans-serif`;const lw=cx.measureText(lt).width+20,lh=Math.max(24,Math.min(s*0.42,34)),ly=Math.max(8,topY-lh-8);
+ cx.fillStyle="rgba(13,31,26,.85)";rr(px-lw/2,ly,lw,lh,lh/2);cx.fill();cx.fillStyle="#ffd35a";cx.textAlign="center";cx.textBaseline="middle";cx.fillText(lt,px,ly+lh/2);
+ fx.forEach(f=>{const a=1-f.t/1.2;if(a<=0)return;cx.globalAlpha=a;let ff=Math.max(22,Math.min(s*0.5,40));cx.font=`800 ${ff}px "M PLUS Rounded 1c","Noto Sans CJK JP",sans-serif`;while(ff>12&&cx.measureText(f.txt).width>W*0.92){ff*=0.9;cx.font=`800 ${ff}px "M PLUS Rounded 1c","Noto Sans CJK JP",sans-serif`}cx.lineWidth=6;cx.strokeStyle="#fff";const fy2=Math.max(30,ly-14-f.t*60);cx.strokeText(f.txt,px,fy2);cx.fillStyle=f.col;cx.fillText(f.txt,px,fy2);cx.globalAlpha=1});
+}
+/* FPS：画面下に自分の腕、エフェクトは画面中央 */
+function drawFPS(){
+ const u=Math.min(W,H)*0.2,run=st==="play"?Math.sin(t*14):0;
+ for(const sd of[-1,1]){const bx=W/2+sd*Math.min(W*0.32,u*2.2),by=H+u*0.35-Math.max(0,run*sd)*u*0.35;
+  cx.save();cx.translate(bx,by);cx.rotate(sd*-0.35+run*sd*0.08);
+  cx.fillStyle="#ffffff";rr(-u*0.32,-u*1.25,u*0.64,u*1.6,u*0.3);cx.fill();cx.strokeStyle="#c9d4cd";cx.lineWidth=2;cx.stroke();
+  cx.fillStyle="#f2c9a0";cx.beginPath();cx.ellipse(0,-u*1.3,u*0.3,u*0.26,0,0,7);cx.fill();cx.restore()}
+ fx.forEach(f=>{const a=1-f.t/1.2;if(a<=0)return;cx.globalAlpha=a;let ff=Math.max(24,Math.min(W*0.08,44));cx.font=`800 ${ff}px "M PLUS Rounded 1c","Noto Sans CJK JP",sans-serif`;while(ff>12&&cx.measureText(f.txt).width>W*0.92){ff*=0.9;cx.font=`800 ${ff}px "M PLUS Rounded 1c","Noto Sans CJK JP",sans-serif`}
+  cx.textAlign="center";cx.textBaseline="middle";cx.lineWidth=6;cx.strokeStyle="#fff";const fy=H*0.56-f.t*60;cx.strokeText(f.txt,W/2,fy);cx.fillStyle=f.col;cx.fillText(f.txt,W/2,fy);cx.globalAlpha=1});
+}
+function render(){
+ setCam();
+ if(use3D){render3D();return}
+ cx.save();if(shake>0){cx.translate((Math.random()-.5)*shake*30,(Math.random()-.5)*shake*20)}
+ drawWorld();
+ const list=st==="title"?[]:objs.slice().sort((a,b)=>b.z-a.z);
+ const front=[];
+ for(const o of list){if(o.z<z){front.push(o);continue}if(o.k==="bug")drawBug(o);else if(o.k==="goal")drawGoal(o);else drawGate(o)}
+ drawRunner();
+ for(const o of front){if(o.k==="bug")drawBug(o);else if(o.k==="goal")drawGoal(o);else drawGate(o)}
+ if(shake>0){cx.fillStyle=`rgba(255,61,110,${shake*0.35})`;cx.fillRect(-50,-50,W+100,H+100)}
+ cx.restore();
+}
+
+/* ===== ループ ===== */
+let last=performance.now();
+function loop(now){
+ const dt=Math.min(0.05,(now-last)/1000);last=now;
+ if(st==="play"){t+=dt;z+=speed*dt;genAhead();moveBugs(dt);
+  if(py>0||vy>0){vy-=22*dt;py+=vy*dt;if(py<=0){py=0;vy=0}}
+  const kd=(keys["arrowleft"]||keys["a"]?-1:0)+(keys["arrowright"]||keys["d"]?1:0);if(kd){tx=Math.max(-2.3,Math.min(2.3,tx+kd*5.5*dt))}
+  x+=(tx-x)*Math.min(1,dt*12);
+  for(const o of objs){if(!o.done&&o.z<=z){hit(o);if(st!=="play")break}}
+  if(revealT>0){revealT-=dt;if(revealT<=0){revealT=0;updBanner(true)}}else updBanner(false);
+  markSide();
+ }else if(st==="end"){t+=dt;endT+=dt;if(cleared){z+=speed*dt*Math.max(0,1-endT)}if(endT>1.4){st="result";showResult()}}
+ else if(st==="title"||st==="result"){t+=dt;z+=4*dt;x=Math.sin(t*0.7)*1.4;tx=x;shownH+=(100+Math.sin(t*0.9)*60-shownH)*dt*2}
+ if(st==="play"||st==="end")shownH+=(h-shownH)*Math.min(1,dt*6);
+ fx.forEach(f=>f.t+=dt);fx=fx.filter(f=>f.t<1.2);if(shake>0)shake=Math.max(0,shake-dt);
+ if(st==="play"||st==="end")$("hH").textContent=Math.round(h);
+ render();requestAnimationFrame(loop);
+}
+/* ===== 3D描画（Three.js r128）。読み込めない端末では2D描画のまま ===== */
+const R3={};let use3D=false;
+function init3D(){
+ if(!window.THREE)return false;
+ try{
+  const T=THREE,gl=$("gl");
+  const ren=new T.WebGLRenderer({canvas:gl,antialias:true});
+  ren.setPixelRatio(Math.min(window.devicePixelRatio||1,2));ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
+  const scene=new T.Scene();
+  scene.background=ctex(4,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,"#8fd0ff");gr.addColorStop(0.55,"#d6f1ff");gr.addColorStop(1,"#f2fbff");g.fillStyle=gr;g.fillRect(0,0,w,h)});
+  scene.fog=new T.Fog(0xdcf3ff,70,185);
+  const cam=new T.PerspectiveCamera(55,1,0.05,400);scene.add(cam);
+  scene.add(new T.HemisphereLight(0xffffff,0x2a6b58,0.8));
+  const sun=new T.DirectionalLight(0xffffff,0.75);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+  Object.assign(sun.shadow.camera,{left:-7,right:7,top:9,bottom:-5,near:1,far:45});scene.add(sun,sun.target);
+  /* 基板の地面 */
+  const pcb=ctex(512,512,(g,w,h)=>{g.fillStyle="#0f5c4a";g.fillRect(0,0,w,h);g.strokeStyle="rgba(217,164,65,.55)";g.lineWidth=5;
+   for(let i=0;i<4;i++){g.beginPath();g.moveTo(0,64+i*128);g.lineTo(w,64+i*128);g.stroke()}
+   g.lineWidth=4;g.strokeStyle="rgba(217,164,65,.38)";for(let i=0;i<4;i++){g.beginPath();g.moveTo(96+i*128,0);g.lineTo(96+i*128,h);g.stroke()}
+   g.strokeStyle="rgba(217,164,65,.45)";g.lineWidth=4;g.beginPath();g.moveTo(96,64);g.lineTo(160,128);g.lineTo(352,128);g.lineTo(416,192);g.stroke();
+   g.fillStyle="#f0c86e";for(const [a,b] of [[96,64],[352,192],[224,320],[480,448],[96,448]]){g.beginPath();g.arc(a,b,10,0,7);g.fill()}});
+  pcb.wrapS=pcb.wrapT=T.RepeatWrapping;pcb.repeat.set(400/12,400/12);
+  const ground=new T.Mesh(new T.PlaneGeometry(400,400),new T.MeshLambertMaterial({map:pcb}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+  /* シリコンの道 */
+  const rtex=ctex(256,256,(g,w,h)=>{g.fillStyle="#dfe6e0";g.fillRect(0,0,w,h);g.fillStyle="#d2dbd4";g.fillRect(0,0,w,h/2);g.fillStyle="rgba(15,92,74,.4)";g.fillRect(w/2-3,h*0.1,6,h*0.3);g.fillRect(w/2-3,h*0.6,6,h*0.3)});
+  rtex.wrapS=rtex.wrapT=T.RepeatWrapping;rtex.repeat.set(1,400/6);
+  const road=new T.Mesh(new T.PlaneGeometry(HALF*2,400),new T.MeshLambertMaterial({map:rtex}));road.rotation.x=-Math.PI/2;road.position.y=0.01;road.receiveShadow=true;scene.add(road);
+  const railM=new T.MeshStandardMaterial({color:0xd9a441,metalness:0.6,roughness:0.35});
+  const rails=[-1,1].map(sd=>{const m=new T.Mesh(new T.BoxGeometry(0.14,0.08,400),railM);m.position.set(sd*HALF,0.04,0);scene.add(m);return m});
+  /* 道の脇のチップ部品 */
+  const chipM=new T.MeshStandardMaterial({color:0x1b2422,roughness:0.6}),pinM=new T.MeshStandardMaterial({color:0xc9ccc8,metalness:0.8,roughness:0.3});
+  const chips=[];for(let i=0;i<24;i++){const g=new T.Group();const b=new T.Mesh(new T.BoxGeometry(1.8,0.45,1.1),chipM);b.position.y=0.22;b.castShadow=true;g.add(b);
+   for(let j=0;j<5;j++)for(const sd of[-1,1]){const pn=new T.Mesh(new T.BoxGeometry(0.12,0.12,0.3),pinM);pn.position.set(-0.7+j*0.35,0.06,sd*0.65);g.add(pn)}
+   const dot=new T.Mesh(new T.CircleGeometry(0.08,12),new T.MeshBasicMaterial({color:0x555555}));dot.rotation.x=-Math.PI/2;dot.position.set(-0.6,0.452,-0.3);g.add(dot);scene.add(g);chips.push(g)}
+  /* 遠くのサーバタワー */
+  const winT=ctex(64,128,(g,w,h)=>{g.fillStyle="#7fbfae";g.fillRect(0,0,w,h);g.fillStyle="#d9f5ec";for(let y=6;y<h;y+=14)for(let x=6;x<w;x+=16)g.fillRect(x,y,9,6)});
+  winT.wrapS=winT.wrapT=T.RepeatWrapping;
+  const towers=[];for(let i=0;i<32;i++){const m=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshLambertMaterial({map:winT.clone()}));m.material.map.needsUpdate=true;scene.add(m);towers.push(m)}
+  Object.assign(R3,{T,ren,scene,cam,sun,ground,road,rails,chips,towers,live:new Map(),hero:makeHero(T),arms:makeArms(T),v:new T.Vector3()});
+  scene.add(R3.hero);cam.add(R3.arms);
+  return true;
+ }catch(e){console.warn(e);return false}
+}
+function ctex(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+/* 3Dのキャラクター（会社員）：脚と胴がITQで伸びる。頭の大きさは一定 */
+function makeHero(T){
+ const g=new T.Group(),M=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:0.6},o||{}));
+ const skin=M(0xf2c9a0),navy=M(0x24344a),white=M(0xffffff,{roughness:0.8}),shoe=M(0x1b1b1b),gold=M(0xd9a441,{metalness:0.3}),hairM=M(0x2b2018,{roughness:0.9});
+ const cyl=(r1,r2,m)=>{const geo=new T.CylinderGeometry(r1,r2,1,14);geo.translate(0,-0.5,0);const me=new T.Mesh(geo,m);me.castShadow=true;return me};
+ const P={};
+ for(const sd of[-1,1]){const pv=new T.Group();pv.position.x=sd*0.13;const leg=cyl(0.12,0.11,navy);pv.add(leg);const sh=new T.Mesh(new T.BoxGeometry(0.22,0.12,0.36),shoe);sh.castShadow=true;pv.add(sh);g.add(pv);P[sd<0?"lL":"lR"]={pv,leg,sh}}
+ const torso=new T.Mesh(new T.CylinderGeometry(0.29,0.26,1,18),white);torso.castShadow=true;g.add(torso);
+ const tie=new T.Mesh(new T.BoxGeometry(0.1,1,0.03),gold);g.add(tie);
+ const badge=new T.Mesh(new T.BoxGeometry(0.1,0.12,0.02),M(0x0f5c4a));g.add(badge);
+ for(const sd of[-1,1]){const pv=new T.Group();const sl=cyl(0.085,0.075,white);pv.add(sl);const hd=new T.Mesh(new T.SphereGeometry(0.085,12,10),skin);pv.add(hd);g.add(pv);P[sd<0?"aL":"aR"]={pv,sl,hd,sd}}
+ const head=new T.Group();const hs=new T.Mesh(new T.SphereGeometry(0.36,24,18),skin);hs.castShadow=true;head.add(hs);
+ const hair=new T.Mesh(new T.SphereGeometry(0.38,24,18),hairM);hair.position.set(0,0.07,0.06);hair.scale.set(1,0.95,1);head.add(hair);
+ const eyeM=M(0x0d1f1a);for(const sd of[-1,1]){const e=new T.Mesh(new T.SphereGeometry(0.04,10,8),eyeM);e.position.set(sd*0.13,0.0,-0.33);head.add(e)}
+ const smile=new T.Mesh(new T.TorusGeometry(0.1,0.017,6,16,Math.PI),eyeM);smile.rotation.z=Math.PI;smile.position.set(0,-0.1,-0.335);head.add(smile);
+ g.add(head);g.userData={P,torso,tie,badge,head};return g}
+function poseHero(g,Th,run){
+ const {P,torso,tie,badge,head}=g.userData,hr=0.36,body=Math.max(0.5,Th-hr*2),leg=body*0.5,tor=body*0.5;
+ for(const k of["lL","lR"]){const p=P[k];p.pv.position.y=leg;p.leg.scale.y=leg;p.sh.position.set(0,-leg+0.06,-0.05);p.pv.rotation.x=(k==="lL"?1:-1)*run*0.55}
+ torso.scale.y=tor;torso.position.y=leg+tor/2;
+ tie.scale.y=tor*0.6;tie.position.set(0,leg+tor*0.68,-0.285);badge.position.set(0.15,leg+tor*0.7,-0.27);
+ const al=Math.min(tor*0.8,0.95);
+ for(const k of["aL","aR"]){const p=P[k];p.pv.position.set(p.sd*0.36,leg+tor-0.06,0);p.sl.scale.y=al;p.hd.position.y=-al-0.04;p.pv.rotation.x=(k==="aL"?-1:1)*run*0.6;p.pv.rotation.z=p.sd*0.12}
+ head.position.y=leg+tor+hr*0.85}
+/* FPSの腕：肩→上腕→肘→前腕→手首→手のひら・指（3関節）・親指。走るときの腕振りを再現 */
+function makeArms(T){
+ const g=new T.Group(),shirt=new T.MeshStandardMaterial({color:0xf7f9fb,roughness:0.85}),cuffM=new T.MeshStandardMaterial({color:0xe3e8ec,roughness:0.8}),
+  skin=new T.MeshStandardMaterial({color:0xeab48c,roughness:0.6}),nail=new T.MeshStandardMaterial({color:0xf7d9cf,roughness:0.3}),btn=new T.MeshStandardMaterial({color:0xd9a441,metalness:0.5,roughness:0.3});
+ const seg=(r1,r2,len,m,n)=>{const geo=new T.CylinderGeometry(r1,r2,len,n||16);geo.translate(0,-len/2,0);return new T.Mesh(geo,m)};
+ const ball=(r,m)=>new T.Mesh(new T.SphereGeometry(r,16,12),m);
+ g.userData.rigs=[];
+ for(const sd of[-1,1]){
+  const sh=new T.Group();sh.rotation.order="YZX";g.add(sh);
+  sh.add(ball(0.07,shirt));const up=seg(0.068,0.058,0.3,shirt);sh.add(up);
+  const el=new T.Group();el.position.y=-0.3;sh.add(el);el.add(ball(0.058,shirt));
+  const fa=seg(0.056,0.045,0.27,shirt);el.add(fa);
+  const cuff=seg(0.05,0.05,0.045,cuffM);cuff.position.y=-0.235;el.add(cuff);
+  const b=ball(0.008,btn);b.position.set(sd*-0.05,-0.255,0);el.add(b);
+  const wr=new T.Group();wr.position.y=-0.29;el.add(wr);wr.add(ball(0.03,skin));
+  /* 手のひら（親指側が前、手のひらは体の内側を向く） */
+  const palm=ball(0.05,skin);palm.scale.set(0.42,1,0.86);palm.position.y=-0.048;wr.add(palm);
+  const heel=ball(0.03,skin);heel.scale.set(0.7,0.8,1.3);heel.position.set(-sd*0.004,-0.012,0.006);wr.add(heel);
+  const kn=ball(0.022,skin);kn.scale.set(0.85,0.9,1.85);kn.position.set(0,-0.086,0);wr.add(kn);
+  const fingers=[];
+  [[-0.028,0.07,0.0105],[-0.009,0.078,0.0108],[0.01,0.074,0.0103],[0.027,0.06,0.0092]].forEach(([fz,len,r],k)=>{
+   /* 指は3節（基節・中節・末節）。関節ごとに曲げる */
+   const f1=new T.Group();f1.position.set(0,-0.088,fz);f1.rotation.order="ZYX";wr.add(f1);f1.add(ball(r*1.08,skin));
+   const l1=len*0.45,l2=len*0.32,l3=len*0.23;
+   f1.add(seg(r,r*0.95,l1,skin,10));
+   const f2=new T.Group();f2.position.y=-l1;f1.add(f2);f2.add(ball(r*0.98,skin));f2.add(seg(r*0.95,r*0.9,l2,skin,10));
+   const f3=new T.Group();f3.position.y=-l2;f2.add(f3);f3.add(ball(r*0.92,skin));f3.add(seg(r*0.9,r*0.82,l3,skin,10));
+   const tip=ball(r*0.82,skin);tip.position.y=-l3;f3.add(tip);
+   const nl=new T.Mesh(new T.BoxGeometry(0.003,l3*0.75,r*1.4),nail);nl.position.set(sd*r*0.85,-l3*0.55,0);f3.add(nl);
+   fingers.push([f1,f2,f3,k])});
+  /* 親指（2節） */
+  const t1=new T.Group();t1.position.set(-sd*0.016,-0.03,-0.036);t1.rotation.order="YZX";wr.add(t1);t1.add(ball(0.016,skin));
+  t1.add(seg(0.015,0.013,0.038,skin,10));const t2=new T.Group();t2.position.y=-0.038;t1.add(t2);t2.add(ball(0.0135,skin));t2.add(seg(0.013,0.0115,0.03,skin,10));
+  const tt=ball(0.0115,skin);tt.position.y=-0.03;t2.add(tt);
+  g.userData.rigs.push({sd,sh,el,wr,fingers,t1,t2})}
+ g.traverse(m=>{if(m.isMesh)m.renderOrder=10});
+ g.visible=false;return g}
+/* 走りに合わせた腕振り：肩を軸に前後、肘はほぼ直角で前に振るとより曲がる。手は軽く握る */
+function poseArms(cam,phase,amp){
+ const tn=Math.tan(cam.fov*Math.PI/360),hw=tn*0.6*cam.aspect;
+ for(const r of R3.arms.userData.rigs){const sd=r.sd,ph=Math.sin(phase+(sd>0?0:Math.PI))*amp,fw=Math.max(0,ph),bk=Math.max(0,-ph);
+  r.sh.position.set(sd*Math.max(0.07,Math.min(0.17,hw*0.5)),-0.434*tn+0.086,-0.12);
+  r.sh.rotation.x=0.85+0.35*ph;                 /* 肩を軸に前後に振る */
+  r.sh.rotation.z=sd*0.05;                      /* 脇を少し開く */
+  r.sh.rotation.y=sd*(0.02+0.1*fw);            /* 前に振ると体の中心へ寄る */
+  r.el.rotation.x=1.15+0.1*fw-0.3*bk;           /* 肘：前で曲がり、後ろで少し伸びる */
+  r.wr.rotation.set(-0.12-0.08*fw,0,-sd*0.1);   /* 手首は軽く返す */
+  for(const [f1,f2,f3,i] of r.fingers){const c=0.95+i*0.08;f1.rotation.z=-sd*c;f2.rotation.z=-sd*(1.25+i*0.05);f3.rotation.z=-sd*0.85}
+  r.t1.rotation.set(0.3,0,-sd*0.55);r.t2.rotation.z=-sd*0.45}}
+/* ゲート・バグ・ゴールの3Dモデル */
+function gateTex(o,s){
+ let col,fill,txt,quiz=o.k==="quiz";
+ if(quiz){const q=qs[o.i];txt=s===q.side?q.a:q.w;if(o.done){const ok=s===q.side;col=ok?"#1aa36b":"#ff3d6e";fill=ok?"rgba(26,163,107,.42)":"rgba(255,61,110,.38)"}else{col="#1e7bff";fill="rgba(30,123,255,.30)"}}
+ else{txt=o.ops[s][0];col="#f2b705";fill="rgba(255,210,40,.40)"}
+ return ctex(512,528,(g,w,h)=>{g.fillStyle=fill;g.fillRect(0,0,w,h);g.lineWidth=18;g.strokeStyle=col;g.strokeRect(9,9,w-18,h-18);
+  g.textAlign="center";g.textBaseline="middle";const F='"M PLUS Rounded 1c","Noto Sans CJK JP",sans-serif';
+  let fs=quiz?84:120;g.font=`800 ${fs}px ${F}`;let lines;
+  if(quiz){const m=t=>g.measureText(t).width,ck=chunksJa(txt),fit=()=>ck.every(c=>m(c.trim())<=w*0.84);lines=wrapJa(txt,w*0.84,m);
+   while((lines.length>3||!fit())&&fs>40){fs-=6;g.font=`800 ${fs}px ${F}`;lines=wrapJa(txt,w*0.84,m)}}
+  else{while(fs>30&&g.measureText(txt).width>w*0.86){fs-=6;g.font=`800 ${fs}px ${F}`}lines=[txt]}
+  const lh=fs*1.15,y0=h*0.47-(lines.length-1)*lh/2;
+  lines.forEach((l,i)=>{g.lineWidth=fs*0.18;g.strokeStyle="rgba(255,255,255,.95)";g.strokeText(l,w/2,y0+i*lh);g.fillStyle="#0d1f1a";g.fillText(l,w/2,y0+i*lh)});
+  if(quiz&&!o.done){g.font=`800 44px ${F}`;g.fillStyle="#fff";g.fillText(`Q${o.i+1}`,w/2,52)}})}
+function makeObj(o){const T=R3.T,g=new T.Group();
+ if(o.k==="quiz"||o.k==="bonus"){g.userData.panels=[];
+  for(let s=0;s<2;s++){const cxp=s?HALF/2+0.04:-HALF/2-0.04;
+   const pm=new T.MeshBasicMaterial({map:gateTex(o,s),transparent:true,side:T.DoubleSide,depthWrite:false});const pl=new T.Mesh(new T.PlaneGeometry(HALF-0.08,2.6),pm);pl.position.set(cxp,1.3,0);g.add(pl);g.userData.panels.push(pl)}
+  const col=o.k==="quiz"?0x1e7bff:0xf2b705,pm2=new T.MeshStandardMaterial({color:col,roughness:0.4});g.userData.postM=pm2;
+  for(const px of[-HALF,0,HALF]){const p=new T.Mesh(new T.BoxGeometry(0.16,2.75,0.16),pm2);p.position.set(px,1.375,0);p.castShadow=true;g.add(p)}
+  const bar=new T.Mesh(new T.BoxGeometry(HALF*2+0.16,0.14,0.16),pm2);bar.position.y=2.68;g.add(bar);g.userData.done=o.done;}
+ else if(o.k==="bug"){const red=new T.MeshStandardMaterial({color:new T.Color(BUGC[o.type]||"#e2334f"),roughness:o.type==="k"?0.25:0.35,metalness:o.type==="k"?0.3:0}),blk=new T.MeshStandardMaterial({color:0x1b1b1b,roughness:0.5});
+  const b=new T.Mesh(new T.SphereGeometry(0.42,20,14),red);b.scale.set(1,0.62,1.2);b.position.y=0.3;b.castShadow=true;g.add(b);
+  const ln=new T.Mesh(new T.BoxGeometry(0.03,0.02,0.95),blk);ln.position.set(0,0.57,0.02);g.add(ln);
+  const hd=new T.Mesh(new T.SphereGeometry(0.22,16,12),blk);hd.position.set(0,0.3,-0.5);g.add(hd);
+  g.userData.legs=[];for(let i=0;i<3;i++)for(const sd of[-1,1]){const l=new T.Mesh(new T.CylinderGeometry(0.025,0.025,0.55,6),blk);l.position.set(sd*0.45,0.18,-0.25+i*0.28);l.rotation.z=sd*1.1;g.add(l);g.userData.legs.push(l)}
+  for(const sd of[-1,1]){const a=new T.Mesh(new T.CylinderGeometry(0.015,0.015,0.4,5),blk);a.position.set(sd*0.1,0.52,-0.68);a.rotation.set(-0.7,0,sd*0.4);g.add(a)}
+  if(o.type==="k"){const em=new T.MeshBasicMaterial({color:0xff2a2a});for(const sd of[-1,1]){const e=new T.Mesh(new T.SphereGeometry(0.06,10,8),em);e.position.set(sd*0.1,0.38,-0.68);g.add(e)}}
+  g.scale.setScalar(o.size||1);g.position.x=o.x}
+ else{const gold=new T.MeshStandardMaterial({color:0xd9a441,metalness:0.4,roughness:0.35});
+  for(const sd of[-1,1]){const p=new T.Mesh(new T.BoxGeometry(0.22,4.3,0.22),gold);p.position.set(sd*(HALF+0.3),2.15,0);p.castShadow=true;g.add(p)}
+  const bt=ctex(1024,168,(c,w,h)=>{const cw=w/16,ch=h/2;for(let i=0;i<16;i++)for(let j=0;j<2;j++){c.fillStyle=(i+j)%2?"#0d1f1a":"#fff";c.fillRect(i*cw,j*ch,cw+1,ch+1)}
+   c.font='800 120px "M PLUS Rounded 1c","Noto Sans CJK JP",sans-serif';c.textAlign="center";c.textBaseline="middle";c.lineWidth=22;c.strokeStyle="#0d1f1a";c.strokeText("合格発表",w/2,h/2+4);c.fillStyle="#ffd35a";c.fillText("合格発表",w/2,h/2+4)});
+  const bn=new T.Mesh(new T.PlaneGeometry(HALF*2+0.6,1.0),new T.MeshBasicMaterial({map:bt,side:T.DoubleSide}));bn.position.y=3.7;g.add(bn)}
+ g.position.z=-o.z;R3.scene.add(g);return g}
+function disposeObj(g){R3.scene.remove(g);g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material){const ms=Array.isArray(m.material)?m.material:[m.material];ms.forEach(mt=>{if(mt.map)mt.map.dispose();mt.dispose()})}})}
+function resize3D(){if(!use3D)return;R3.ren.setSize(W,H,false);R3.cam.aspect=W/H;R3.cam.updateProjectionMatrix()}
+function render3D(){
+ const T=R3.T,cam=R3.cam,fps=isFPS,Th=charH(shownH),run=st==="play"?Math.sin(t*14):0;
+ /* 背景を進行に合わせて配置（模様の周期にそろえてずらす） */
+ R3.ground.position.z=-Math.floor(z/12)*12;R3.road.position.z=-Math.floor(z/6)*6;R3.rails.forEach(r=>r.position.z=R3.road.position.z);
+ const cb=Math.floor((z-12)/18);R3.chips.forEach((g,i)=>{const k=cb+(i>>1),sd=i&1?1:-1;g.position.set(sd*(5.5+((k*7)%5+5)%5),0,-k*18);g.rotation.y=(k%2)*0.2});
+ const tb=Math.floor((z-10)/12);R3.towers.forEach((m,i)=>{const k=tb+(i>>1),sd=i&1?1:-1,hgt=5+((k*53)%14+14)%14,wd=3+((k*31)%4+4)%4;m.scale.set(wd,hgt,wd);m.position.set(sd*(16+((k*37)%20+20)%20),hgt/2,-k*12);m.material.map.repeat.set(wd/2,hgt/4)});
+ /* ゲームの物体 */
+ const live=R3.live,cur=new Set(st==="title"?[]:objs);
+ for(const [o,g] of live){if(!cur.has(o)||o.z<z-3){disposeObj(g);live.delete(o)}}
+ for(const o of cur){if(o.z<z-3||o.z>z+175)continue;let g=live.get(o);if(!g){g=makeObj(o);live.set(o,g)}
+  if((o.k==="quiz"||o.k==="bonus")){if(o.k==="quiz"&&g.userData.done!==o.done){g.userData.done=o.done;g.userData.panels.forEach((pl,s)=>{pl.material.map.dispose();pl.material.map=gateTex(o,s);pl.material.needsUpdate=true})}
+   const dz=o.z-z;const al=fps?Math.max(0,Math.min(1,(dz-0.5)/2.2)):1;g.userData.panels.forEach(pl=>pl.material.opacity=al);const pm=g.userData.postM;pm.transparent=al<1;pm.opacity=al;g.visible=al>0.01}
+  if(o.k==="bug"){const mv=o.mvx!==0||o.mvz!==0;g.userData.legs.forEach((l,j)=>l.rotation.x=Math.sin(t*(mv?30:10)+j*1.7)*(mv?0.5:0.25));g.position.set(o.x,o.jy||0,-o.z);
+   g.rotation.y=mv?Math.atan2(-o.mvx,-o.mvz):Math.PI;g.visible=true}}
+ /* 主人公 */
+ const hero=R3.hero;
+ poseHero(hero,Th,run);hero.position.set(x,st==="play"?Math.abs(run)*0.05:0,-z);hero.visible=!fps;
+ /* カメラ */
+ const portrait=W/H<0.8;let sx=0,sy=0;if(shake>0){sx=(Math.random()-.5)*shake*0.6;sy=(Math.random()-.5)*shake*0.4}
+ if(fps){const eye=Th*0.92+py+(st==="play"&&py===0?Math.sin(t*14)*0.03:0);cam.fov=portrait?78:62;cam.position.set(x+sx,eye+sy,-(z-0.15));cam.lookAt(x,eye*0.78,-(z+14));
+  R3.arms.visible=true;cam.aspect=W/H;poseArms(cam,t*14,st==="play"?(py>0?0.35:1):0.25)}
+ else{const cy=2.4+Th*0.8;cam.fov=portrait?70:52;cam.position.set(x*0.5+sx,cy+sy,-(z-5.2-Th*0.6));cam.lookAt(x*0.5,Th*0.5,-(z+10));R3.arms.visible=false}
+ cam.updateProjectionMatrix();
+ R3.sun.position.set(x+4,14,-z+6);R3.sun.target.position.set(x,0,-z-3);
+ R3.ren.render(R3.scene,cam);
+ /* 2Dの重ね表示：ITQの札・エフェクト・ダメージの赤み */
+ cx.clearRect(0,0,W,H);
+ if(fps){drawFxCenter()}
+ else{const v=R3.v.set(x,Th+0.1,-z).project(cam);drawTag((v.x+1)/2*W,(1-v.y)/2*H,80)}
+ if(shake>0){cx.fillStyle=`rgba(255,61,110,${shake*0.35})`;cx.fillRect(0,0,W,H)}
+}
+function drawFxCenter(){fx.forEach(f=>{const a=1-f.t/1.2;if(a<=0)return;cx.globalAlpha=a;let ff=Math.max(24,Math.min(W*0.08,44));cx.font=`800 ${ff}px "M PLUS Rounded 1c","Noto Sans CJK JP",sans-serif`;while(ff>12&&cx.measureText(f.txt).width>W*0.92){ff*=0.9;cx.font=`800 ${ff}px "M PLUS Rounded 1c","Noto Sans CJK JP",sans-serif`}
+ cx.textAlign="center";cx.textBaseline="middle";cx.lineWidth=6;cx.strokeStyle="#fff";const fy=H*0.56-f.t*60;cx.strokeText(f.txt,W/2,fy);cx.fillStyle=f.col;cx.fillText(f.txt,W/2,fy);cx.globalAlpha=1})}
+use3D=init3D();if(use3D){addEventListener("resize",resize3D);resize3D()}else{const g=$("gl");if(g)g.style.display="none"}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

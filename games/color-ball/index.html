@@ -1,0 +1,133 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>防犯カラーボール・ストライク</title>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{font-family:"Genkai Mincho","Shippori Mincho","Hiragino Mincho ProN",serif;background:#cfe3ee;color:#1d2733}
+.s{display:none;max-width:860px;margin:0 auto;padding:16px}.s.on{display:block}
+#home{background:linear-gradient(#bfe0f5,#eaf3f8 55%,#d9d4c7 55%);min-height:100vh;max-width:none}
+#home>div{max-width:860px;margin:auto}
+h1{font-size:30px;margin:8px 0;text-align:center;color:#b3261e;text-shadow:1px 1px #fff}
+.card{background:#fffffff0;border:2px solid #2d6a4f;border-radius:10px;padding:12px;margin:10px 0}
+button{font:inherit;font-weight:800;border:0;border-radius:8px;padding:12px 16px;margin:4px;background:#2d6a4f;color:#fff;cursor:pointer}
+button.o{background:#e8742a}button.g{background:#666}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>div{flex:1;min-width:200px}
+#play,#res{background:#0e1218;color:#eee;min-height:100vh;max-width:none}
+#play>div,#res>div{max-width:860px;margin:auto}
+canvas{width:100%;display:block;background:#000;touch-action:none;border:2px solid #333;border-radius:6px}
+#hud{display:flex;justify-content:space-between;font-size:14px;margin:4px 0}
+#ab{display:none}#ab.on{display:flex}#ab button{flex:1;padding:18px 4px;font-size:18px}
+.big{font-size:26px;text-align:center;margin:8px}
+.dots{font-size:34px;text-align:center;letter-spacing:6px}.hit{color:#e8742a}
+#cf{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:9}#cf.on{display:flex}
+#cf div{background:#222;color:#fff;padding:24px;border-radius:10px;text-align:center}
+.cel{font-size:28px;text-align:center;color:#ffd54a;animation:p .6s infinite alternate}
+@keyframes p{to{transform:scale(1.15);color:#fff}}
+li{margin:2px 0}small{opacity:.8}
+</style></head><body>
+<div id="home" class="s on"><div>
+<h1>🔴 防犯カラーボール・ストライク</h1>
+<div class="card"><b>ゲームモード</b><div class="row">
+<button onclick="start('p')">練習モード<br><small>オートエイム・5球</small></button>
+<button class="o" onclick="start('r')">実践モード<br><small>マニュアル・5球</small></button>
+<button class="g" onclick="start('e')">エンドレス<br><small>ライフ5・命中数勝負</small></button></div></div>
+<div class="row"><div class="card"><b>🏆 実践ランキング</b><ol id="rk1"></ol></div><div class="card"><b>🏆 エンドレスランキング</b><ol id="rk2"></ol></div></div>
+<details class="card"><summary><b>遊び方</b></summary>
+<p>あなたは強盗に銃を向けられているコンビニ店員です。犯人の逃げる隙を突いて防犯カラーボールをぶつけ、撃退しましょう。</p>
+<ol><li>じっと耐える：犯人が銃を構えている間（フェイントにも注意）に投げると撃たれます。</li>
+<li>逃げ出したらチャンス：犯人が背を向けて走り出したら投球。2人のときは「2人とも」走り出してから。どちらかに当てればOK。</li>
+<li>予測して投げる：ボールは飛ぶのに時間がかかります。進む先を狙い、腕力が弱い店員は山なりに落ちるので少し上を狙おう。</li></ol>
+<p>店員は毎回ランダム：パートのおばちゃん（弱）／女性学生バイト（中）／男性学生バイト（強）／店長（最強・一瞬）</p>
+<p>得点：ヘッド510／上半身110／下半身100／インク飛び散り10。操作：画面をタップ（クリック）した位置へ投げる。練習は左右ボタン。</p></details>
+</div></div>
+
+<div id="play" class="s"><div>
+<div id="hud"><span id="h1"></span><span id="h2"></span><button class="g" style="padding:4px 10px" onclick="cf.classList.add('on')">RETIRE</button></div>
+<canvas id="cv" width="800" height="450"></canvas>
+<div id="ab" class="row"><button onclick="auto(-1)">◀ 左へ逃げた</button><button onclick="auto(1)">右へ逃げた ▶</button></div>
+</div></div>
+
+<div id="res" class="s"><div>
+<h1 id="rt" style="color:#ffd54a"></h1><div id="rc" class="cel"></div>
+<div id="rd" class="dots"></div><div id="rs" class="big"></div>
+<div id="rr" class="card" style="color:#222"></div>
+<div class="row" style="justify-content:center"><button class="o" onclick="start(G.mode)">もう一度遊ぶ</button><button onclick="home()">ホームに戻る</button></div>
+</div></div>
+<div id="cf"><div>リタイアしてホームに戻りますか？<br><br><button class="o" onclick="cf.classList.remove('on');home()">はい</button><button class="g" onclick="cf.classList.remove('on')">いいえ</button></div></div>
+
+<script>
+const $=i=>document.getElementById(i),cv=$('cv'),c=cv.getContext('2d'),cf=$('cf');
+const CH=[{n:'パートのおばちゃん',T:1.1,D:130,col:'#c77dba'},{n:'女性学生アルバイト',T:.75,D:55,col:'#e07a5f'},{n:'男性学生アルバイト',T:.45,D:20,col:'#3d85c6'},{n:'ムキムキ店長',T:.1,D:0,col:'#2d6a4f'}];
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))||[0,0,0]}catch(e){return[0,0,0]}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let G=null,ptr={x:400,y:200},last=0;
+const show=i=>{document.querySelectorAll('.s').forEach(e=>e.classList.toggle('on',e.id==i))};
+function rank(){['rk1','rk2'].forEach((id,i)=>{$(id).innerHTML=LS.get('cb'+(i+1)).map(v=>`<li>${v}${i?'回':'点'}</li>`).join('')})}
+function home(){G&&(G.over=1);show('home');rank()}
+rank();
+function start(m){const ch=CH[Math.random()*4|0];G={mode:m,ch,round:0,life:5,hits:0,score:0,hist:[],ph:'x',over:0};show('play');$('ab').classList.toggle('on',m=='p');round()}
+function round(){const n=Math.random()<.5?1:2,xs=n==1?[400]:[330,470],fa=1+Math.random()*3;
+G.rb=xs.map((x,i)=>({x,dir:Math.random()<.5?-1:1,spd:120+(Math.random()*20|0)*25,run:0,gone:0,fe:0,fall:0,wf:Math.random()<.05,mv:0,ink:[],st:0}));
+const w=2+Math.random()*13;G.rb.forEach((r,i)=>r.st=w+(i?.3+Math.random()*.8:0));
+G.clk=0;G.fa=Math.random()<.4?Math.min(fa,w-.8):-9;G.ph='act';G.ball=null;G.msg=null;hud()}
+function hud(){const g=G;$('h1').textContent=g.ch.n+'　'+(g.mode=='e'?'ROUND '+(g.round+1):'ROUND '+(g.round+1)+'/5');
+$('h2').textContent=g.mode=='e'?'❤'.repeat(Math.max(g.life,0))+'　命中 '+g.hits:g.mode=='r'?'得点 '+g.score:'命中 '+g.hits}
+cv.addEventListener('pointermove',e=>pt(e));
+cv.addEventListener('pointerdown',e=>{pt(e);if(G&&G.mode!='p')throw_(ptr.x,ptr.y)});
+function pt(e){const b=cv.getBoundingClientRect();ptr={x:(e.clientX-b.left)*800/b.width,y:(e.clientY-b.top)*450/b.height}}
+function auto(d){if(!G||G.ph!='act')return;const r=G.rb.find(r=>r.dir==d&&!r.gone),T=G.ch.T;
+if(r&&r.run)throw_(r.x+d*r.spd*T,275-G.ch.D);else throw_(400,275-G.ch.D)}
+function throw_(ax,ay){if(!G||G.ph!='act')return;
+if(!G.rb.every(r=>r.run))return fin({m:'撃たれた',s:'構えている間は投げてはいけない。',shot:1});
+G.ph='fly';G.ft=0;G.ball={ax,ay}}
+function land(){const{ax,ay}=G.ball,bx=ax,by=ay+G.ch.D,L=G.rb.filter(r=>!r.gone);
+if(!L.length)return fin({m:'逃げられた',s:'ボールが届く前に店を出た。'});
+for(const r of L){const d=Math.hypot(bx-r.x,by-205);
+let p=0,pt=0;if(d<=24){p='頭';pt=510}else if(Math.abs(bx-r.x)<26&&by>=225&&by<290){p='上半身';pt=110}else if(Math.abs(bx-r.x)<24&&by>=290&&by<=348){p='下半身';pt=100}
+if(p){r.ink.push([bx-r.x,by]);return fin(p=='頭'?{m:'頭に命中！',s:'逃げても目立つ！',hit:1,pt}:{m:'命中！',s:p+'にべったり。',hit:1,pt})}}
+const r=L.reduce((a,b)=>Math.abs(a.x-bx)<Math.abs(b.x-bx)?a:b),dx=bx-r.x;
+if(Math.abs(dx)<55&&by>348&&by<405){r.ink.push([dx,345]);return fin({m:'インクが飛び散った！',s:'足元で破裂、犯人にかかった。',hit:1,pt:10})}
+if(Math.abs(dx)<45){if(by<190)return fin({m:'頭の上を越えた',s:'もう少し低く。'});if(by>=345)return fin({m:'足元に落ちた',s:'もう少し高く。'})}
+fin(dx*r.dir>0?{m:'前に投げすぎ',s:'そこまで犯人は来ていない。'}:{m:'後ろに外れた',s:'走る先を狙おう。ボールは飛ぶのに時間がかかる。'})}
+function fin(o){const g=G;g.ph='res';g.rt=1.9;g.msg=o;g.round++;g.hist.push(o.hit?1:0);
+if(o.hit){g.hits++;g.score+=o.pt||0}else if(g.mode=='e'||o.shot)g.life-=(g.mode=='e'?1:0);
+if(g.mode=='e'&&o.shot==undefined&&!o.hit){}hud()}
+function end(){const g=G;g.over=1;show('res');let nr=0,m=g.mode;
+$('rt').textContent=m=='p'?'練習 終了':m=='r'?'実践 終了':'エンドレス 終了';
+if(m=='e'){$('rd').textContent='';$('rs').textContent='命中回数：'+g.hits+'回'}
+else{$('rd').innerHTML=g.hist.map(h=>`<span class="${h?'hit':''}">${h?'●':'○'}</span>`).join('');
+$('rs').textContent='命中 '+g.hits+'/5'+(m=='r'?'　得点 '+g.score+'点':'')}
+if(m!='p'){const k=m=='r'?'cb1':'cb2',v=m=='r'?g.score:g.hits,old=LS.get(k);
+const a=[...old,v].sort((x,y)=>y-x).slice(0,3);nr=v>old[2];LS.set(k,a);
+$('rr').innerHTML='<b>ランキング TOP3</b><ol>'+a.map(x=>`<li>${x}${m=='r'?'点':'回'}</li>`).join('')+'</ol>'}
+else $('rr').textContent='練習モードはランキングに記録されません。';
+$('rc').textContent=nr?'🎉🎊 ランキング更新！おめでとう！ 🎊🎉':'';rank()}
+function upd(dt){const g=G;if(!g||g.over)return;
+if(g.ph=='act'||g.ph=='fly'){g.clk+=dt;const any=g.rb.some(r=>r.run);
+g.rb.forEach(r=>{if(!r.run&&g.clk>=r.st)r.run=1;r.fe=!any&&g.clk>g.fa&&g.clk<g.fa+.7;
+if(r.run&&!r.gone){if(r.fall>0)r.fall-=dt;else{r.x+=r.dir*r.spd*dt;r.mv+=r.spd*dt;if(r.wf&&r.mv>90){r.wf=0;r.fall=1.2}}
+if(r.x<-30||r.x>830)r.gone=1}});
+if(g.ph=='act'&&g.rb.every(r=>r.gone))fin({m:'逃げられた',s:'投げる前に店を出た。'});
+else if(g.ph=='fly'){g.ft+=dt;if(g.ft>=g.ch.T)land()}}
+else if(g.ph=='res'){g.rt-=dt;if(g.rt<=0){if(g.mode=='e'?g.life<=0:g.round>=5)end();else round()}}}
+function man(r){const x=r.x,f=!r.run&&!r.fe,t=performance.now()/90;c.save();
+if(r.fall>0){c.translate(x,345);c.rotate(r.dir*1.4);c.translate(-x,-345)}
+c.fillStyle='#111';const w=f?0:Math.sin(t+x)*7;c.fillRect(x-22,290,18,55+w);c.fillRect(x+4,290,18,55-w);
+c.fillStyle='#222';c.fillRect(x-26,225,52,70);c.fillStyle='#d9a066';c.beginPath();c.arc(x,205,20,0,7);c.fill();
+c.fillStyle='#111';if(f){c.fillRect(x-20,192,40,12);c.fillStyle='#fff';c.fillRect(x-12,197,6,3);c.fillRect(x+6,197,6,3);
+c.fillStyle='#222';c.fillRect(x-6,250,12,60);c.fillStyle='#555';c.fillRect(x-8,300,16,16)}else c.beginPath(),c.arc(x,203,20,Math.PI,0),c.fill();
+c.fillStyle='#ff8c1a';r.ink.forEach(([dx,y])=>{c.beginPath();c.arc(x+dx,y,10,0,7);c.fill()});c.restore()}
+function draw(){const g=G;c.fillStyle='#1a2230';c.fillRect(0,0,800,450);c.fillStyle='#2b313a';c.fillRect(0,340,800,110);
+c.fillStyle='#3a4658';[[110,150],[290,150],[470,150],[650,150]].forEach(([x,y])=>{c.fillRect(x,y,70,100)});
+c.fillStyle='#fff3';c.fillRect(0,20,800,6);
+[0,740].forEach(x=>{c.fillStyle='#3a5a6a';c.fillRect(x,120,60,230);c.fillStyle='#2f2';c.fillRect(x+10,128,40,10)});
+if(!g)return;g.rb.forEach(r=>!r.gone&&man(r));
+c.fillStyle='#4a3b2f';c.fillRect(0,385,800,65);c.fillStyle='#6b5846';c.fillRect(0,380,800,8);c.fillStyle='#889';c.fillRect(560,350,70,32);
+c.fillStyle=g.ch.col;c.fillRect(360,420,80,30);
+if(g.ph=='fly'&&g.ball){const p=Math.min(g.ft/g.ch.T,1),b=g.ball,D=g.ch.D;
+const x=400+(b.ax-400)*p,y=430+(b.ay-430)*p+D*p*p-Math.sin(Math.PI*p)*D*.6;c.fillStyle='#ff8c1a';c.beginPath();c.arc(x,y,9-4*p,0,7);c.fill()}
+if(g.ph=='act'&&g.mode!='p'){c.strokeStyle='#f33';c.lineWidth=2;c.beginPath();c.arc(ptr.x,ptr.y,16,0,7);c.moveTo(ptr.x-24,ptr.y);c.lineTo(ptr.x+24,ptr.y);c.moveTo(ptr.x,ptr.y-24);c.lineTo(ptr.x,ptr.y+24);c.stroke()}
+if(g.msg){const o=g.msg;c.fillStyle=o.shot?'#a00c':'#000b';c.fillRect(120,150,560,110);c.textAlign='center';c.fillStyle=o.hit?'#ffb347':'#fff';
+c.font='800 36px "Shippori Mincho",serif';c.fillText(o.m+(o.pt?' +'+o.pt:''),400,200);c.font='500 18px "Shippori Mincho",serif';c.fillStyle='#fff';c.fillText(o.s,400,238)}}
+function loop(t){const dt=Math.min((t-last)/1000,.05);last=t;upd(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(t=>{last=t;loop(t)});
+</script></body></html>
