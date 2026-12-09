@@ -989,7 +989,7 @@ declare r float8 := random() * 100; edges float8[] := array[32, 34, 65, 67, 99, 
 
 create or replace function public.vl_finish_play(p_play uuid, p_score int, p_ve int) returns jsonb language plpgsql security definer set search_path='' as $$
 declare pid uuid := public.vl__me(); pl record; p record; secs float8; earned bigint; gain int; lv int; ex int; lvup int := 0; isbest boolean;
-  allFive boolean; seg int := null; prize text := null; mul float8 := 1; begin
+  allFive boolean; seg int := null; prize text := null; mul float8 := 1; segs int[] := '{}'; tr int; begin
   select * into pl from public.vl_plays where id = p_play and player = pid for update;
   if pl is null or pl.finished then return jsonb_build_object('ok', false, 'reason', 'bad_play'); end if;
   secs := extract(epoch from now() - pl.started_at);
@@ -998,7 +998,11 @@ declare pid uuid := public.vl__me(); pl record; p record; secs float8; earned bi
   select * into p from public.vl_players where id = pid for update;
   allFive := (select count(*) from jsonb_object_keys(pl.items) k where coalesce((pl.items->>k)::boolean, false)) = 5;
   if allFive then
-    seg := public.vl__roulette(); prize := case seg when 1 then 'coin15' when 3 then 'coin15' when 5 then 'veg3' else 'miss' end;
+    -- 2026-12-09：矢は3回まで。はずれなら投げ直し、当たったらそこで終わり
+    for tr in 1..3 loop
+      seg := public.vl__roulette(); segs := segs || seg; prize := case seg when 1 then 'coin15' when 3 then 'coin15' when 5 then 'veg3' else 'miss' end;
+      exit when prize <> 'miss';
+    end loop;
   end if;
   if coalesce((pl.items->>'coin')::boolean, false) then mul := case when prize = 'coin15' then 15 else 1.5 end; end if;
   earned := round((greatest(coalesce(p_ve, 0), 0) + p_score / 10000) * mul);   -- プレイ中のVe（上限なし）＋スコア÷10,000
@@ -1012,7 +1016,7 @@ declare pid uuid := public.vl__me(); pl record; p record; secs float8; earned bi
   update public.vl_players set ve = ve + earned, level = lv, exp = ex, best = greatest(best, p_score) where id = pid;
   insert into public.vl_scores(player, score, my) values (pid, p_score, p.my);
   return jsonb_build_object('ok', true, 'earned', earned, 'gain', gain, 'lvUp', lvup, 'isBest', isbest,
-    'roulette', case when seg is null then null else jsonb_build_object('seg', seg, 'prize', prize) end, 'state', public.vl__state(pid)); end $$;
+    'roulette', case when seg is null then null else jsonb_build_object('seg', seg, 'prize', prize, 'segs', to_jsonb(segs)) end, 'state', public.vl__state(pid)); end $$;
 
 -- ---------- ランキング：プレイヤーコードと称号も返す（同じニックネームでも見分けられる） ----------
 create or replace function public.vl_ranking(p_scope text, p_period text) returns jsonb language plpgsql stable security definer set search_path='' as $$
