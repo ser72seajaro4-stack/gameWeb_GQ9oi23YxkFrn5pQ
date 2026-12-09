@@ -38,31 +38,35 @@
 <section id="sHome" class="screen hidden">
   <div class="topbar">
     <div class="lvbox">Lv<span id="hLv">1</span><div class="expbar"><i id="hExp"></i></div></div>
-    <div class="pill"><i class="ve"></i><span id="hVe">0</span></div>
+    <div class="hRight"><div class="pill"><i class="ve"></i><span id="hVe">0</span></div>
+      <button class="mbBtn" id="bMailBox" aria-label="受取箱"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 13h24v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#e8742c"/><path d="M2 9h28v5H2z" fill="#ff9a4d"/><path d="M14 9h4v20h-4z" fill="#ffd23f"/><path d="M16 9c-3-6-9-6-9-2s6 2 9 2c3 0 9 2 9-2s-6-4-9 2z" fill="none" stroke="#ffd23f" stroke-width="2.4"/></svg><span>受取箱</span><i class="mbNum hidden" id="mbNum"></i></button></div>
   </div>
   <div class="myStage">
     <div class="field"></div>
-    <img id="hMyImg" alt="">
+    <div class="petWrap" id="hPet"><img id="hMyImg" alt="" draggable="false"></div>
     <div class="myName" id="hMyName"></div>
     <div class="mySkill" id="hMySkill"></div>
     <div class="best">ハイスコア <b id="hBest">0</b></div>
   </div>
   <div class="homeBtns">
     <button class="btn main play" id="bPlay">あそぶ</button>
-    <div class="menuGrid">
-      <button class="btn" data-go="sZukan">図鑑</button>
-      <button class="btn orange" data-go="sGacha">ガチャ</button>
-      <button class="btn" data-go="sMission">ミッション</button>
-      <button class="btn" data-go="sQuiz">栄養クイズ</button>
-      <button class="btn" data-go="sRank">ランキング</button>
-      <button class="btn shopBtn" data-go="sShop">直売所<span class="dot hidden" id="dotShop"></span></button>
-      <button class="btn" data-go="sFriend">フレンド<span class="dot hidden" id="dotFriend"></span></button>
-      <button class="btn" data-go="sSet">設定</button>
+    <!-- よく使う3つは絵つきの大きな札（いまの状況つき）、ほかは丸いアイコンでまとめる -->
+    <div class="hmMain">
+      <button class="hmCard" data-go="sZukan"><img data-mi="zukan" alt=""><b>図鑑</b><small id="hsZukan"></small></button>
+      <button class="hmCard gacha" data-go="sGacha"><img data-mi="gacha" alt=""><b>ガチャ</b><small id="hsGacha"></small></button>
+      <button class="hmCard" data-go="sMission"><img data-mi="mission" alt=""><b>ミッション</b><small id="hsMission"></small></button>
+    </div>
+    <div class="hmSub">
+      <button class="hmIcon" data-go="sQuiz"><span><img data-mi="quiz" alt=""></span>栄養クイズ</button>
+      <button class="hmIcon" data-go="sRank"><span><img data-mi="rank" alt=""></span>ランキング</button>
+      <button class="hmIcon" data-go="sShop"><span><img data-mi="shop" alt=""><i class="dot hidden" id="dotShop"></i></span>直売所</button>
+      <button class="hmIcon" data-go="sFriend"><span><img data-mi="friend" alt=""><i class="dot hidden" id="dotFriend"></i></span>フレンド</button>
     </div>
   </div>
   <div class="foot">
-    <button class="mini" id="bNews">お知らせ<span class="newsDot hidden" id="newsDot"></span></button>
+    <button class="mini" id="bNews"><img data-mi="mail" alt="" class="miniIc">お知らせ<span class="newsNum hidden" id="newsDot"></span></button>
     <button class="mini" id="bHowto">あそびかた</button>
+    <button class="mini" data-go="sSet">設定</button>
     <button class="mini" id="bTitle">タイトルへ</button>
   </div>
 </section>
@@ -83,7 +87,7 @@
   <div class="scroll">
     <div class="gBanner" id="gBanner"></div>
     <div class="gBtns"><button class="btn orange" id="bPull1"></button><button class="btn orange" id="bPull10"></button></div>
-    <details class="rates" id="gRates"></details>
+    <button class="ratesBtn" id="bRates">出る野菜と確率 ›</button>
   </div>
 </section>
 
@@ -102,9 +106,10 @@
 
 <!-- ランキング -->
 <section id="sRank" class="screen hidden">
-  <div class="topbar"><button class="back" data-back>← もどる</button><h2>ランキング</h2><div style="width:70px"></div></div>
+  <div class="topbar"><button class="back" data-back>← もどる</button><h2>ランキング</h2><button class="mini rwBtn" id="bRankRw">報酬</button></div>
   <div class="tabs" id="rTabs"></div>
   <div class="tabs sub" id="rPer"></div>
+  <div class="rElig" id="rElig"></div>
   <div class="rNote" id="rNote"></div>
   <div class="scroll"><div class="rlist" id="rList"></div></div>
 </section>

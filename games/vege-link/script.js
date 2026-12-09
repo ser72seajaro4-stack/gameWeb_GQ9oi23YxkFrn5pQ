@@ -36,7 +36,7 @@ const isCar = v => v.nut && v.nut.car >= 1500;
 
 /* ========== セーブ ========== */
 const DEF = { ve: 2000, level: 1, exp: 0, my: null, inv: {}, best: 0, totalCleared: 0, mTier: 1, mDone: [0, 0, 0, 0, 0, 0, 0, 0, 0], quizTier: 0,
-  plays: 0, bgm: true, se: true, name: '', scores: [], newsSeen: 0, newsRead: [] };
+  plays: 0, bgm: true, se: true, name: '', scores: [], newsSeen: 0, newsRead: [], qSeen: [] };
 let mem = null;
 // 旧データ（owned＝SL1〜6）を新しい形（inv＝{sl:0〜10, stock:在庫}）に。旧SLの分は在庫に戻す
 function migrate(s) { if (s.owned && !s.inv) { s.inv = {}; for (const k in s.owned) s.inv[k] = { sl: 0, stock: Math.max(0, s.owned[k] - 1) }; } delete s.owned; }
@@ -83,7 +83,7 @@ async function netInit() {
 }
 let toastT = 0;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); }
-function badges() { const a = $('#dotShop'), b = $('#dotFriend'); if (a) a.classList.toggle('hidden', !(NET.mail > 0)); if (b) b.classList.toggle('hidden', !(NET.friendReq > 0)); }
+function badges() { const b = $('#dotFriend'), m = $('#mbNum'); if (b) b.classList.toggle('hidden', !(NET.friendReq > 0)); if (m) { m.textContent = NET.mail > 99 ? '99+' : NET.mail || ''; m.classList.toggle('hidden', !(NET.mail > 0)); } }
 const ERRMSG = { ve: 'Veコインが足りません', sold: '売り切れました', self: '自分の出品は買えません', not_friend: 'フレンドの出品だけ買えます', full: '上限に達しています', their_full: '相手のフレンドがいっぱいです',
   not_found: '見つかりません', already: 'もうフレンドです', pending: '申請中です', price: '値段は1〜99,999Veです', count: '1〜5個えらんでください', no_stock: '在庫がありません（最後の1体は使えません）', max: 'SLは最大です', empty: '出る野菜がありません', rejected: '記録できませんでした' };
 const errMsg = r => ERRMSG[r && r.reason] || '通信エラー。もう一度ためしてください';
@@ -139,6 +139,16 @@ const SONGS = {
   fever: { bpm: 168, drums: true, tr: 2, v: [
     { w: 'square', g: .035, n: P('C5:.5 G4:.5 E4:.5 G4:.5 A4:.5 G4:.5 E4:1 F4:.5 A4:.5 C5:.5 A4:.5 G4:2 E4:.5 G4:.5 C5:.5 E5:.5 D5:.5 C5:.5 A4:1 G4:.5 A4:.5 B4:.5 D5:.5 C5:2') },
     { w: 'triangle', g: .1, n: P('C3:.5 C4:.5 C3:.5 C4:.5 F2:.5 F3:.5 F2:.5 F3:.5 A2:.5 A3:.5 A2:.5 A3:.5 G2:.5 G3:.5 G2:.5 G3:.5') },
+  ] },
+  gachalist: { bpm: 120, v: [
+    { w: 'sine', g: 0.09, st: 0.55, n: P('C5:.5 F5:.5 A5:.5 F5:.5 G5:1 E5:1 F5:.5 G5:.5 A5:.5 C6:.5 A5:2 G5:.5 A5:.5 G5:.5 F5:.5 E5:1 C5:1 D5:.5 E5:.5 F5:.5 G5:.5 E5:2 C5:.5 F5:.5 A5:.5 F5:.5 G5:1 E5:1 F5:.5 G5:.5 A5:.5 C6:.5 D6:2 C6:.5 A5:.5 G5:.5 E5:.5 F5:1 A5:1 G5:.5 E5:.5 C5:.5 E5:.5 F5:2') },
+    { w: 'triangle', g: 0.1, st: 0.6, n: P('F2:1 C3:1 F2:1 C3:1 F2:1 C3:1 F2:1 C3:1 C3:1 G3:1 C3:1 G3:1 C3:1 G3:1 C3:1 G3:1 F2:1 C3:1 F2:1 C3:1 A#2:1 F3:1 A#2:1 F3:1 C3:1 G3:1 C3:1 G3:1 F2:1 C3:1 F2:1 C3:1') },
+    { w: 'triangle', g: 0.035, st: 0.35, n: P('-:.5 A4:.5 -:.5 A4:.5 -:.5 A4:.5 -:.5 A4:.5 -:.5 A4:.5 -:.5 A4:.5 -:.5 A4:.5 -:.5 A4:.5 -:.5 G4:.5 -:.5 G4:.5 -:.5 G4:.5 -:.5 G4:.5 -:.5 G4:.5 -:.5 G4:.5 -:.5 G4:.5 -:.5 G4:.5 -:.5 A4:.5 -:.5 A4:.5 -:.5 A4:.5 -:.5 A4:.5 -:.5 F4:.5 -:.5 F4:.5 -:.5 F4:.5 -:.5 F4:.5 -:.5 G4:.5 -:.5 G4:.5 -:.5 G4:.5 -:.5 G4:.5 -:.5 A4:.5 -:.5 A4:.5 -:.5 A4:.5 -:.5 A4:.5') },
+  ] },
+  gacha: { bpm: 150, drums: true, v: [
+    { w: 'square', g: 0.03, st: 0.55, n: P('A4:.25 C5:.25 E5:.25 A5:.25 A4:.25 C5:.25 E5:.25 A5:.25 A4:.25 C5:.25 E5:.25 A5:.25 A4:.25 C5:.25 E5:.25 A5:.25 F4:.25 A4:.25 C5:.25 F5:.25 F4:.25 A4:.25 C5:.25 F5:.25 F4:.25 A4:.25 C5:.25 F5:.25 F4:.25 A4:.25 C5:.25 F5:.25 G4:.25 B4:.25 D5:.25 G5:.25 G4:.25 B4:.25 D5:.25 G5:.25 G4:.25 B4:.25 D5:.25 G5:.25 G4:.25 B4:.25 D5:.25 G5:.25 E4:.25 G#4:.25 B4:.25 E5:.25 E4:.25 G#4:.25 B4:.25 E5:.25 E4:.25 G#4:.25 B4:.25 E5:.25 E4:.25 G#4:.25 B4:.25 E5:.25') },
+    { w: 'triangle', g: 0.11, st: 0.7, n: P('A2:.5 A2:.5 A2:.5 A2:.5 A2:.5 A2:.5 A2:.5 A2:.5 F2:.5 F2:.5 F2:.5 F2:.5 F2:.5 F2:.5 F2:.5 F2:.5 G2:.5 G2:.5 G2:.5 G2:.5 G2:.5 G2:.5 G2:.5 G2:.5 E2:.5 E2:.5 E2:.5 E2:.5 E2:.5 E2:.5 E2:.5 E2:.5') },
+    { w: 'sine', g: 0.05, n: P('E5:4 F5:4 G5:4 G#5:4') },
   ] },
 };
 const BG = { want: null, name: null, timer: null, voices: [], dt: 0, drumT: 0 };
@@ -453,12 +463,16 @@ function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('hidden', s.id !== id)); cur = id;
   if (RENDER[id]) RENDER[id]();
   if (id === 'sQuiz') bgm('quiz'); // クイズ画面はクイズ用の曲
+  else if (id === 'sGacha') bgm('gachalist'); // ガチャ一覧はガチャ一覧の曲（演出中はガチャの曲）
   else if (id !== 'sGame' && id !== 'sResult') bgm('home');
 }
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { se(500); show('sHome'); });
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { se(650); show(b.dataset.go); });
-function openModal(h) { $('#modalBody').innerHTML = h; $('#modal').classList.remove('hidden'); }
-function closeModal() { $('#modal').classList.add('hidden'); }
+// U+200B（区切りの印）を含む文は、区切りごとに折り返さないかたまりにする（Safariが「（」の直後で折り返すのを防ぐ）
+function zwWrap(root) { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), ns = []; while (w.nextNode()) if (w.currentNode.nodeValue.includes('\u200b') && !w.currentNode.parentNode.closest('svg')) ns.push(w.currentNode);
+  ns.forEach(n => { const f = document.createDocumentFragment(); n.nodeValue.split('\u200b').forEach((c, i) => { if (i) f.appendChild(document.createElement('wbr')); if (!c) return; const sp = document.createElement('span'); sp.className = 'nw'; sp.textContent = c; f.appendChild(sp); }); n.parentNode.replaceChild(f, n); }); }
+function openModal(h) { $('#modalBody').innerHTML = h; zwWrap($('#modalBody')); $('#modal').classList.remove('hidden'); }
+function closeModal() { $('#modal').classList.add('hidden'); $('#modalBody').className = 'panel'; }
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 
 /* ========== タイトル・最初の野菜 ========== */
@@ -490,6 +504,7 @@ $('#bStarterOk').onclick = async () => {
 // 文は「|」で区切った文節の切れ目でだけ改行する（単語の途中で改行しない）
 const ph = t => t.split('|').map(x => `<span class="nw">${x}</span>`).join('<wbr>');
 const NEWS = [
+  { id: 'n5', date: '2026-12-09', title: '受取箱と|ランキング報酬が|登場！', body: () => `<p>${ph('ホーム画面の|右上、|Veの|となりに|<b>受取箱</b>が|できました。|直売所の|売上・|ランキング報酬・|イベント報酬は|ここに|届きます。|<b>一括受取</b>で|まとめて|受け取れます|（届いてから|90日で|消えます）。')}</p><p><b>${ph('ランキング報酬')}</b><br>${ph('オンラインランキングの|週間・月間が|更新されたとき、|その期間に|5回以上|プレイした人に|順位に|おうじた|Veが|届きます。|くわしくは|ランキング画面の|「報酬」ボタンから。')}</p><p><b>${ph('栄養クイズ')}</b><br>${ph('問題が|約300問に|ふえて、|答えの|解説に|グラフや|地図などの|図が|つきました。|ひらくたびに|新しい|5問です。|正解数で|もらえるVeが|変わります|（5問正解で|1,500Ve）。')}</p><p><b>${ph('ガチャ')}</b><br>${ph('まく前に|確認が|出るように|なりました。|演出が|パワーアップ|して、|はじめての|野菜には|NEWの|印と|スキルが|出ます。|「出る野菜と確率」は|3ページの|画面で|見られます。')}</p>` },
   { id: 'n4', date: '2026-12-05', title: 'ホーム画面が|リニューアル！', body: () => `<p>${ph('ホーム画面の|メニューを、|絵つきの札と|アイコンに|作りなおしました。')}</p><p>${ph('図鑑は|集めた数、|ガチャは|今日の|ピックアップ、|ミッションは|クリア数が|ひと目で|わかります。')}</p><p>${ph('ほかにも、|<b>まとめて|SLアップ</b>|（図鑑の|野菜の|くわしい画面から、|在庫を|まとめて|使えます）と、|<b>栄養クイズの曲</b>を|追加しました。')}</p>` },
   { id: 'n3', date: '2026-12-05', title: 'ガチャの|値段と確率が|変わりました', body: () => `<p><b>${ph('1回の値段')}</b><br>${GACHA.map(g => `<span class="nw">${g.name} ${fmt(g.cost)}Ve</span>`).join('／<wbr>')}</p><p>${ph('<b>10回まく</b>と、|値段が|1割引き＋|SR以上が|1つ確定！')}</p><p><b>${ph('ピックアップ')}</b><br>${ph('毎日13:01に、|各ガチャで|SR以上の|野菜から|3つが|ピックアップ。|同じレア度の|ほかの野菜の|2倍|出やすくなります。')}</p><p>${ph('地域ピックは、|最新の|地域の|野菜だけが|出るように|なりました。')}<br>${ph('くわしい確率は|ガチャ画面の|「出る野菜と確率」で|見られます。')}</p>` },
   { id: 'n2', date: '2026-12-05', title: 'アプリ版が|登場', body: () => `<p>${ph('PLAYROOMに|「ベジリンク|アプリ版」が|登場しました。|スマホの|ブラウザで、|画面いっぱいに|遊べます。')}</p><p>${ph('ホーム画面に|追加すると、|アプリのように|開けます。')}<br>${ph('iPhone：|共有ボタン →|「ホーム画面に追加」')}<br>${ph('Android：|メニュー →|「ホーム画面に追加」')}</p><p>${ph('アプリ版と|このWeb版は|別の|アカウントです。|行き来するときは、|設定の|「引き継ぎ」を|使ってください。')}</p>` },
@@ -517,6 +532,52 @@ RENDER.sHome = () => {
 };
 $('#bPlay').onclick = () => { se(800); show('sPrep'); };
 $('#bNews').onclick = () => { se(650); newsList(); };
+/* ---- 受取箱（12/09）：直売所の売上・ランキング報酬・イベント報酬などをメールの形で受け取る。90日で期限切れ ---- */
+$('#bMailBox').onclick = () => { se(650); mailBox(); };
+// 単語の途中で折り返さない：日本語の単語に分けて、かたまりごとに折り返す（Intl.Segmenter が無い端末は空白で区切る）
+const SEG = (() => { try { return new Intl.Segmenter('ja', { granularity: 'word' }); } catch (e) { return null; } })();
+const mbt = t => { t = String(t || ''); if (!SEG) return t.split(/\s+/).filter(Boolean).map(x => `<span class="nw">${esc(x)}</span>`).join(' ');
+  const out = []; let cur = ''; for (const { segment: g, isWordLike: w } of SEG.segment(t)) { if (/^\s+$/.test(g)) { if (cur) out.push(cur); cur = ''; out.push(' '); continue; }
+    if (cur && w && !/[（「(]$/.test(cur)) { out.push(cur); cur = ''; } cur += g; } if (cur) out.push(cur);
+  return out.map(x => x === ' ' ? ' ' : `<span class="nw">${esc(x)}</span>`).join('<wbr>'); };
+const MB_KIND = { shop: ['直売所', '#e8742c'], rank: ['ランキング', '#d4a020'], notice: ['お知らせ', '#7a6c55'], event: ['イベント', '#e63946'] };
+async function mailBox() {
+  if (!NET.on) { openModal(`<h3>受取箱</h3><p class="note" style="text-align:center">受取箱は​オンラインの​ときに​使えます。<br><small>${esc(NET.msg || '')}</small></p><button class="btn main" onclick="closeModal()">とじる</button>`); return; }
+  openModal('<h3>受取箱</h3><p class="note" style="text-align:center">読み込み中…</p>');
+  let ml; try { ml = await rpc('vl_mail_list'); } catch (e) { if (!$('#modal').classList.contains('hidden')) openModal(`<h3>受取箱</h3><p class="note" style="text-align:center">${errMsg()}</p><button class="btn main" onclick="closeModal()">とじる</button>`); return; }
+  if ($('#modal').classList.contains('hidden')) return;
+  NET.mail = ml.length; badges();
+  const sum = ml.reduce((a, m) => a + (m.ve || 0), 0), now = Date.now();
+  const row = m => { const left = m.until ? Math.ceil((new Date(m.until).getTime() - now) / 86400e3) : null, k = MB_KIND[m.kind] || MB_KIND.notice;
+    return `<div class="mbRow"><div class="mbMain"><span class="mbKind" style="background:${k[1]}">${k[0]}</span><b class="mbTitle">${mbt(m.title || m.note)}</b>${m.title && m.note ? `<small class="mbNote">${mbt(m.note)}</small>` : ''}
+      <small class="mbDate"><span class="nw">${jstText(m.at)}</span>${left !== null ? ` <span class="nw ${left <= 7 ? 'mbSoon' : ''}">期限：${jstText(m.until).replace(/\s?\d+:\d+$/, '')}</span><wbr><span class="nw ${left <= 7 ? 'mbSoon' : ''}">（あと${Math.max(0, left)}日）</span>` : ''}</small></div>
+      <div class="mbSide">${m.ve > 0 ? `<span class="lPrice"><i class="ve"></i>${fmt(m.ve)}</span>` : ''}<button class="btn ${m.ve > 0 ? 'main' : ''} sm" data-claim="${m.id}">${m.ve > 0 ? '受け取る' : '確認した'}</button></div></div>`; };
+  openModal(`<h3>受取箱</h3>${ml.length ? `<div class="mbHead"><span>受け取れるVe<br><b><i class="ve"></i>${fmt(sum)}</b>（${ml.length}件）</span><button class="btn orange" id="bClaimAll">一括受取</button></div><div class="mbList">${ml.map(row).join('')}</div>`
+    : '<p class="note" style="text-align:center">受取箱は​空です</p>'}<p class="mbFoot">受け取らないまま​90日たつと​消えます</p><button class="btn" onclick="closeModal()">とじる</button>`);
+  const claim = async (id, btn) => { btn.disabled = true;
+    try { const r = await rpc('vl_mail_claim', id == null ? {} : { p_id: id }); applyState(r.state); if (cur === 'sHome') $('#hVe').textContent = fmt(save.ve);
+      if (r.amount > 0) { se(880, .12); setTimeout(() => se(1320, .25), 100); toast(`${fmt(r.amount)}Ve 受け取りました`); } else se(700, .05);
+    } catch (e) { toast(errMsg()); } mailBox(); };
+  const all = $('#bClaimAll'); if (all) all.onclick = () => claim(null, all);
+  document.querySelectorAll('#modalBody [data-claim]').forEach(b => b.onclick = () => claim(+b.dataset.claim, b));
+}
+/* ---- ホームのマイ野菜にさわる（12/08 アプリ版と同じ）：タップでぷにっと跳ねる、左右になぞると回る ---- */
+(() => {
+  const w = $('#hPet'); if (!w) return; let ang = 0, vel = 0, sx = 0, lx = 0, lt = 0, moved = false, down = false, raf = 0, sq = 0;
+  const draw = () => { const s = 1 + sq; w.style.transform = `rotateY(${ang}deg) scale(${s * (1 + sq * .3)},${s * (1 - sq * .8)})`; };
+  const spin = () => { cancelAnimationFrame(raf); const step = () => {
+      if (!down) { if (Math.abs(vel) > .2) { ang += vel; vel *= .94; } else { const tgt = Math.round(ang / 360) * 360; ang += (tgt - ang) * .15; if (Math.abs(tgt - ang) < .5) ang = tgt; } }
+      sq *= .85; draw(); if (down || Math.abs(vel) > .2 || ang % 360 !== 0 || Math.abs(sq) > .002) raf = requestAnimationFrame(step); else { ang = 0; w.style.transform = ''; } };
+    raf = requestAnimationFrame(step); };
+  w.addEventListener('pointerdown', e => { down = true; moved = false; sx = lx = e.clientX; lt = performance.now(); vel = 0; try { w.setPointerCapture(e.pointerId); } catch (_) { } spin(); });
+  w.addEventListener('pointermove', e => { if (!down) return; const dx = e.clientX - lx, now = performance.now(); if (Math.abs(e.clientX - sx) > 6) moved = true;
+    ang += dx * 1.2; vel = dx * 1.2 / Math.max(1, (now - lt) / 16.7); lx = e.clientX; lt = now; });
+  const up = () => { if (!down) return; down = false;
+    if (!moved) { sq = .18; vel = 0; ac(); se(520 + rnd(5) * 60, .08, 'sine', .08); setTimeout(() => se(780, .06, 'sine', .05), 70); w.classList.remove('hop'); void w.offsetWidth; w.classList.add('hop'); }
+    else if (Math.abs(vel) > 4) se(400, .15, 'triangle', .05);
+    spin(); };
+  w.addEventListener('pointerup', up); w.addEventListener('pointercancel', up);
+})();
 function newsList() {
   const read = save.newsRead || [];
   openModal(`<h3>お知らせ</h3><div class="mailList">${NEWS.map(n => `<button class="mailRow${read.includes(n.id) ? '' : ' unread'}" data-n="${n.id}"><i class="mDot"></i><span class="mTxt"><b>${ph(n.title)}</b><small>${n.date.replace(/-/g, '.')}</small></span><span class="mArr">›</span></button>`).join('')}</div>
@@ -782,10 +843,45 @@ RENDER.sGacha = () => {
   $('#bPull1').innerHTML = `<b>1回まく</b><span><i class="ve"></i>${fmt(ga.cost)}</span>`; $('#bPull10').innerHTML = `<b>10回まく<small>1割引き・SR以上1つ確定</small></b><span><i class="ve"></i>${fmt(cost10(ga))}</span>`;
   $('#bPull1').className = 'pullBtn'; $('#bPull10').className = 'pullBtn ten';
   $('#bPull1').disabled = save.ve < ga.cost || !pool.length; $('#bPull10').disabled = save.ve < cost10(ga) || !pool.length;
-  const tot = pool.reduce((s, x) => s + x.w, 0);
-  $('#gRates').innerHTML = `<summary>出る野菜と確率（${pool.length}種）</summary><table>${pool.map(x => `<tr><td><span class="rar ${V[x.id].rarity}">${V[x.id].rarity}</span></td><td>${V[x.id].name}${x.pu ? ' <b class="puTag">PU</b>' : ''}</td><td style="text-align:right">${(x.w / tot * 100).toFixed(2)}%</td></tr>`).join('')}</table>`;
+  $('#bRates').onclick = () => { se(600); ratesModal(ga); };
 };
 
+/* ---- 「出る野菜と確率」ポップ（12/09）：3ページ。上のラベルか左右スワイプで切りかえ、右上の×で閉じる ---- */
+function ratesModal(ga, page = 0) {
+  const list = ga.list(), pool = ga.pool(), tot = pool.reduce((a, x) => a + x.w, 0) || 1, pct = w => (w / tot * 100).toFixed(2) + '%';
+  const base = byRarity(list, ga.rates, []), btot = base.reduce((a, x) => a + x.w, 0) || 1; // ページ1：ピックアップの2倍が無いとした基本の確率
+  const rows1 = RAR.slice().reverse().map(r => { const xs = base.filter(x => V[x.id].rarity === r); return xs.length ? `<tr><td><span class="rar ${r}">${r}</span></td><td>${xs.length}種</td><td class="pc">${(xs.reduce((a, x) => a + x.w, 0) / btot * 100).toFixed(2)}%</td></tr>` : ''; }).join('');
+  const hi = pool.filter(x => isSRup(x.id)), htot = hi.reduce((a, x) => a + x.w, 0) || 1;
+  const rowsHi = ['UR', 'SSR', 'SR'].map(r => { const xs = hi.filter(x => V[x.id].rarity === r); return xs.length ? `<tr><td><span class="rar ${r}">${r}</span></td><td>${xs.length}種</td><td class="pc">${(xs.reduce((a, x) => a + x.w, 0) / htot * 100).toFixed(2)}%</td></tr>` : ''; }).join('');
+  const p1 = `<table class="rmT">${rows1}</table><p class="rmNote">★ピックアップの​野菜は、​この確率より​出やすく​なります（2倍）</p>` +
+    (ga.id === 'premium' ? '<p class="rmBox">このガチャは​SR以上​だけが​出ます</p>' : hi.length ? `<div class="rmBox"><b>10回まくと、​SR以上が​1つ確定！</b><br><small>9個目までに​SR以上が​出なかったときは、​10個目が​SR以上に​なります</small><div class="rmSub">確定で​出るときの​確率</div><table class="rmT">${rowsHi}</table></div>` : '');
+  const pus = pool.filter(x => x.pu).sort((a, b) => RAR.indexOf(V[b.id].rarity) - RAR.indexOf(V[a.id].rarity));
+  const p2 = pus.length ? `${pus.map(x => `<div class="rmPu"><img src="${icon(x.id)}" alt=""><div><span class="rar ${V[x.id].rarity}">${V[x.id].rarity}</span> <b>${V[x.id].name}</b></div><span class="pc">${pct(x.w)}</span></div>`).join('')}<p class="rmNote">同じ​レア度の​ほかの​野菜より​2倍​出やすい／​毎日13:01に​入れ替わり</p>`
+    : '<p class="rmNote" style="text-align:center">このガチャには​ピックアップは​ありません</p>';
+  const all = pool.slice().sort((a, b) => RAR.indexOf(V[b.id].rarity) - RAR.indexOf(V[a.id].rarity) || b.w - a.w);
+  const p3 = `<table class="rmT all">${all.map(x => `<tr><td><span class="rar ${V[x.id].rarity}">${V[x.id].rarity}</span></td><td><img src="${icon(x.id)}" alt="">${V[x.id].name}${x.pu ? ' <b class="puTag">★PU</b>' : ''}</td><td class="pc">${pct(x.w)}</td></tr>`).join('')}</table>`;
+  const LAB = ['レア度ごとの確率', 'ピックアップ', '野菜ごとの確率'], PG = [p1, p2, p3];
+  openModal(`<div class="rmHead"><h3>出る野菜と確率</h3><button class="rmX" aria-label="とじる">×</button></div><div class="rmGa">${ga.name}ガチャ（${pool.length}種）</div>
+    <div class="rmTabs">${LAB.map((l, i) => `<button data-p="${i}">${l}</button>`).join('')}</div><div class="rmPages"><div class="rmTrack">${PG.map(h => `<div class="rmPage">${h}</div>`).join('')}</div></div><div class="rmDots">${LAB.map(() => '<i></i>').join('')}</div>`);
+  const body = $('#modalBody'); body.classList.add('rm');
+  const go = k => { page = Math.max(0, Math.min(2, k)); body.querySelector('.rmTrack').style.transform = `translateX(${-page * 100}%)`;
+    body.querySelectorAll('.rmTabs button').forEach((b, i) => b.classList.toggle('on', i === page)); body.querySelectorAll('.rmDots i').forEach((d, i) => d.classList.toggle('on', i === page)); };
+  body.querySelectorAll('.rmTabs button').forEach(b => b.onclick = () => { se(600); go(+b.dataset.p); });
+  body.querySelector('.rmX').onclick = () => { se(500); closeModal(); };
+  const pg = body.querySelector('.rmPages'); let sx = null, sy = 0;
+  pg.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  pg.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) { se(600); go(page + (dx < 0 ? 1 : -1)); } });
+  go(page);
+}
+// まく前の確認（誤タップで引かないように）
+function confirmPull(n) {
+  const ga = GACHA.find(x => x.id === gSel), price = n === 10 ? cost10(ga) : ga.cost; if (pulling || save.ve < price) return;
+  se(600);
+  openModal(`<h3>${ga.name}ガチャを​${n}回​まきますか？</h3><p style="text-align:center"><b><i class="ve"></i>${fmt(price)}</b> つかいます<br><small>（いま <i class="ve"></i>${fmt(save.ve)} → <i class="ve"></i>${fmt(save.ve - price)}）</small></p>${n === 10 && ga.id !== 'premium' ? '<p style="text-align:center;font-size:13px">SR以上が​1つ確定！</p>' : ''}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="cpNo">やめる</button><button class="btn orange" id="cpYes">まく！</button></div>`);
+  $('#cpNo').onclick = () => { se(500); closeModal(); };
+  $('#cpYes').onclick = () => { closeModal(); pull(n); };
+}
 /* ---- 3Dガチャ演出 ----
  * ディズニー12原則：ステージング（夜の畑・鉢だけに光）／予備動作（種がふるえて、ぐっとつぶれる）／つぶしと伸ばし（飛び出す種）／
  * スローイン・スローアウト（カメラの寄り）／アーク（弧を描いて飛ぶ）／副次アクション（まわる光の粒）／フォロースルー（出てきた野菜の揺れ戻り）／
@@ -829,7 +925,7 @@ async function pull(n) {
   const best = Math.max(...res.map(r => RAR.indexOf(V[r.id].rarity))), top = res.find(r => RAR.indexOf(V[r.id].rarity) === best).id;
   const th = gTheme(ga.id), ov = document.createElement('div'); ov.className = 'pullOv g3d'; ov.dataset.g = th; ov.style.setProperty('--gc', RCOL[0]);
   ov.innerHTML = `<canvas class="g3c"></canvas><div class="g3msg">${G_MSG[th][0]}</div><button class="g3skip">スキップ ›</button>`;
-  $('#app').appendChild(ov); ac();
+  $('#app').appendChild(ov); ac(); bgm('gacha');
   let done = false, stop = () => { };
   const reveal = () => { if (done) return; done = true; stop(); showPullResult(ov, res, best, th); };
   ov.querySelector('.g3skip').onclick = e => { e.stopPropagation(); reveal(); };
@@ -837,9 +933,9 @@ async function pull(n) {
 }
 function gacha2D(ov, best, end, th = 'normal') { // WebGLが使えないときの演出（ためはレア度で長くなる）
   ov.querySelector('.g3c').remove(); ov.insertAdjacentHTML('afterbegin', '<div class="seed"></div>');
-  const sd = ov.querySelector('.seed'), msg = ov.querySelector('.g3msg'), C = 1 + .75 * best; let t = 0, tier = 0;
-  const iv = setInterval(() => { t += .09; se(260 + t * 120, .05, 'square', .03); const nt = Math.min(best, Math.floor(t / C * (best + 1)));
-    if (nt !== tier) { tier = nt; msg.textContent = G_MSG[th][tier]; ov.style.setProperty('--gc', RCOL[tier]); se(500 + tier * 150, .2, 'triangle'); }
+  const sd = ov.querySelector('.seed'), msg = ov.querySelector('.g3msg'), C = 2.6 + .95 * best; let t = 0, tier = 0;
+  const iv = setInterval(() => { t += .09; se(260 + t * 120, .05, 'square', .03); const nt = t < 1.65 ? 0 : Math.min(best, Math.floor((t - 1.65) / .95) + 1);
+    if (nt !== tier) { tier = nt; msg.textContent = G_MSG[th][tier]; ov.style.setProperty('--gc', RCOL[tier]); se(500 + tier * 150, .2, 'triangle'); gTierFx(ov, tier); }
     sd.classList.toggle('glow', t > .5); if (t >= C) { clearInterval(iv); end(); } }, 90);
   return () => clearInterval(iv);
 }
@@ -920,16 +1016,24 @@ function gacha3D(ov, best, topId, end, th = 'normal') {
     fall(60 + best * 30, texOf(S.draw), th === 'summer' ? .34 : .26, 10, th === 'winter' ? .7 : 1, 1.2);
     if (th === 'summer') { const sun = add(new T.Sprite(new T.SpriteMaterial({ map: gtex, color: 0xfff0a0, transparent: true, blending: T.AdditiveBlending, depthWrite: false }))); sun.position.set(3.2, 5.5, -5); sun.scale.setScalar(4); }
   }
-  const STEP_T = .78, C = 1 + STEP_T * best, A = .45, L = .5, POP = C + A + L, HOLD = 1.25;
+  // 12/09：全体を長く。はじめに種をまく（SOW）→ ため（1段ずつ .95秒）→ いちばん上の段で心臓の音 → つぶれて飛び出す
+  const SOW = 1.1, T1 = 1.65, STEP_T = .95, C = 2.6 + STEP_T * best, A = .55, L = .55, POP = C + A + L, HOLD = 1.4;
+  let beatT = 0;
   let t = 0, last = performance.now(), raf = 0, tier = -1, popped = false, tick = 0;
   const setTier = k => { tier = k; col.set(RCOL[k]); msg.textContent = G_MSG[th][k]; hooks.forEach(h => h.tier && h.tier(k)); msg.classList.remove('bump'); void msg.offsetWidth; msg.classList.add('bump'); ov.style.setProperty('--gc', RCOL[k]);
-    if (k) { se(440 * Math.pow(2, k / 4), .25, 'triangle', .07); setTimeout(() => se(660 * Math.pow(2, k / 4), .3, 'triangle', .06), 90); } };
+    if (k) { se(440 * Math.pow(2, k / 4), .25, 'triangle', .07); setTimeout(() => se(660 * Math.pow(2, k / 4), .3, 'triangle', .06), 90); gTierFx(ov, k); } };
   const frame = now => {
     const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; raf = requestAnimationFrame(frame);
     // カメラ：ゆっくり寄る（スローイン・スローアウト）
     const cu = EZ.inOut(clamp01(t / (POP + .2))); cam.position.set(Math.sin(t * .25) * .5, 3.6 - cu * .9, 10.5 - cu * 4); cam.lookAt(0, 1.3 + (popped ? .9 : 0) * EZ.out(clamp01((t - POP) / .5)), 0);
-    if (t < C) { // ため：段階的に色が変わり、ふるえが強くなる
-      const k = Math.min(best, Math.floor(t / STEP_T)); if (k !== tier) setTier(k);
+    if (t < SOW) { // 種まき：空から種が落ちてきて、鉢にぽすっと入る
+      if (tier < 0) setTier(0);
+      const u = t / SOW, fallU = clamp01(u / .7), y = SB + 3.6 * (1 - EZ.in(fallU)), bnc = u > .7 ? Math.sin((u - .7) / .3 * Math.PI) * .25 * (1 - (u - .7) / .3) : 0;
+      seed.position.set(0, y + bnc, 0); seed.rotation.z = (1 - fallU) * 4; const sq = u > .7 && u < .8 ? 1 - (u - .7) * 3 : 1; seed.scale.set(1 + (1 - sq) * .8, 1.3 * sq, 1 + (1 - sq) * .8);
+      if (fallU >= 1 && !seed.userData.landed) { seed.userData.landed = 1; se(180, .12, 'sine', .12); se(90, .2, 'sine', .1); }
+    } else if (t < C) { // ため：段階的に色が変わり、ふるえが強くなる
+      const k = t < T1 ? 0 : Math.min(best, Math.floor((t - T1) / STEP_T) + 1); if (k !== tier) setTier(k);
+      if (k === best && best > 0 && (beatT -= dt) <= 0) { beatT = .55; se(70, .12, 'sine', .22); setTimeout(() => se(60, .14, 'sine', .18), 140); ov.classList.remove('beat'); void ov.offsetWidth; ov.classList.add('beat'); } // 心臓の音
       const amp = .05 + .045 * tier + .03 * ((t % STEP_T) / STEP_T), f = 16 + tier * 7;
       seed.rotation.z = Math.sin(t * f) * amp * 3; seed.position.set(Math.sin(t * f * 1.3) * amp * .4, SB, 0);
       const pulse = Math.exp(-((t % STEP_T) * 6)); seed.scale.set(1 + .12 * pulse, 1.3 - .16 * pulse, 1 + .12 * pulse);
@@ -960,21 +1064,44 @@ function gacha3D(ov, best, topId, end, th = 'normal') {
   raf = requestAnimationFrame(frame);
   return () => { cancelAnimationFrame(raf); objs.forEach(o => { o.geometry && o.geometry.dispose(); o.material && o.material.dispose(); }); gtex.dispose(); vtex.dispose(); rd.dispose(); };
 }
-/* 結果：SSR以上は全画面のお日さま演出 → 種袋カードが裏（レア度の色）から3Dでめくれる */
+// 段階が上がったとき：画面がぴかっと光って揺れる
+function gTierFx(ov, k) { if (!k) return; ov.classList.remove('tierUp'); void ov.offsetWidth; ov.classList.add('tierUp'); ov.style.setProperty('--shk', (3 + k * 2) + 'px'); }
+const isNewLab = r => r.lab === 'NEW！';
+const skillHtml = v => `<div class="newSk"><span class="newChip">NEW</span><b>${v.skillName}</b><span>${VEGE_SKILLS[v.skill] || ''}</span></div>`;
+/* 結果：SSR以上は全画面のお日さま演出 → カード。
+ * 10連：裏向きの10枚を1枚ずつめくる。レア度が高いほど「ため」てからめくる（N 0／R .35／SR .9／SSR 1.5／UR 2.2秒）。タップで早送り。とじるは最後だけ */
+const FLIP_CHARGE = [0, .35, .9, 1.5, 2.2];
 function showPullResult(ov, res, best, th = 'normal') {
   se(880, .15); setTimeout(() => se(1320, .25), 120);
+  const finish = () => { ov.remove(); if (cur === 'sGacha') bgm('gachalist'); };
   const cards = () => {
     if (res.length === 1) {
-      const r = res[0], v = V[r.id];
-      ov.innerHTML = `<div class="flipWrap"><div class="pullCard flip r${RAR.indexOf(v.rarity)}" style="--gc:${RCOL[RAR.indexOf(v.rarity)]}"><span class="rar ${v.rarity}">${v.rarity}</span><img src="${icon(r.id)}" alt=""><div class="nm">${v.name}</div><div class="lab">${r.lab}</div>
+      const r = res[0], v = V[r.id], nw = isNewLab(r);
+      ov.innerHTML = `<div class="flipWrap"><div class="pullCard flip r${RAR.indexOf(v.rarity)}" style="--gc:${RCOL[RAR.indexOf(v.rarity)]}">${nw ? '<span class="newBadge">NEW</span>' : ''}<span class="rar ${v.rarity}">${v.rarity}</span><img src="${icon(r.id)}" alt=""><div class="nm">${v.name}</div>${nw ? skillHtml(v) : `<div class="lab">${r.lab}</div>`}
       <div class="nutPoint">🥕 <b>栄養ポイント</b><br>${nutPoint(v)}</div><div class="nutPoint">原産：${v.origin}／旬：${seasonText(v)}／栽培期間：${v.grow}</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn" id="pvDetail">図鑑で見る</button><button class="btn main" id="pvClose">とじる</button></div></div></div>`;
-      ov.querySelector('#pvDetail').onclick = () => { ov.remove(); openDetail(r.id); };
-    } else {
-      ov.innerHTML = `<div class="multi">${res.map((r, i) => { const k = RAR.indexOf(V[r.id].rarity); return `<div class="mc r${k}" style="--gc:${RCOL[k]};--d:${(i * .12).toFixed(2)}s"><div class="mcIn"><div class="mcBack"></div><div class="mcFace"><span class="rar ${V[r.id].rarity}">${V[r.id].rarity}</span><img src="${icon(r.id)}" alt="">${V[r.id].name}<br><span style="color:var(--carrotD)">${r.lab}</span></div></div></div>`; }).join('')}</div>
-      <button class="btn main" id="pvClose" style="width:60%">とじる</button>`;
+      ov.querySelector('#pvDetail').onclick = () => { finish(); openDetail(r.id); };
+      ov.querySelector('#pvClose').onclick = finish; return;
     }
-    ov.querySelector('#pvClose').onclick = () => ov.remove();
+    ov.innerHTML = `<div class="multi seq">${res.map((r, i) => { const k = RAR.indexOf(V[r.id].rarity); return `<div class="mc r${k}" style="--gc:${RCOL[k]}"><div class="mcIn"><div class="mcBack"></div><div class="mcFace">${isNewLab(r) ? '<span class="newChip sm">NEW</span>' : ''}<span class="rar ${V[r.id].rarity}">${V[r.id].rarity}</span><img src="${icon(r.id)}" alt="">${V[r.id].name}<br><span style="color:var(--carrotD)">${isNewLab(r) ? '' : r.lab}</span></div></div></div>`; }).join('')}</div>
+      <div class="mcNew"></div><div class="mcFoot"><span class="mcHint">タップで​はやおくり</span><button class="btn main hidden" id="pvClose" style="width:60%">とじる</button></div>`;
+    const els = [...ov.querySelectorAll('.mc')]; let i = 0, tm = null, fast = false;
+    let ended = false;
+    const end = () => { if (ended) return; ended = true;
+      ov.querySelector('.mcHint').remove(); const cb = ov.querySelector('#pvClose'); cb.classList.remove('hidden'); cb.onclick = finish;
+      const nws = res.filter(isNewLab).map(r => r.id).filter((id, j, a) => a.indexOf(id) === j);
+      if (nws.length) ov.querySelector('.mcNew').innerHTML = `<div class="mcNewIn"><div class="mcNewH">はじめて​そだった​野菜</div>${nws.map(id => `<div class="mcNewR"><img src="${icon(id)}" alt=""><div><span class="rar ${V[id].rarity}">${V[id].rarity}</span> <b>${V[id].name}</b>${skillHtml(V[id])}</div></div>`).join('')}</div>`;
+    };
+    const flip = el => { el.classList.remove('charge'); el.classList.add('half'); setTimeout(() => { el.classList.add('fl'); el.classList.remove('half'); }, 170); // 横にちぢんで裏→表（3Dが使えない端末でも同じに見える）
+      const k = +el.className.match(/r(\d)/)[1]; se(600 + k * 180, .12, 'triangle', .06); if (k >= 2) setTimeout(() => se(900 + k * 200, .25, 'triangle', .06), 90); };
+    const next = () => {
+      if (i >= els.length) { end(); return; }
+      const el = els[i++], k = +el.className.match(/r(\d)/)[1], ch = fast ? 0 : FLIP_CHARGE[k];
+      if (ch > 0) { el.classList.add('charge'); el.style.setProperty('--ch', ch + 's'); se(300 + k * 60, ch, 'sine', .03); }
+      tm = setTimeout(() => { flip(el); tm = setTimeout(next, fast ? 40 : 280); }, ch * 1000);
+    };
+    ov.querySelector('.multi').onclick = () => { if (fast) return; fast = true; clearTimeout(tm); els.forEach(el => { if (!el.classList.contains('fl')) flip(el); }); i = els.length; end(); };
+    tm = setTimeout(next, 350);
   };
   if (best >= 3) { // SSR・UR：お日さまの光と大きな文字
     const top = res.find(r => RAR.indexOf(V[r.id].rarity) === best), v = V[top.id];
@@ -984,8 +1111,8 @@ function showPullResult(ov, res, best, th = 'normal') {
     ov.querySelector('.sunBurst').onclick = go; setTimeout(go, 2300);
   } else cards();
 }
-$('#bPull1').onclick = () => pull(1);
-$('#bPull10').onclick = () => pull(10);
+$('#bPull1').onclick = () => confirmPull(1);
+$('#bPull10').onclick = () => confirmPull(10);
 
 /* ========== ミッション ========== */
 function missions(t) {
@@ -1019,60 +1146,114 @@ function checkMissions(r) {
   return { cleared, card };
 }
 
-/* ========== 栄養クイズ ========== */
-let Q = null;
-function pick(list, n) { return shuffle(list.slice()).slice(0, n); }
-function makeQuestion() {
-  const rel = REL().filter(v => v.nut), types = ['max', 'max', 'origin', 'season', 'green', 'grow'];
-  for (let tries = 0; tries < 30; tries++) {
-    const t = types[rnd(types.length)];
-    if (t === 'max') {
-      const n = NUT[rnd(NUT.length)], ops = pick(rel, 4); const vals = ops.map(v => v.nut[n.k]); if (new Set(vals).size < 4) continue;
-      const ans = ops[vals.indexOf(Math.max(...vals))];
-      return { q: `${n.name}がいちばん多いのは？`, ops: ops.map(v => ({ id: v.id, t: v.name })), ans: ans.id,
-        exp: `正解は<b>${ans.name}</b>（${ans.nut[n.k]}${n.unit}）。<br>` + ops.map(v => `${v.name}：${v.nut[n.k]}${n.unit}`).join('／') };
-    }
-    if (t === 'origin') {
-      const a = rel[rnd(rel.length)], others = pick([...new Set(rel.map(v => v.origin))].filter(o => o !== a.origin), 3); if (others.length < 3) continue;
-      const ops = shuffle([a.origin, ...others]);
-      return { q: `${a.name}の原産地は？`, img: a.id, ops: ops.map(o => ({ id: o, t: o })), ans: a.origin, exp: `${a.name}の原産は<b>${a.origin}</b>。${a.trivia ? a.trivia[0] : ''}` };
-    }
-    if (t === 'season') {
-      const s = ['spring', 'summer', 'autumn', 'winter'][rnd(4)], yes = rel.filter(v => v.season.includes(s)), no = rel.filter(v => !v.season.includes(s) && !v.season.includes('all'));
-      if (!yes.length || no.length < 3) continue; const a = yes[rnd(yes.length)], ops = shuffle([a, ...pick(no, 3)]);
-      return { q: `旬が<b>${SEASON[s]}</b>の野菜はどれ？`, ops: ops.map(v => ({ id: v.id, t: v.name })), ans: a.id, exp: ops.map(v => `${v.name}：${seasonText(v)}`).join('／') };
-    }
-    if (t === 'green') {
-      const yes = rel.filter(v => v.green), no = rel.filter(v => !v.green); if (!yes.length || no.length < 3) continue;
-      const a = yes[rnd(yes.length)], ops = shuffle([a, ...pick(no, 3)]);
-      return { q: '<b>緑黄色野菜</b>はどれ？', ops: ops.map(v => ({ id: v.id, t: v.name })), ans: a.id, exp: `<b>${a.name}</b>が緑黄色野菜。緑黄色野菜は、原則として100gあたりカロテンが600μg以上の野菜（トマト・ピーマンなどは、よく食べるので例外的に入る）。` };
-    }
-    if (t === 'grow') {
-      const ops = pick(rel, 4); const d = ops.map(v => v.days); if (new Set(d).size < 4) continue; const a = ops[d.indexOf(Math.max(...d))];
-      return { q: '育つのに<b>いちばん時間がかかる</b>のは？', ops: ops.map(v => ({ id: v.id, t: v.name })), ans: a.id, exp: ops.map(v => `${v.name}：${v.grow}`).join('／') + '<br>（ベジリンクでは、時間がかかる野菜ほどレア度が高い）' };
-    }
-  }
+/* ========== 栄養クイズ（quiz300.json から1回5問。解説は図つき） ==========
+ * 画面を開くたびに新しい5問で1問目から。報酬は5問終えたときだけ：正解数 0〜5 → 0/50/100/200/500/1500Ve */
+let Q = null, QDATA = null, QCOL = {};
+const QUIZ_PAY = [0, 50, 100, 200, 500, 1500];
+const QCAT = { nutrition: '栄養', season: '旬', origin: '原産地', grow: '育つ日数', family: '仲間（科）', part: '食べる部分', trivia: '豆知識', name: '名前の由来', eat: '食べ方・保存' };
+const qPlain = s => String(s ?? '').replace(/​/g, '');
+// 文の区切り（U+200B）ごとに nowrap のかたまりにして、言葉の途中で折り返さないようにする（長すぎるかたまりはそのまま）
+const qEsc = s => { const t = esc(s ?? ''); return t.includes('\u200b') ? t.split('\u200b').map(c => c.length <= 18 ? `<span class="nw">${c}</span>` : c).join('<wbr>') : t; };
+let QNAME = null;
+function qVeg(n, big, cls = '') {
+  if (!QNAME) QNAME = Object.fromEntries(Object.values(V).map(v => [qPlain(v.name), v.id]));
+  const id = QNAME[qPlain(n)];
+  if (id) return `<span class="qv ${big ? 'big' : ''} ${cls}"><img src="${icon(id)}" alt="">${qEsc(n)}</span>`;
+  const c = QCOL[qPlain(n)] || ['#9fd27a', '#fff'];
+  return `<span class="qv ${big ? 'big' : ''} ${cls}"><i style="background:radial-gradient(circle at 35% 30%,${c[1]},${c[0]} 60%)"></i>${qEsc(n)}</span>`;
 }
-RENDER.sQuiz = () => { $('#qVe').textContent = fmt(save.ve); if (!Q || Q.done) quizStart(); else quizRender(); };
-function quizStart() { Q = { i: 0, ok: 0, list: Array.from({ length: 5 }, makeQuestion), answered: false, done: false }; quizRender(); }
+const QREGPOS = { med: [52, 35], eu: [50, 24], wa: [61, 36], ca: [68, 30], in: [71, 44], cn: [79, 34], jp: [88, 33], sea: [80, 52], af: [52, 55], la: [27, 60], sib: [78, 18], oc: [89, 78] };
+const QREGN = { med: '地中海', eu: 'ヨーロッパ', wa: '西アジア', ca: '中央アジア', in: 'インド', cn: '中国', jp: '日本', sea: '東南アジア', af: 'アフリカ', la: '中南米', sib: 'シベリア', oc: 'オセアニア' };
+const QPARTS = { root: '根', stem: '茎', ustem: '土の中の茎', leaf: '葉', bud: 'つぼみ', fruit: '実', seed: '種', petiole: '葉の柄', hypocotyl: '胚軸（根と茎のあいだ）', flower: '花', sprout: '芽' };
+function qMap(f) {
+  const main = f.hl_main || (f.hl || [])[0];
+  const land = `<path d="M8 22q10-10 26-8 12 6 10 20-2 10-10 16 8 10 6 24-6 14-14 12-8-14-12-30-10-14-6-34z"/><path d="M44 18q20-10 52-4 6 10-4 18-8 2-10 10 4 10-6 14-10-2-12-10-8 6-16 2-4 12-8 22-6 12-12 4-6-16-4-30-4-8 6-12z"/><path d="M80 70q10-4 16 2 0 8-8 10-8-2-8-12z"/>`;
+  const dots = Object.entries(QREGPOS).map(([k, [x, y]]) => { const on = (f.hl || []).includes(k), m = k === main; return `<circle cx="${x}" cy="${y}" r="${m ? 3.4 : on ? 2.4 : 1.4}" fill="${m ? '#e8452c' : on ? '#f0b429' : '#c9b99a'}" stroke="#fff" stroke-width=".6"/>` + (m || on ? `<text x="${x}" y="${y - 4.5}" font-size="3.6" text-anchor="middle" font-weight="800" fill="#2b2418">${QREGN[k]}</text>` : ''); }).join('');
+  const pins = (f.pins || []).map(p => { const [x, y] = QREGPOS[p.reg] || [50, 50]; return `<text x="${x}" y="${y + 7}" font-size="3" text-anchor="middle" fill="#2b2418">${esc(qPlain(p.veg))}</text>`; }).join('');
+  return `<div class="qmap"><svg viewBox="0 0 100 90" role="img" aria-label="原産地の地図"><rect width="100" height="90" rx="6" fill="#d8eef7"/><g fill="#efe6c8">${land}</g>${dots}${pins}</svg></div>` + (f.veg ? `<div class="qrowc">${qVeg(f.veg)} <b>${qEsc(f.label || '')}</b></div>` : '');
+}
+function qPart(f) {
+  const h = f.part, on = k => k === h || (h === 'petiole' && k === 'leaf') || (h === 'hypocotyl' && k === 'hypo');
+  const c = k => on(k) ? '#e8452c' : '#5a4a30', o = k => on(k) ? 1 : .3, fl = k => on(k) ? 'rgba(232,69,44,.25)' : 'none';
+  return `<div class="qmap"><svg viewBox="0 0 220 160" role="img" aria-label="植物の部分の図"><rect y="92" width="220" height="68" fill="#d9b98f"/><g fill="none" stroke-width="4" stroke-linecap="round">
+<path d="M110 92V32" stroke="${c('stem')}" opacity="${o('stem')}"/>
+<path d="M110 62q-30-6-42-26 28 0 42 20" stroke="${c('leaf')}" opacity="${o('leaf')}" fill="${fl('leaf')}"/><path d="M110 74q30-6 44-24-30 0-44 18" stroke="${c('leaf')}" opacity="${o('leaf')}" fill="${fl('leaf')}"/>
+<path d="M110 92v8" stroke="${c('hypo')}" opacity="${o('hypo')}" stroke-width="10"/>
+<path d="M110 100q-4 30-2 52" stroke="${c('root')}" opacity="${o('root')}" stroke-width="${on('root') ? 9 : 4}"/><path d="M110 104q-14 18-28 26M110 106q14 16 26 22" stroke="#5a4a30" opacity=".3"/>
+<path d="M110 98q20 2 34 10" stroke="${c('ustem')}" opacity="${o('ustem')}"/></g>
+<ellipse cx="156" cy="114" rx="16" ry="11" fill="${on('ustem') ? '#e8452c' : '#5a4a30'}" opacity="${on('ustem') ? 1 : .25}"/>
+<circle cx="110" cy="24" r="9" fill="${c('bud')}" opacity="${o('bud')}"/><circle cx="62" cy="62" r="7" fill="${c('fruit')}" opacity="${o('fruit')}"/><circle cx="55" cy="74" r="3.5" fill="${c('seed')}" opacity="${o('seed')}"/><circle cx="66" cy="75" r="3.5" fill="${c('seed')}" opacity="${o('seed')}"/>
+<g font-size="10" font-weight="800" fill="#2b2418"><text x="124" y="22">つぼみ・花</text><text x="28" y="60">実</text><text x="28" y="80">種</text><text x="160" y="46">葉</text><text x="116" y="84">茎</text><text x="138" y="140">土の中の茎</text><text x="92" y="152">根</text></g></svg></div>
+<div class="qrowc">${qVeg(f.veg)}<b>食べるのは​「${qEsc(QPARTS[h] || h)}」</b></div>`;
+}
+const M12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const QF = {
+  bar: f => { const vals = f.vals || [], mx = Math.max(...vals, 1); return f.items.map((n, i) => `<div class="qbrow ${qPlain(n) === qPlain(f.hl) ? 'hl' : ''}"><span>${qEsc(n)}</span><b><span style="width:${(vals[i] / mx * 100).toFixed(1)}%"></span></b><em>${Number(vals[i]).toLocaleString()}${qEsc(f.unit || '')}</em></div>`).join('') + (f.ratio ? `<div class="qratio">→ 約${f.ratio}倍</div>` : ''); },
+  season: f => `<div class="qcal"><span></span>${M12.map(m => `<span>${m}</span>`).join('')}${f.items.map((n, i) => `<span class="nm ${qPlain(n) === qPlain(f.hl) ? 'hl' : ''}">${qEsc(n)}</span>` + M12.map(m => `<i class="${f.months[i].includes(m) ? 'on' : ''}"></i>`).join('')).join('')}</div>`,
+  map: qMap, part: qPart,
+  family: f => `<div class="qfam"><h4>${qEsc(f.fam)}</h4>${f.members.map(m => qVeg(m, false, qPlain(m) === qPlain(f.hl) ? 'hl' : '')).join('')}</div>`,
+  timeline: f => { const mx = Math.max(...f.days); return f.items.map((n, i) => `<div class="qbrow tl ${qPlain(n) === qPlain(f.hl) ? 'hl' : ''}"><span>${qEsc(n)}</span><b><span style="width:${(f.days[i] / mx * 100).toFixed(1)}%"></span></b><em>${qEsc(f.labels[i])}</em></div>`).join(''); },
+  table: f => `<table class="qtbl"><thead><tr>${f.head.map(h => `<th>${qEsc(h)}</th>`).join('')}</tr></thead><tbody>${f.rows.map(r => `<tr>${r.map(c => `<td>${qEsc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
+  steps: f => `<div class="qsteps">${f.items.map(s => `<span>${qEsc(s)}</span>`).join('<i>→</i>')}</div>`,
+  compare: f => `<div class="qcmp">${[f.a, f.b].map(x => `<div>${x.veg ? qVeg(x.veg) : `<b>${qEsc(x.label)}</b>`}<div>${qEsc(x.value)}</div></div>`).join('')}</div>`,
+  molecule: f => `<div class="qmol"><svg viewBox="0 0 60 40" width="72" aria-hidden="true"><g stroke="#3E8E41" stroke-width="3" fill="#fff"><path d="M10 20h40M30 6v28"/><circle cx="10" cy="20" r="6"/><circle cx="50" cy="20" r="6"/><circle cx="30" cy="6" r="5"/><circle cx="30" cy="34" r="5"/><circle cx="30" cy="20" r="7" fill="#3E8E41"/></g></svg><div><b>${qEsc(f.name)}</b><div>多い​ところ：${qEsc(f.where)}</div></div></div>`,
+  ox: f => `<div class="qox" style="color:${f.ok ? 'var(--leaf)' : 'var(--tomato)'}">${f.ok ? '〇' : '×'}</div>`,
+  temp: f => { const lv = { '冷凍': 8, '冷蔵': 28, '野菜室': 40, '冷暗所': 58, '常温': 70 }[f.place] ?? 50, col = lv < 30 ? '#4dabf7' : '#e8452c'; return `<div class="qtemp"><svg viewBox="0 0 30 60" aria-hidden="true"><rect x="10" y="4" width="10" height="44" rx="5" fill="#fff" stroke="#e4dac2" stroke-width="2"/><rect x="12" y="${48 - lv * .55}" width="6" height="${lv * .55}" rx="3" fill="${col}"/><circle cx="15" cy="51" r="7" fill="${col}"/></svg>${f.veg ? qVeg(f.veg) : ''}<div><b style="font-size:19px">${qEsc(f.place)}</b>${f.deg ? `<div>${qEsc(f.deg)}</div>` : ''}</div></div>`; },
+  veg: f => `<div class="qrowc">${qVeg(f.veg, true)}<b>${qEsc(f.label || '')}</b></div>`,
+};
+const qFig = f => { let body = ''; try { body = (QF[f.t] || (() => ''))(f); } catch (e) { body = ''; } return body ? `<div class="qfig">${f.cap ? `<div class="cap">${qEsc(f.cap)}</div>` : ''}${body}</div>` : ''; };
+let qLoading = null;
+function quizLoad() {
+  if (QDATA) return Promise.resolve(QDATA);
+  if (!qLoading) qLoading = Promise.all([fetch('quiz300.json').then(r => { if (!r.ok) throw 0; return r.json(); }), fetch('vegcol.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))])
+    .then(([q, c]) => { QDATA = q.filter(x => x && x.ops && x.ops.length >= 2); QCOL = c || {}; return QDATA; }).catch(e => { qLoading = null; throw e; });
+  return qLoading;
+}
+// 5問をえらぶ：種類がかたよらないように（同じ種類は2問まで）、最近出た問題はなるべく避ける
+function quizPick() {
+  const seen = new Set(save.qSeen || []);
+  let pool = QDATA.filter(q => !seen.has(q.id)); if (pool.length < 30) { save.qSeen = []; pool = QDATA.slice(); }
+  const byCat = {}; shuffle(pool).forEach(q => (byCat[q.cat] = byCat[q.cat] || []).push(q));
+  const cats = Object.keys(byCat), out = [], cnt = {};
+  while (out.length < 5) {
+    const ok = cats.filter(c => byCat[c].length && (cnt[c] || 0) < (out.length < cats.length ? 1 : 2)); const use = ok.length ? ok : cats.filter(c => byCat[c].length); if (!use.length) break;
+    const w = use.map(c => byCat[c].length), tot = w.reduce((a, b) => a + b, 0); let r = Math.random() * tot, k = 0; while (r > w[k]) { r -= w[k]; k++; }
+    const c = use[Math.min(k, use.length - 1)]; out.push(byCat[c].pop()); cnt[c] = (cnt[c] || 0) + 1;
+  }
+  save.qSeen = [...(save.qSeen || []), ...out.map(q => q.id)].slice(-150); persist();
+  return out;
+}
+RENDER.sQuiz = () => { $('#qVe').textContent = fmt(save.ve); quizStart(); }; // 開くたびに新しい5問で1問目から
+function quizStart() {
+  const box = $('#quizBox'); Q = null; box.innerHTML = '<div class="qnum">問題を​よみこみ中…</div>';
+  quizLoad().then(() => { if (cur !== 'sQuiz') return; Q = { i: 0, ok: 0, list: quizPick(), answered: false, done: false, paid: false }; quizRender(); })
+    .catch(() => { if (cur !== 'sQuiz') return; box.innerHTML = '<div class="qtext">問題を​読みこめませんでした。<br>通信を​たしかめて​もう一度​ためしてください。</div><button class="btn main" id="qRetry">もう一度</button>'; $('#qRetry').onclick = () => quizStart(); });
+}
+async function quizFinish() {
+  if (Q.paid) return; Q.paid = true; const amt = QUIZ_PAY[Q.ok] || 0;
+  save.quizTier += Q.ok; // ミッションは最後まで解いたときだけ数える
+  if (amt > 0) await gainReward('quiz', Q.ok, amt); else persist();
+  if (cur === 'sQuiz') $('#qVe').textContent = fmt(save.ve);
+}
 function quizRender() {
   const box = $('#quizBox');
   if (Q.done) {
-    box.innerHTML = `<div class="qtext" style="text-align:center">結果：5問中 <b>${Q.ok}</b> 問正解！<br><small>獲得 <i class="ve"></i>${Q.ok * 20 + (Q.ok === 5 ? 100 : 0)}</small></div>
-    <button class="btn main" id="qAgain">もう一度</button><button class="btn" data-home>ホームへ</button>`;
+    const amt = QUIZ_PAY[Q.ok] || 0;
+    box.innerHTML = `<div class="qres"><div class="qnum">けっか</div><div class="qstars">${[0, 1, 2, 3, 4].map(i => `<i class="${i < Q.ok ? 'on' : ''}"></i>`).join('')}</div><div class="qtext" style="text-align:center">5問中 <b>${Q.ok}</b> 問正解！<br><span class="qgain"><i class="ve"></i>${fmt(amt)} ゲット</span></div></div>
+    <button class="btn main" id="qAgain">新しい5問に​ちょうせん</button><button class="btn" data-home>ホームへ</button>`;
     $('#qAgain').onclick = () => { se(700); quizStart(); }; box.querySelector('[data-home]').onclick = () => show('sHome'); return;
   }
-  const q = Q.list[Q.i];
-  box.innerHTML = `<div class="qnum">第${Q.i + 1}問 / 5</div><div class="qtext">${q.img ? `<img src="${icon(q.img)}" style="width:64px;float:right" alt="">` : ''}${q.q}</div>
-  <div class="qopts">${q.ops.map(o => `<button class="qopt" data-id="${esc(o.id)}">${V[o.id] ? `<img src="${icon(o.id)}" alt="">` : ''}${o.t}</button>`).join('')}</div><div id="qExp"></div>`;
+  const q = Q.list[Q.i], ox = q.type === 'ox';
+  box.innerHTML = `<div class="qhead"><span class="qnum">第${Q.i + 1}問 / 5</span><span class="qtag">${QCAT[q.cat] || ''}</span></div><div class="qtext">${qEsc(q.q)}</div>
+  <div class="qopts ${ox ? 'ox' : ''}">${q.ops.map((o, i) => `<button class="qopt" data-i="${i}">${ox ? `<span class="qoxb">${qEsc(o)}</span>` : qEsc(o)}</button>`).join('')}</div><div id="qExp"></div>`;
   box.querySelectorAll('.qopt').forEach(b => b.onclick = () => {
-    if (Q.answered) return; Q.answered = true; const ok = b.dataset.id === q.ans;
-    box.querySelectorAll('.qopt').forEach(x => { if (x.dataset.id === q.ans) x.classList.add('ok'); });
-    if (ok) { Q.ok++; if (!NET.on) save.ve += 20; save.quizTier++; se(880, .12); setTimeout(() => se(1175, .15), 100); } else { b.classList.add('ng'); se(220, .25, 'sawtooth', .05); }
-    if (Q.i === 4) { if (NET.on) gainReward('quiz', Q.ok, 0).then(() => { $('#qVe').textContent = fmt(save.ve); }); else if (Q.ok === 5) save.ve += 100; }
-    persist(); $('#qVe').textContent = fmt(save.ve);
-    $('#qExp').innerHTML = `<div class="qexp">${ok ? '⭕ せいかい！' : '❌ ざんねん'}<br>${q.exp}</div><button class="btn main" id="qNext" style="width:100%;margin-top:10px">${Q.i < 4 ? '次の問題' : '結果を見る'}</button>`;
-    $('#qNext').onclick = () => { se(600); Q.answered = false; if (Q.i < 4) Q.i++; else Q.done = true; quizRender(); };
+    if (Q.answered) return; Q.answered = true; const ok = +b.dataset.i === q.ans;
+    box.querySelectorAll('.qopt').forEach(x => { x.disabled = true; if (+x.dataset.i === q.ans) x.classList.add('ok'); });
+    if (ok) { Q.ok++; se(880, .12); setTimeout(() => se(1175, .15), 100); } else { b.classList.add('ng'); se(220, .25, 'sawtooth', .05); }
+    if (Q.i === 4) quizFinish();
+    $('#qExp').innerHTML = `<div class="qexp"><div class="qjudge ${ok ? 'ok' : 'ng'}">${ok ? '〇 せいかい！' : '× ざんねん'}</div><p>${qEsc(q.exp)}</p><div class="qfigs">${(q.figs || []).map(qFig).join('')}</div>${q.src ? `<div class="qsrc">出典：${qEsc(q.src)}</div>` : ''}</div><button class="btn main" id="qNext" style="width:100%;margin-top:10px">${Q.i < 4 ? '次の問題' : '結果を見る'}</button>`;
+    $('#qExp').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('#qNext').onclick = () => { se(600); Q.answered = false; if (Q.i < 4) Q.i++; else Q.done = true; quizRender(); box.closest('.scroll').scrollTop = 0; };
   });
 }
 
@@ -1080,26 +1261,42 @@ function quizRender() {
  * オンライン／フレンド：週間（日曜15:01リセット）・月間（8日15:01リセット）・自己ベスト（全期間）。サーバーで計算
  * 端末内：今までどおり（自分の記録／マイ野菜別） */
 let rScope = 'online', rPer = 'week', rTab = 'all';
+// 順位の見た目（12/09）：1〜3位は金・銀・銅の王冠、4〜10位は青、11〜30位は薄い黄色、31位から白
+const rkCls = n => n === 1 ? 'g1' : n === 2 ? 'g2' : n === 3 ? 'g3' : n <= 10 ? 'top10' : n <= 30 ? 'top30' : '';
+const rkNo = n => n <= 3 ? `<span class="no crown c${n}"><i>${n}</i></span>` : `<span class="no">${n}</span>`;
+const RK_PAY = { month: [100000, 90000, 80000, 65000, 50000, 30000], week: [30000, 20000, 10000, 5000, 3000, 2000] };
+function rankRewardModal() {
+  const lab = ['1位', '2位', '3位', '4〜10位', '11〜30位', '31位から'];
+  openModal(`<div class="rmHead"><h3>ランキング報酬</h3><button class="rmX" aria-label="とじる">×</button></div>
+    <p class="rwCond">オンラインランキングの\u200b<b>週間・月間</b>が\u200b更新（リセット）されたとき、\u200b<b>その期間に\u200b5回以上\u200bプレイ</b>した人に\u200b順位に\u200bおうじて\u200b届きます。</p>
+    <table class="rwT"><thead><tr><th>順位</th><th>月間</th><th>週間</th></tr></thead><tbody>${lab.map((l, i) => `<tr class="${rkCls([1, 2, 3, 4, 11, 31][i])}"><td>${l}</td><td><i class="ve"></i>${fmt(RK_PAY.month[i])}</td><td><i class="ve"></i>${fmt(RK_PAY.week[i])}</td></tr>`).join('')}</tbody></table>
+    <p class="rwNote">報酬は\u200bホームの\u200b「受取箱」に\u200b届きます（つぎに\u200bひらいたとき）。<br>同じ点数なら、\u200bあとから\u200bその点数を\u200b出した人が\u200b上の順位です。<br>週間：毎週日曜15:01／\u200b月間：毎月8日15:01に\u200b更新</p>`);
+  $('#modalBody .rmX').onclick = () => { se(500); closeModal(); };
+}
 const jstText = iso => { if (!iso) return ''; const d = new Date(new Date(iso).getTime() + 9 * 3600e3); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${'日月火水木金土'[d.getUTCDay()]}）${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
 function tabRow(el, list, curv, set) { el.innerHTML = ''; list.forEach(([id, n]) => { const b = document.createElement('button'); b.className = curv === id ? 'on' : ''; b.textContent = n; b.onclick = () => { set(id); se(600); RENDER.sRank(); }; el.appendChild(b); }); }
 RENDER.sRank = async () => {
+  $('#bRankRw').onclick = () => { se(650); rankRewardModal(); };
   tabRow($('#rTabs'), [['online', 'オンライン'], ['friends', 'フレンド'], ['local', '端末内']], rScope, v => rScope = v);
   const L = $('#rList'), note = $('#rNote');
   if (rScope === 'local') {
-    tabRow($('#rPer'), [['all', '自分の記録'], ['vege', 'マイ野菜別']], rTab, v => rTab = v); note.textContent = 'この端末で遊んだ記録';
+    tabRow($('#rPer'), [['all', '自分の記録'], ['vege', 'マイ野菜別']], rTab, v => rTab = v); note.textContent = 'この端末で遊んだ記録'; $('#rElig').innerHTML = '';
     let rows = save.scores.slice();
     if (rTab === 'vege') { const m = {}; rows.forEach(s => { if (!m[s.my] || m[s.my].score < s.score) m[s.my] = s; }); rows = Object.values(m).sort((a, b) => b.score - a.score); }
-    L.innerHTML = rows.length ? rows.slice(0, 20).map((s, i) => `<div class="rrow"><span class="no">${i + 1}</span><img src="${icon(s.my)}" alt=""><span>${V[s.my] ? V[s.my].name : ''}<small>${s.date}</small></span><span class="sc">${fmt(s.score)}</span></div>`).join('') : '<p class="note">まだ記録がありません。あそんでみよう！</p>';
+    L.innerHTML = rows.length ? rows.slice(0, 20).map((s, i) => `<div class="rrow ${rkCls(i + 1)}">${rkNo(i + 1)}<img src="${icon(s.my)}" alt=""><span>${V[s.my] ? V[s.my].name : ''}<small>${s.date}</small></span><span class="sc">${fmt(s.score)}</span></div>`).join('') : '<p class="note">まだ記録がありません。あそんでみよう！</p>';
     return;
   }
   tabRow($('#rPer'), [['week', '週間'], ['month', '月間'], ['best', '自己ベスト']], rPer, v => rPer = v);
+  $('#rElig').innerHTML = '';
   if (!NET.on) { note.textContent = ''; L.innerHTML = offlineNote(); return; }
   note.textContent = '読み込み中…'; L.innerHTML = '';
   const key = rScope + rPer;
   try {
     const r = await rpc('vl_ranking', { p_scope: rScope, p_period: rPer }); if (cur !== 'sRank' || rScope + rPer !== key) return;
     note.textContent = rPer === 'best' ? 'これまでの最高スコアで比べます' : `${rPer === 'week' ? '週間' : '月間'}：${jstText(r.start)} から ／ 次のリセット ${jstText(r.next)}`;
-    const row = x => `<div class="rrow${x.me ? ' me' : ''}"><span class="no">${x.rank}</span>${x.my && V[x.my] ? `<img src="${icon(x.my)}" alt="">` : '<span style="width:40px"></span>'}<span>${esc(x.name)}${x.me ? '<small>あなた</small>' : ''}</span><span class="sc">${fmt(x.score)}</span></div>`;
+    const row = x => `<div class="rrow ${rkCls(x.rank)}${x.me ? ' me' : ''}">${rkNo(x.rank)}${x.my && V[x.my] ? `<img src="${icon(x.my)}" alt="">` : '<span style="width:40px"></span>'}<span>${esc(x.name)}${x.me ? '<small>あなた</small>' : ''}</span><span class="sc">${fmt(x.score)}</span></div>`;
+    if (rScope === 'online' && rPer !== 'best' && r.need) { const left = Math.max(0, r.need - (r.plays || 0)), pn = rPer === 'week' ? '週間' : '月間';
+      $('#rElig').innerHTML = left ? `<span class="elig">${pn}：あと<b>${left}</b>回で\u200b報酬獲得</span>` : `<span class="elig ok">${pn}：報酬獲得</span>`; }
     const inTop = r.rows.some(x => x.me);
     L.innerHTML = (r.rows.length ? r.rows.map(row).join('') : `<p class="note">${rScope === 'friends' ? 'フレンドを登録すると、ここで競えます' : 'まだ記録がありません'}</p>`)
       + (!inTop && r.mine ? `<p class="note">あなたの順位</p>${row({ rank: r.mine.rank, name: save.name || 'あなた', my: save.my, score: r.mine.score, me: true })}` : '');
@@ -1114,14 +1311,15 @@ const itemsHTML = items => items.map(it => `<span class="lItem"><img src="${icon
 RENDER.sShop = async () => {
   $('#sVe').textContent = fmt(save.ve);
   const tabs = $('#shTabs'); tabs.innerHTML = '';
-  [['mine', '自分の売り場'], ['friend', 'フレンドの売り場'], ['mail', `受け取り箱${NET.mail ? `（${NET.mail}）` : ''}`]].forEach(([id, n]) => { const b = document.createElement('button'); b.className = shTab === id ? 'on' : ''; b.textContent = n; b.onclick = () => { shTab = id; shFriend = null; se(600); RENDER.sShop(); }; tabs.appendChild(b); });
+  if (shTab === 'mail') shTab = 'mine';
+  [['mine', '自分の売り場'], ['friend', 'フレンドの売り場']].forEach(([id, n]) => { const b = document.createElement('button'); b.className = shTab === id ? 'on' : ''; b.textContent = n; b.onclick = () => { shTab = id; shFriend = null; se(600); RENDER.sShop(); }; tabs.appendChild(b); });
   const box = $('#shBox');
   if (!NET.on) { box.innerHTML = offlineNote(); return; }
   box.innerHTML = '<p class="note">読み込み中…</p>'; const tab = shTab;
   try {
     if (tab === 'mine') {
       const r = await rpc('vl_list_mine'); if (cur !== 'sShop' || shTab !== tab) return;
-      box.innerHTML = `<div class="shHead"><b>売り場 ${r.open.length} / 10 枠</b><button class="btn orange" id="bSell" ${r.open.length >= 10 ? 'disabled' : ''}>＋ 出品する</button></div>
+      box.innerHTML = `<p class="shMailNote">売れた\u200bお金（Ve）は\u200bホームの\u200b「受取箱」に\u200b届きます</p><div class="shHead"><b>売り場 ${r.open.length} / 10 枠</b><button class="btn orange" id="bSell" ${r.open.length >= 10 ? 'disabled' : ''}>＋ 出品する</button></div>
         ${r.open.length ? r.open.map(l => `<div class="lCard"><div class="lItems">${itemsHTML(l.items)}</div><div class="lFoot"><span class="lPrice"><i class="ve"></i>${fmt(l.price)}</span><button class="mini" data-cancel="${l.id}">取り下げ</button></div></div>`).join('') : '<p class="note">まだ出品していません。被った野菜を売りに出そう！</p>'}
         ${r.sold.length ? `<h4 class="shH4">売れたもの</h4>${r.sold.map(l => `<div class="lCard sold"><div class="lItems">${itemsHTML(l.items)}</div><div class="lFoot"><span>${esc(l.buyer || '')} さん</span><span class="lPrice"><i class="ve"></i>${fmt(l.price)}</span></div></div>`).join('')}` : ''}`;
       $('#bSell').onclick = () => { sellSel = {}; sellModal(); };
@@ -1149,10 +1347,6 @@ RENDER.sShop = async () => {
             if (!r2.ok) { toast(errMsg(r2)); se(220, .2, 'sawtooth', .05); } else { applyState(r2.state); se(880, .12); setTimeout(() => se(1320, .2), 90); toast(`買いました！ ${r2.got.map(g => (V[g.id] ? V[g.id].name : g.id) + (g.new ? '（NEW）' : '')).join('・')}`); } }
           catch (e) { closeModal(); toast(errMsg()); } RENDER.sShop(); };
       });
-    } else {
-      const ml = await rpc('vl_mail_list'); if (cur !== 'sShop' || shTab !== tab) return;
-      box.innerHTML = ml.length ? `<div class="shHead"><b>受け取れるVe：<i class="ve"></i>${fmt(ml.reduce((a, m) => a + m.ve, 0))}</b><button class="btn main" id="bClaim">まとめて受け取る</button></div>${ml.map(m => `<div class="lCard"><div class="lFoot"><span>${esc(m.note)}<small style="display:block;color:var(--sub)">${jstText(m.at)}</small></span><span class="lPrice"><i class="ve"></i>${fmt(m.ve)}</span></div></div>`).join('')}` : '<p class="note">受け取り箱は空です</p>';
-      const bc = $('#bClaim'); if (bc) bc.onclick = async () => { bc.disabled = true; try { const r = await rpc('vl_mail_claim'); applyState(r.state); se(880, .12); setTimeout(() => se(1320, .25), 100); toast(`${fmt(r.amount)}Ve 受け取りました`); } catch (e) { toast(errMsg()); } RENDER.sShop(); };
     }
   } catch (e) { box.innerHTML = '<p class="note">読み込めませんでした</p>'; }
 };
@@ -1327,7 +1521,7 @@ function startGame(items) {
   types = [save.my, ...others.slice(0, items.five ? 3 : 4)];
   const mv = V[save.my];
   G = { pieces: [], chain: [], score: 0, time: items.time ? 65 : 60, ve: 0, fever: 0, feverT: 0, feverCount: 0, skill: 0, skillUses: 0, combo: 0, maxCombo: 0, lastAct: -9,
-    freezeT: 0, x2T: 0, bombs: 0, maxChain: 0, myCleared: 0, cleared: 0, vcCleared: 0, greenCleared: 0, state: 'ready', readyT: 1.7 /* READY→STARTを短く（以前は3.2秒） */, bd: { raw: 0, chain: 0, fever: 0, sl: 0, my: 0, item: 0 }, parts: [], texts: [], fx: [], bq: [], items,
+    freezeT: 0, x2T: 0, bombs: 0, maxChain: 0, myCleared: 0, cleared: 0, vcCleared: 0, greenCleared: 0, state: 'ready', readyT: 2.6 /* READY→START：唐突すぎないように少し長め（12/08 アプリ版と同じ） */, bd: { raw: 0, chain: 0, fever: 0, sl: 0, my: 0, item: 0 }, parts: [], texts: [], fx: [], bq: [], items,
     elapsed: 0, paused: false, ended: false, windCd: 0, winds: 0, goShown: false, lbShown: false, need: RI[mv.rarity].need, base: RI[mv.rarity].base, pw: skillPower(save.my) };
   const cols = Math.max(4, Math.floor(W / (2.05 * R)));
   for (let i = 0; i < N; i++) { const c = i % cols, row = Math.floor(i / cols); addPiece(randType(), R + c * (W - 2 * R) / (cols - 1) + (Math.random() - .5) * 4, H - R - row * R * 1.9); }
@@ -1389,7 +1583,7 @@ function update(dt) {
   for (const f of G.fx) { f.life -= dt; if (f.k === 'roll') f.t = 1 - f.life / f.max; } G.fx = G.fx.filter(f => f.life > 0);
   for (const q of G.bq) q.t -= dt; const ready = G.bq.filter(q => q.t <= 0); G.bq = G.bq.filter(q => q.t > 0); ready.forEach(q => explode(q.p));
   switch (G.state) {
-    case 'ready': G.readyT -= dt; if (G.readyT < .7 && !G.goShown) { G.goShown = true; banner('START!'); se(1000, .2); } if (G.readyT <= 0) { G.state = 'play'; G.tipT = 0; $('#tipBar').style.opacity = 0; } break; // 豆知識はREADY中だけ（プレイの邪魔にならないように）
+    case 'ready': G.readyT -= dt; if (G.readyT < .9 && !G.goShown) { G.goShown = true; banner('START!'); se(1000, .2); } if (G.readyT <= 0) { G.state = 'play'; G.tipT = 0; $('#tipBar').style.opacity = 0; } break; // 豆知識はREADY中だけ（プレイの邪魔にならないように）
     case 'play':
       if (G.tipT > 0) { G.tipT -= dt; if (G.tipT <= 0) $('#tipBar').style.opacity = 0; }
       if (G.cut) cutTick(dt); // スキル演出中はタイマーを止める
