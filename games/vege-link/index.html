@@ -119,7 +119,9 @@
   <div class="topbar"><button class="back" data-back>← もどる</button><h2>設定</h2><div style="width:70px"></div></div>
   <div class="scroll" style="padding-top:6px">
     <div class="setRow">BGM<button class="toggle" id="tBgm"></button></div>
+    <div class="setRow vol"><span>BGMの音量</span><input type="range" id="vBgm" min="0" max="100" step="5" aria-label="BGMの音量"><b id="vBgmN">100%</b></div>
     <div class="setRow">効果音<button class="toggle" id="tSe"></button></div>
+    <div class="setRow vol"><span>効果音の音量</span><input type="range" id="vSe" min="0" max="100" step="5" aria-label="効果音の音量"><b id="vSeN">100%</b></div>
     <button class="setRow setBtn" id="bTitle">タイトルへ</button>
     <div class="setRow col" id="giftRow"><b>ギフトコード</b><div class="giftIn"><input id="iGift" maxlength="24" placeholder="コードを入力" autocomplete="off" autocapitalize="characters"><button class="btn main sm" id="bGift">受け取る</button></div><small id="giftNote">お知らせなどで配られるコードを入れると、Veや野菜・アイテムがもらえます（1つのコードは1回だけ）。</small></div>
     <div class="onlineBox" id="onlineBox"></div>

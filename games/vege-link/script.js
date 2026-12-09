@@ -105,12 +105,15 @@ async function gainReward(kind, n, localAmt) {
 
 /* ========== サウンド（効果音とBGMをプログラムで作る） ========== */
 const AU = { ctx: null, se: null, bgm: null, noise: null };
+// 音量（2026-12-09 夜）：設定のスライダー。0〜1（0〜100%）。BGMは元の大きさ .55 にかける
+const volOf = k => { const v = +save[k]; return isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; };
+function applyVol() { if (!AU.ctx) return; const t = AU.ctx.currentTime; AU.se.gain.setTargetAtTime(volOf('seVol'), t, .03); AU.bgm.gain.setTargetAtTime(.55 * volOf('bgmVol'), t, .03); }
 function ac() {
   if (!AU.ctx) {
     try {
       AU.ctx = new (window.AudioContext || window.webkitAudioContext)();
-      AU.se = AU.ctx.createGain(); AU.se.gain.value = 1; AU.se.connect(AU.ctx.destination);
-      AU.bgm = AU.ctx.createGain(); AU.bgm.gain.value = .55; AU.bgm.connect(AU.ctx.destination);
+      AU.se = AU.ctx.createGain(); AU.se.gain.value = volOf('seVol'); AU.se.connect(AU.ctx.destination);
+      AU.bgm = AU.ctx.createGain(); AU.bgm.gain.value = .55 * volOf('bgmVol'); AU.bgm.connect(AU.ctx.destination);
       const b = AU.ctx.createBuffer(1, AU.ctx.sampleRate * .2, AU.ctx.sampleRate), d = b.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; AU.noise = b;
     } catch (e) { AU.ctx = null; }
@@ -263,7 +266,7 @@ function path(g, d) { // 簡易SVGパス（M L Q Z のみ・単位はR）
 function drawVeg(g, id, x, y, R) {
   const v = V[id], L = v.look, S = SHAPES[L.shape] || SHAPES.round, body = L.body, light = L.light || shade(body, .5), dark = shade(body, -.32);
   g.save(); g.translate(x, y); g.scale(R, R); g.lineCap = 'round'; g.lineJoin = 'round';
-  const OUT = 'rgba(60,40,20,.38)', LW = .055;
+  const OUT = 'rgba(70,40,18,.55)', LW = .06; // 2026-12-09 夜：ふちを少しはっきり（シールのような見やすさ）
   const E = (ex, ey, rx, ry, rot, fill, st = true) => { g.beginPath(); g.ellipse(ex, ey, rx, ry, rot || 0, 0, 7); g.fillStyle = fill; g.fill(); if (st) { g.strokeStyle = OUT; g.lineWidth = LW; g.stroke(); } };
   // 模様の線は「彫り」：暗い線は溝（下に光の縁＋太く濃い線）、明るい線は盛り上がり（下に影）にして立体的に見せる
   let GROOVE = false;
@@ -337,7 +340,8 @@ function drawVeg(g, id, x, y, R) {
   if (L.edge) { bodyPath(); g.setLineDash(L.edge === 'frilly' ? [.1, .06] : L.edge === 'lobed' ? [.22, .14] : [.08, .08]); g.lineWidth = L.edge === 'serrate' ? .14 : .22; g.strokeStyle = shade(body, -.08); g.stroke(); g.setLineDash([]); }
   // 体の色：左上の明るい色 → 本来の色 → 右下の影の3段グラデーション（色の差がはっきり出るように）
   const grd = g.createRadialGradient(-.32, -.38, .06, -.05, -.05, 1.18); grd.addColorStop(0, light); grd.addColorStop(.55, body); grd.addColorStop(1, shade(body, L.gloss ? -.34 : -.22));
-  bodyPath(); g.fillStyle = grd; g.fill(); g.strokeStyle = OUT; g.lineWidth = LW; g.stroke();
+  // ふちは先に太くかいてから中をぬる：重なった形（いもなど）の内側に線が出ず、外側だけきれいなふちになる（2026-12-09 夜）
+  bodyPath(); g.strokeStyle = OUT; g.lineWidth = LW * 2; g.stroke(); g.fillStyle = grd; g.fill();
   // ---- もよう（体の中だけ） ----
   g.save(); bodyPath(); g.clip();
   if (L.band) { g.fillStyle = L.band; g.fillRect(-1.2, -1.3, 2.4, .95); }
@@ -411,10 +415,21 @@ function drawVeg(g, id, x, y, R) {
   if (L.top === 'cap') { g.beginPath(); g.moveTo(-.6, -.62); for (let i = 0; i <= 6; i++) g.lineTo(-.6 + i * .2, i % 2 ? -.38 : -.6); g.lineTo(.3, -.95); g.lineTo(-.3, -.95); g.closePath(); g.fillStyle = '#2f4d2a'; g.fill(); g.strokeStyle = OUT; g.lineWidth = LW; g.stroke(); ln([0, -.95, .08, -1.22], '#2f4d2a', .12); }
   g.restore();
   // ---- かお ----
-  const hw = S.hw, fy = S.face, ex = Math.min(.3, hw * .5), bx = Math.min(.56, hw - .1), es = hw < .5 ? .8 : 1, dk = lum(S.under ? (L.stem || body) : L.band ? '#ffffff' : body) < .38;
-  for (const s of [-1, 1]) { if (dk) E(s * ex, fy, .13 * es, .15 * es, 0, '#fff', false); E(s * ex, fy, .085 * es, .11 * es, 0, '#2a1d14', false); E(s * ex - .025, fy - .04, .035, .035, 0, '#fff', false); }
-  g.globalAlpha = .55; E(-bx, fy + .2, .14 * es, .09 * es, 0, '#ff7f97', false); E(bx, fy + .2, .14 * es, .09 * es, 0, '#ff7f97', false); g.globalAlpha = 1;
-  g.strokeStyle = dk ? '#fff' : '#4a2d20'; g.lineWidth = .055 * es; g.beginPath(); g.arc(-.07 * es, fy + .22, .07 * es, 0, Math.PI); g.arc(.07 * es, fy + .22, .07 * es, 0, Math.PI); g.stroke();
+  // 2026-12-09 夜：顔を大きく・低めに。うるっとした大きな目（2つの光）、やわらかいほっぺ、小さな口で、かわいさ（アピール）を強く
+  const hw = S.hw, fy = S.face + .08, es = hw < .5 ? .82 : 1, ex = Math.min(.32, hw * .5) * (hw < .5 ? .95 : 1), bx = Math.min(.58, hw - .08), dk = lum(S.under ? (L.stem || body) : L.band ? '#ffffff' : body) < .38;
+  for (const s of [-1, 1]) {
+    const cx = s * ex, rx = .118 * es, ry = .15 * es;
+    if (dk) E(cx, fy, rx + .045 * es, ry + .045 * es, 0, '#fff', false); // 暗い色の野菜は白いふち
+    const eg = g.createLinearGradient(0, fy - ry, 0, fy + ry); eg.addColorStop(0, '#120c08'); eg.addColorStop(.7, '#3a2618'); eg.addColorStop(1, '#6a4428');
+    g.beginPath(); g.ellipse(cx, fy, rx, ry, 0, 0, 7); g.fillStyle = eg; g.fill();
+    E(cx - rx * .32, fy - ry * .38, rx * .42, rx * .42, 0, '#fff', false);  // 大きな光
+    E(cx + rx * .38, fy + ry * .42, rx * .2, rx * .2, 0, 'rgba(255,255,255,.85)', false); // 小さな光
+  }
+  { const cy = fy + .2 * es; for (const s of [-1, 1]) { const ck = g.createRadialGradient(s * bx, cy, 0, s * bx, cy, .17 * es); ck.addColorStop(0, 'rgba(255,105,135,.78)'); ck.addColorStop(1, 'rgba(255,110,140,0)'); g.fillStyle = ck; g.beginPath(); g.ellipse(s * bx, cy, .17 * es, .12 * es, 0, 0, 7); g.fill(); } }
+  // 口：小さな「ω」。ほんのり開いた口の中に舌
+  { const my = fy + .17 * es, w = .065 * es; g.beginPath(); g.moveTo(-w * 1.9, my); g.quadraticCurveTo(-w, my + w * 1.5, 0, my + .01); g.quadraticCurveTo(w, my + w * 1.5, w * 1.9, my); g.quadraticCurveTo(0, my + w * 2.6, -w * 1.9, my); g.closePath();
+    g.fillStyle = dk ? '#fff' : '#6a3020'; g.fill(); g.save(); g.clip(); g.fillStyle = '#ff8a8a'; g.beginPath(); g.ellipse(0, my + w * 1.9, w * 1.1, w * .7, 0, 0, 7); g.fill(); g.restore();
+    g.strokeStyle = dk ? '#fff' : '#4a2216'; g.lineWidth = .04 * es; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-w * 1.9, my); g.quadraticCurveTo(-w, my + w * 1.5, 0, my + .01); g.quadraticCurveTo(w, my + w * 1.5, w * 1.9, my); g.stroke(); }
   g.restore();
 }
 
@@ -452,6 +467,17 @@ function drawBomb(g, kind, x, y, R, lv = 1, bx = 0) {
   g.restore();
 }
 const iconCache = {};
+// アイコンのつや（2026-12-09 夜）：ぬった形の中だけに、上は明るく・下は少し暗いグラデーションと、上のほうに白い光の帯をのせる（ぷっくりした立体感）
+function gloss(g) {
+  g.save(); g.clip();
+  const gr = g.createLinearGradient(0, 0, 0, 120); gr.addColorStop(0, 'rgba(255,255,255,.42)'); gr.addColorStop(.42, 'rgba(255,255,255,.06)'); gr.addColorStop(.6, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(60,30,10,.22)');
+  g.fillStyle = gr; g.fillRect(0, 0, 120, 120); g.restore();
+}
+// 仕上げ：アイコン全体の下にやわらかい影をつける（浮いて見える）
+function iconFinish(c) {
+  const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const g = o.getContext('2d'), k = c.width / 120;
+  g.shadowColor = 'rgba(70,40,15,.35)'; g.shadowOffsetY = 4 * k; g.shadowBlur = 5 * k; g.drawImage(c, 0, 0, c.width, c.height, c.width * .02, 0, c.width * .96, c.height * .96); return o;
+}
 function icon(id) {
   if (iconCache[id]) return iconCache[id];
   const c = document.createElement('canvas'); c.width = c.height = 200; drawVeg(c.getContext('2d'), id, 100, 112, 60);
@@ -642,7 +668,7 @@ function menuIcon(id, size = 120) {
   const key = 'mi:' + id + ':' + size; if (iconCache[key]) return iconCache[key];
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); g.scale(size / 120, size / 120);
   const ol = '#3b3226'; g.lineJoin = g.lineCap = 'round'; g.lineWidth = 5; g.strokeStyle = ol;
-  const blob = (f, fill) => { g.beginPath(); f(); g.fillStyle = fill; g.fill(); g.stroke(); };
+  const blob = (f, fill) => { g.beginPath(); f(); g.fillStyle = fill; g.fill(); gloss(g); g.stroke(); };
   const rr = (x, y, w, h, r) => g.roundRect(x, y, w, h, r);
   const leaf = (x, y, s, rot) => { g.save(); g.translate(x, y); g.rotate(rot); blob(() => g.ellipse(0, 0, 14 * s, 7 * s, 0, 0, 7), '#5fb262'); g.lineWidth = 2.5; g.beginPath(); g.moveTo(-10 * s, 0); g.lineTo(10 * s, 0); g.stroke(); g.lineWidth = 5; g.restore(); };
   switch (id) {
@@ -696,12 +722,13 @@ function menuIcon(id, size = 120) {
       g.lineWidth = 3; g.strokeStyle = 'rgba(90,50,20,.5)'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(26, 64 + i * 14); g.lineTo(94, 64 + i * 14); g.stroke(); } g.strokeStyle = ol; g.lineWidth = 5;
       blob(() => rr(46, 70, 28, 36, 4), '#7a4a1a'); g.beginPath(); g.moveTo(46, 70); g.lineTo(74, 106); g.moveTo(74, 70); g.lineTo(46, 106); g.lineWidth = 3; g.stroke(); g.lineWidth = 5;
       break;
-    case 'mail': // 封筒
+    case 'mail': // 封筒（ふたと、葉っぱのシール）
       blob(() => rr(12, 28, 96, 66, 10), '#fff8e7');
-      g.beginPath(); g.moveTo(16, 34); g.lineTo(60, 66); g.lineTo(104, 34); g.stroke();
+      blob(() => { g.moveTo(14, 34); g.lineTo(60, 70); g.lineTo(106, 34); g.quadraticCurveTo(106, 28, 98, 28); g.lineTo(22, 28); g.quadraticCurveTo(14, 28, 14, 34); g.closePath(); }, '#ffe3a8');
+      blob(() => g.arc(60, 66, 12, 0, 7), '#ff6b6b'); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(60, 72); g.bezierCurveTo(50, 64, 54, 56, 60, 61); g.bezierCurveTo(66, 56, 70, 64, 60, 72); g.fill();
       break;
   }
-  return iconCache[key] = c.toDataURL();
+  return iconCache[key] = iconFinish(c).toDataURL();
 }
 function homeMenuIcons() { document.querySelectorAll('#sHome img[data-mi]').forEach(im => { if (!im.src) im.src = menuIcon(im.dataset.mi); }); }
 /* ========== 遊び方（絵のカードで見せる。点数の仕組みなど裏側の話は載せない） ========== */
@@ -1008,6 +1035,9 @@ function gacha3D(ov, best, topId, end, th = 'normal') {
   const sc = new T.Scene(), cam = new T.PerspectiveCamera(38, w / h, .1, 60);
   sc.fog = new T.Fog(0x0d1a0b, 7, 16);
   sc.add(new T.HemisphereLight(0xfff1cc, 0x23331a, .75)); const dl = new T.DirectionalLight(0xfff6e0, .7); dl.position.set(3, 6, 4); sc.add(dl);
+  // 2026-12-09 夜：つや感。映りこみの景色（上が明るく地平線が光る）と、うしろからのふちの光で、立体の陰影とつやを出す
+  try { sc.environment = envMap3D(rd); } catch (e) { }
+  const rimL = new T.DirectionalLight(0xbfe0ff, .65); rimL.position.set(-3, 4, -5); sc.add(rimL);
   const pl = new T.PointLight(0xffffff, .4, 7); pl.position.set(0, 1.6, .8); sc.add(pl);
   const glowC = document.createElement('canvas'); glowC.width = glowC.height = 128; { const g = glowC.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
   const gtex = new T.CanvasTexture(glowC), objs = [];
@@ -1016,12 +1046,12 @@ function gacha3D(ov, best, topId, end, th = 'normal') {
   const ground = add(new T.Mesh(new T.CircleGeometry(9, 48), new T.MeshStandardMaterial({ color: 0x3f6d2b, roughness: 1 }))); ground.rotation.x = -Math.PI / 2;
   const ridges = []; for (let i = -4; i <= 4; i++) { const ridge = add(new T.Mesh(new T.CylinderGeometry(.3, .3, 10, 12), new T.MeshStandardMaterial({ color: 0x5a3a20, roughness: 1 }))); ridge.rotation.z = Math.PI / 2; ridge.position.set(0, -.12, -2.2 - (i + 4) * .9); ridges.push(ridge); }
   // 植木鉢
-  const potMat = new T.MeshStandardMaterial({ color: 0xc8643b, roughness: .75, side: T.DoubleSide });
+  const potMat = new T.MeshPhysicalMaterial({ color: 0xc8643b, roughness: .4, clearcoat: .9, clearcoatRoughness: .12, envMapIntensity: .6, side: T.DoubleSide }); // 釉薬をかけたような鉢
   const pot = add(new T.Mesh(new T.CylinderGeometry(1, .74, 1, 40, 1, true), potMat)); pot.position.y = .5;
   const rim = add(new T.Mesh(new T.TorusGeometry(1.02, .1, 12, 48), potMat)); rim.rotation.x = Math.PI / 2; rim.position.y = 1;
   const soil = add(new T.Mesh(new T.CircleGeometry(.98, 40), new T.MeshStandardMaterial({ color: 0x4e321d, roughness: 1 }))); soil.rotation.x = -Math.PI / 2; soil.position.y = .93;
   // たね
-  const seedMat = new T.MeshStandardMaterial({ color: 0x9a6a3c, roughness: .45, emissive: 0x000000 });
+  const seedMat = new T.MeshPhysicalMaterial({ color: 0x9a6a3c, roughness: .3, clearcoat: .7, clearcoatRoughness: .08, envMapIntensity: .35, emissive: 0x000000 }); // つやつやの種
   const seed = add(new T.Mesh(new T.SphereGeometry(.3, 32, 24), seedMat)); const SB = 1.2; seed.position.y = SB;
   const glow = add(new T.Sprite(new T.SpriteMaterial({ map: gtex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: 0 }))); glow.scale.set(2.2, 2.2, 1);
   const flash = add(new T.Sprite(new T.SpriteMaterial({ map: gtex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: 0 })));
@@ -1083,12 +1113,13 @@ function gacha3D(ov, best, topId, end, th = 'normal') {
   const SOW = 1.1, T1 = 1.65, STEP_T = .95, C = 2.6 + STEP_T * best, A = .55, L = .55, POP = C + A + L, HOLD = 1.4;
   let beatT = 0;
   let t = 0, last = performance.now(), raf = 0, tier = -1, popped = false, tick = 0;
-  const setTier = k => { tier = k; col.set(RCOL[k]); msg.textContent = G_MSG[th][k]; hooks.forEach(h => h.tier && h.tier(k)); msg.classList.remove('bump'); void msg.offsetWidth; msg.classList.add('bump'); ov.style.setProperty('--gc', RCOL[k]);
+  let hitStop = 0;
+  const setTier = k => { tier = k; if (k) hitStop = .07 + .02 * k; ov.style.setProperty('--vg', (.25 + .12 * k).toFixed(2)); // 段階が上がった瞬間に少し止める（誇張）＋まわりを暗く（ステージング） col.set(RCOL[k]); msg.textContent = G_MSG[th][k]; hooks.forEach(h => h.tier && h.tier(k)); msg.classList.remove('bump'); void msg.offsetWidth; msg.classList.add('bump'); ov.style.setProperty('--gc', RCOL[k]);
     if (k) { se(440 * Math.pow(2, k / 4), .25, 'triangle', .07); setTimeout(() => se(660 * Math.pow(2, k / 4), .3, 'triangle', .06), 90); gTierFx(ov, k); } };
   const frame = now => {
-    const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; raf = requestAnimationFrame(frame);
-    // カメラ：ゆっくり寄る（スローイン・スローアウト）
-    const cu = EZ.inOut(clamp01(t / (POP + .2))); cam.position.set(Math.sin(t * .25) * .5, 3.6 - cu * .9, 10.5 - cu * 4); cam.lookAt(0, 1.3 + (popped ? .9 : 0) * EZ.out(clamp01((t - POP) / .5)), 0);
+    let dt = Math.min(.05, (now - last) / 1000); last = now; raf = requestAnimationFrame(frame); if (hitStop > 0) { hitStop -= dt; dt = 0; } t += dt;
+    // カメラ：ゆっくり寄る（スローイン・スローアウト）。飛び出す前はぐっと引いて（予備動作）、飛び出すと一気に寄る
+    const cu = EZ.inOut(clamp01(t / (POP + .2))), back = t > C && t < POP + .3 ? .7 * EZ.inOut(clamp01((t - C) / A)) * (1 - EZ.out(clamp01((t - C - A) / (L + .3)))) : 0; cam.position.set(Math.sin(t * .25) * .5, 3.6 - cu * .9 + back * .3, 10.5 - cu * 4 + back); cam.lookAt(0, 1.3 + (popped ? .9 : 0) * EZ.out(clamp01((t - POP) / .5)), 0);
     if (t < SOW) { // 種まき：空から種が落ちてきて、鉢にぽすっと入る
       if (tier < 0) setTier(0);
       const u = t / SOW, fallU = clamp01(u / .7), y = SB + 3.6 * (1 - EZ.in(fallU)), bnc = u > .7 ? Math.sin((u - .7) / .3 * Math.PI) * .25 * (1 - (u - .7) / .3) : 0;
@@ -1119,7 +1150,7 @@ function gacha3D(ov, best, topId, end, th = 'normal') {
       flash.position.set(0, SB + 1.8, 0); flash.material.color.copy(col); flash.material.opacity = Math.max(0, 1 - u * 2.2); flash.scale.setScalar(1 + u * 14);
       // 野菜：ぽんと出て（はね返るように大きくなり）、つぶれと伸びで揺れ戻る
       const sz = 1.7 * EZ.back(clamp01(u / .45)), wob = .22 * Math.exp(-u * 4) * Math.cos(u * 20);
-      veg.scale.set(sz * (1 + wob), sz * (1 - wob), 1); veg.position.set(0, SB + 1.9 + Math.sin(u * 3) * .05, 0);
+      veg.scale.set(sz * (1 + wob), sz * (1 - wob), 1); veg.position.set(0, SB + 1.9 + Math.sin(u * 3) * .05, 0); veg.material.rotation = .14 * Math.exp(-u * 3) * Math.sin(u * 13); // ゆれ戻り（フォロースルー）
       if (u > HOLD + (best >= 3 ? .5 : 0)) { end(); return; } }
     hooks.forEach(h => h.frame && h.frame(t, dt, { tier, popped, C, POP }));
     rd.render(sc, cam);
@@ -1134,6 +1165,12 @@ const skillHtml = v => `<div class="newSk"><span class="newChip">NEW</span><b>${
 /* 結果：SSR以上は全画面のお日さま演出 → カード。
  * 10連：裏向きの10枚を1枚ずつめくる。レア度が高いほど「ため」てからめくる（N 0／R .35／SR .9／SSR 1.5／UR 2.2秒）。タップで早送り。とじるは最後だけ */
 const FLIP_CHARGE = [0, .35, .9, 1.5, 2.2];
+// カードに宝石ときらきらをつける（2026-12-09 夜）
+function luxify(root) {
+  root.querySelectorAll('.pullCard,.mc .mcFace').forEach(el => { if (el.querySelector(':scope > .gem')) return; const k = +(((el.closest('.mc') || el).className.match(/\br(\d)\b/)) || [0, 0])[1];
+    ['tl', 'tr', 'bl', 'br'].concat(k >= 2 ? ['tc'] : []).forEach(p => el.insertAdjacentHTML('beforeend', `<i class="gem ${p}"></i>`));
+    for (let i = 0; i < (k >= 2 ? 2 + k : 0); i++) el.insertAdjacentHTML('beforeend', `<i class="twk" style="left:${8 + Math.random() * 80}%;top:${6 + Math.random() * 80}%;animation-delay:${(Math.random() * 2.4).toFixed(2)}s"></i>`); });
+}
 function showPullResult(ov, res, best, th = 'normal') {
   se(880, .15); setTimeout(() => se(1320, .25), 120);
   const finish = () => { ov.remove(); if (cur === 'sGacha') bgm('gachalist'); };
@@ -1144,18 +1181,19 @@ function showPullResult(ov, res, best, th = 'normal') {
       ov.innerHTML = `<div class="flipWrap"><div class="pullCard flip r${ik}" style="--gc:${RCOL[ik]}"><span class="rar ${ITEM_RAR[it.id]}">${ITEM_RAR[it.id]}</span> <span class="rar itm">アイテム</span><img src="${itemIcon(it.id)}" alt=""><div class="nm">${it.nm}</div><div class="lab">倉庫に​入りました</div>
       <div class="nutPoint">${it.ds}<br><small>プレイの前に​えらぶと、​Veを​使わずに​倉庫から​1つ使います</small></div>
       <button class="btn main" id="pvClose" style="width:100%;margin-top:10px">とじる</button></div></div>`;
-      zwWrap(ov); ov.querySelector('#pvClose').onclick = finish; return;
+      zwWrap(ov); luxify(ov); ov.querySelector('#pvClose').onclick = finish; return;
     }
     if (res.length === 1) {
       const r = res[0], v = V[r.id], nw = isNewLab(r);
       ov.innerHTML = `<div class="flipWrap"><div class="pullCard flip r${RAR.indexOf(v.rarity)}" style="--gc:${RCOL[RAR.indexOf(v.rarity)]}">${nw ? '<span class="newBadge">NEW</span>' : ''}<span class="rar ${v.rarity}">${v.rarity}</span><img src="${icon(r.id)}" alt=""><div class="nm">${v.name}</div>${nw ? skillHtml(v) : `<div class="lab">${r.lab}</div>`}
       <div class="nutPoint">🥕 <b>栄養ポイント</b><br>${nutPoint(v)}</div><div class="nutPoint">原産：${v.origin}／旬：${seasonText(v)}／栽培期間：${v.grow}</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn" id="pvDetail">図鑑で見る</button><button class="btn main" id="pvClose">とじる</button></div></div></div>`;
-      ov.querySelector('#pvDetail').onclick = () => { finish(); openDetail(r.id); };
+      luxify(ov); ov.querySelector('#pvDetail').onclick = () => { finish(); openDetail(r.id); };
       ov.querySelector('#pvClose').onclick = finish; return;
     }
     ov.innerHTML = `<div class="multi seq">${res.map((r, i) => { const k = rkOf(r); if (r.item) { const it = itemOf(r.item), ir = ITEM_RAR[r.item]; return `<div class="mc r${k}" style="--gc:${RCOL[k]}"><div class="mcIn"><div class="mcBack"></div><div class="mcFace"><span class="rar ${ir}">${ir}</span><span class="rar itm sm">アイテム</span><img src="${itemIcon(it.id)}" alt="">${itNm(it.id)}<br><span style="color:var(--leafD)">倉庫へ</span></div></div></div>`; } return `<div class="mc r${k}" style="--gc:${RCOL[k]}"><div class="mcIn"><div class="mcBack"></div><div class="mcFace">${isNewLab(r) ? '<span class="newChip sm">NEW</span>' : ''}<span class="rar ${V[r.id].rarity}">${V[r.id].rarity}</span><img src="${icon(r.id)}" alt="">${V[r.id].name}<br><span style="color:var(--carrotD)">${isNewLab(r) ? '' : r.lab}</span></div></div></div>`; }).join('')}</div>
       <div class="mcNew"></div><div class="mcFoot"><span class="mcHint">タップで​はやおくり</span><button class="btn main hidden" id="pvClose" style="width:60%">とじる</button></div>`;
+    luxify(ov);
     const els = [...ov.querySelectorAll('.mc')]; let i = 0, tm = null, fast = false;
     let ended = false;
     const end = () => { if (ended) return; ended = true;
@@ -1483,7 +1521,7 @@ RENDER.sFriend = async () => {
 let resetArm = false;
 RENDER.sSet = () => {
   $('#iGift').disabled = $('#bGift').disabled = !NET.on; $('#giftNote').textContent = NET.on ? 'お知らせなどで配られるコードを入れると、Veや野菜・アイテムがもらえます（1つのコードは1回だけ）。' : 'ギフトコードはオンラインのときに使えます。';
-  $('#tBgm').classList.toggle('on', save.bgm); $('#tSe').classList.toggle('on', save.se); 
+  $('#tBgm').classList.toggle('on', save.bgm); $('#tSe').classList.toggle('on', save.se); $('#vBgm').value = Math.round(volOf('bgmVol') * 100); $('#vSe').value = Math.round(volOf('seVol') * 100); volLab(); 
   resetArm = false; $('#bReset').textContent = 'データを初期化';
   const ob = $('#onlineBox');
   ob.innerHTML = `<div class="setRow">オンライン<span class="olState ${NET.on ? 'on' : ''}">${esc(NET.msg)}</span></div>` + (NET.on ? `
@@ -1508,6 +1546,11 @@ $('#bGift').onclick = async () => {
   } catch (e) { toast(errMsg(e)); } finally { b.disabled = false; }
 };
 $('#tBgm').onclick = () => { save.bgm = !save.bgm; persist(); RENDER.sSet(); if (save.bgm) { BG.name = null; bgm('home'); } else stopBgm(); };
+// 音量スライダー：動かしている間に音量が変わる。効果音は離したときに試しに鳴らす
+const volLab = () => { $('#vBgmN').textContent = $('#vBgm').value + '%'; $('#vSeN').textContent = $('#vSe').value + '%'; };
+$('#vBgm').oninput = e => { save.bgmVol = e.target.value / 100; applyVol(); volLab(); };
+$('#vSe').oninput = e => { save.seVol = e.target.value / 100; applyVol(); volLab(); };
+$('#vBgm').onchange = () => persist(); $('#vSe').onchange = () => { persist(); se(800); };
 $('#tSe').onclick = () => { save.se = !save.se; persist(); RENDER.sSet(); se(800); };
 // ニックネームを変える（2026-12-09：設定から、プロフの名前の横の鉛筆へ移した）
 function nameModal() {
@@ -1550,16 +1593,31 @@ function itemIcon(id) {
   const key = 'it:' + id; if (iconCache[key]) return iconCache[key];
   const S = 120, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
   const ol = '#3b3226'; g.lineJoin = g.lineCap = 'round'; g.lineWidth = 5; g.strokeStyle = ol;
-  const blob = (f, fill) => { g.beginPath(); f(); g.fillStyle = fill; g.fill(); g.stroke(); };
+  const blob = (f, fill) => { g.beginPath(); f(); g.fillStyle = fill; g.fill(); gloss(g); g.stroke(); };
   const face = (x, y, s = 1) => { g.fillStyle = ol; g.beginPath(); g.arc(x - 9 * s, y, 3.2 * s, 0, 7); g.arc(x + 9 * s, y, 3.2 * s, 0, 7); g.fill(); g.lineWidth = 3; g.beginPath(); g.arc(x, y + 3 * s, 5 * s, .2, Math.PI - .2); g.stroke(); g.lineWidth = 5;
     g.fillStyle = 'rgba(255,120,120,.5)'; g.beginPath(); g.arc(x - 16 * s, y + 6 * s, 4 * s, 0, 7); g.arc(x + 16 * s, y + 6 * s, 4 * s, 0, 7); g.fill(); };
   switch (id) {
-    case 'score': // じょうろ＋しずく
-      blob(() => { g.moveTo(40, 30); g.lineTo(104, 4 + 20); g.lineTo(110, 34); g.lineTo(78, 58); g.closePath(); }, '#ffd23f');
-      blob(() => { g.ellipse(48, 72, 34, 30, 0, 0, 7); }, '#ffc61a');
-      g.beginPath(); g.arc(28, 58, 16, Math.PI * .6, Math.PI * 1.55); g.stroke();
-      blob(() => { g.moveTo(104, 74); g.quadraticCurveTo(114, 92, 104, 100); g.quadraticCurveTo(94, 92, 104, 74); }, '#7fd0ff');
-      face(50, 72); break;
+    case 'score': { // じょうろ＋しずく（2026-12-09 描き直し：取っ手・胴・先にハス口のついた注ぎ口）
+      const tube = (pts, w, col) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.lineWidth = w; g.strokeStyle = col; g.stroke(); };
+      // 取っ手（ふちどり→中の色）
+      g.beginPath(); g.moveTo(30, 52); g.bezierCurveTo(30, 16, 76, 16, 76, 52); g.lineWidth = 15; g.strokeStyle = ol; g.stroke();
+      g.beginPath(); g.moveTo(30, 52); g.bezierCurveTo(30, 16, 76, 16, 76, 52); g.lineWidth = 7; g.strokeStyle = '#ffd23f'; g.stroke();
+      // 注ぎ口（胴の下から右上へ）
+      tube([[70, 92], [100, 44]], 15, ol); tube([[70, 92], [100, 44]], 7, '#ffd23f');
+      // ハス口（先の丸いところ）
+      g.lineWidth = 5; g.strokeStyle = ol;
+      g.save(); g.translate(102, 40); g.rotate(-Math.PI / 5); blob(() => { g.ellipse(0, 0, 9, 13, 0, 0, 7); }, '#ffc61a');
+      g.fillStyle = ol; for (const [x, y] of [[-3, -6], [3, -2], [-3, 2], [3, 6]]) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); } g.restore();
+      // 胴
+      blob(() => { g.moveTo(26, 50); g.lineTo(80, 50); g.quadraticCurveTo(86, 50, 86, 58); g.lineTo(84, 100); g.quadraticCurveTo(83, 108, 75, 108); g.lineTo(31, 108); g.quadraticCurveTo(23, 108, 22, 100); g.lineTo(20, 58); g.quadraticCurveTo(20, 50, 26, 50); g.closePath(); }, '#ffc61a');
+      blob(() => { g.ellipse(53, 50, 30, 6, 0, 0, 7); }, '#ffe27a'); // 口のふち
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(30, 78, 4, 18, 0, 0, 7); g.fill(); // つや
+      // しずく
+      g.lineWidth = 3;
+      for (const [x, y, r] of [[112, 60, 5], [100, 66, 4.5], [113, 78, 4]]) blob(() => { g.moveTo(x, y - r * 1.9); g.quadraticCurveTo(x + r * 1.2, y - r * .2, x, y + r); g.quadraticCurveTo(x - r * 1.2, y - r * .2, x, y - r * 1.9); }, '#7fd0ff');
+      g.lineWidth = 5;
+      face(53, 80); break;
+    }
     case 'coin': // 収穫かご＋Veコイン
       g.beginPath(); g.arc(60, 56, 34, Math.PI, 0); g.lineWidth = 8; g.strokeStyle = '#a5672f'; g.stroke(); g.lineWidth = 5; g.strokeStyle = ol;
       blob(() => { g.arc(40, 46, 15, 0, 7); }, '#ffd23f'); blob(() => { g.arc(76, 42, 15, 0, 7); }, '#ffd23f');
@@ -1587,7 +1645,7 @@ function itemIcon(id) {
       blob(() => { g.arc(3, 0, 6, 0, 7); }, '#ffd23f'); g.restore();
       g.fillStyle = '#5fb262'; g.strokeStyle = ol; g.lineWidth = 3; g.beginPath(); g.ellipse(96, 96, 12, 6, -.6, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.ellipse(84, 104, 10, 5, .5, 0, 7); g.fill(); g.stroke(); break;
   }
-  return iconCache[key] = c.toDataURL();
+  return iconCache[key] = iconFinish(c).toDataURL();
 }
 let sel = {};
 const itemCostNow = it => (save.wh[it.id] || 0) > 0 ? 0 : it.cost; // 倉庫にあればVeはいらない
@@ -2125,76 +2183,190 @@ async function finish() {
 }
 /* ---- アイテム5つ全部のルーレット（2026-12-09）----
    区切り（時計回り・順番どおり）：ハズレ32％／かご15倍 2％／ハズレ31％／かご15倍 2％／ハズレ32％／マイ野菜3個 1％。
-   当たる場所はサーバー（オンライン）か端末（オフライン）が先に決め、矢はそこに刺さるように飛ぶ（見た目は山なりに投げる） */
-const RL_SEG = [{ p: 32, k: 'miss' }, { p: 2, k: 'coin15' }, { p: 31, k: 'miss' }, { p: 2, k: 'coin15' }, { p: 32, k: 'miss' }, { p: 1, k: 'veg3' }];
-function rollRoulette() { let r = Math.random() * 100; for (let i = 0; i < RL_SEG.length; i++) { r -= RL_SEG[i].p; if (r < 0) return { seg: i, prize: RL_SEG[i].k }; } return { seg: 5, prize: 'veg3' }; }
+   矢は3本まで：ハズレなら投げ直し、当たったらそこで終わり（2026-12-09 夜）。
+   当たる場所はサーバー（オンライン）か端末（オフライン）が先に決め、矢はそこに刺さるように飛ぶ（見た目は山なりに投げる）。
+   見た目は3D（three.js）。使えない端末は2Dの絵で同じ流れ */
+const RL_SEG = [{ p: 32, k: 'miss' }, { p: 2, k: 'coin15' }, { p: 31, k: 'miss' }, { p: 2, k: 'coin15' }, { p: 32, k: 'miss' }, { p: 1, k: 'veg3' }], RL_MAX = 3;
+function rollOne() { let r = Math.random() * 100; for (let i = 0; i < RL_SEG.length; i++) { r -= RL_SEG[i].p; if (r < 0) return i; } return 5; }
+function rollRoulette() { const segs = []; let seg = 0; for (let k = 0; k < RL_MAX; k++) { seg = rollOne(); segs.push(seg); if (RL_SEG[seg].k !== 'miss') break; } return { seg, prize: RL_SEG[seg].k, segs }; }
+const RL_STARTS = (() => { const a = []; let acc = 0; RL_SEG.forEach(sg => { a.push(acc); acc += sg.p / 100; }); return a; })();
+const rlLocal = seg => (RL_STARTS[seg] + RL_SEG[seg].p / 100 * (.2 + Math.random() * .6)) * Math.PI * 2; // 区切りの中（はしは少し避ける）
 function showRoulette(rl) {
   return new Promise(resolve => {
+    const segs = rl.segs && rl.segs.length ? rl.segs : [rl.seg];
     const ov = document.createElement('div'); ov.className = 'rlOv';
-    ov.innerHTML = `<div class="rlBox"><h3>ボーナスルーレット！</h3><p class="rlSub">アイテムを​5つ全部​使ったので​挑戦できます</p>
-      <canvas class="rlCv" width="640" height="760"></canvas>
+    ov.innerHTML = `<div class="rlBox"><h3>ボーナスルーレット！</h3><p class="rlSub">アイテムを​5つ全部​使ったので​挑戦できます。​矢は​${RL_MAX}本まで、​ハズレなら​投げ直し！</p>
+      <div class="rlStage"><canvas class="rlCv" width="640" height="760"></canvas><div class="rlArrows"></div></div>
       <div class="rlLeg"><span><i style="background:#ffd23f"></i>かご×15</span><span><i style="background:#e63946"></i>マイ野菜×3</span><span><i style="background:#e9e3d3"></i>ハズレ</span></div>
-      <div class="rlRes"></div><button class="btn orange rlBtn">🎯 矢を投げる</button></div>`;
+      <div class="rlRes"></div><button class="btn orange rlBtn">矢を​投げる</button></div>`;
     $('#app').appendChild(ov); zwWrap(ov); ac();
-    const cv = ov.querySelector('.rlCv'), g = cv.getContext('2d'), CX = 320, CY = 300, RAD = 250, btn = ov.querySelector('.rlBtn'), myImg = new Image(); myImg.src = icon(save.my);
-    const COL = { miss: ['#f4efe2', '#e9e3d3'], coin15: ['#ffd23f'], veg3: ['#e63946'] };
-    const starts = []; let acc = 0; RL_SEG.forEach(sg => { starts.push(acc); acc += sg.p / 100; });
-    let ang = 0, spd = 3.2, phase = 'spin', t0 = 0, throwT = 0, a0 = 0, aEnd = 0, hitLocal = 0, last = performance.now(), raf = 0, done = false, flash = 0;
-    const HIT = -Math.PI / 2; // 矢が刺さる場所（真上）
-    const T = .95; // 矢が飛ぶ時間
-    const draw = now => {
-      const dt = Math.min(.05, (now - last) / 1000); last = now;
-      if (phase === 'spin') ang += spd * dt;
-      else if (phase === 'fly') { const u = Math.min(1, (now - t0) / 1000 / T); ang = a0 + spd * T * u + (aEnd - a0 - spd * T) * (u * u * (3 - 2 * u)); if (u >= 1) { phase = 'hit'; ang = aEnd; hitAt(); } }
-      else if (phase === 'hit') { spd *= Math.pow(.25, dt); ang += spd * dt; }
-      g.clearRect(0, 0, 640, 760);
-      // 台
-      g.fillStyle = '#7a4a1a'; g.fillRect(CX - 14, CY, 28, 330); g.beginPath(); g.ellipse(CX, CY + 330, 110, 22, 0, 0, 7); g.fill();
-      // 円盤
-      g.save(); g.translate(CX, CY); g.rotate(ang);
-      RL_SEG.forEach((sg, i) => { const a1 = starts[i] * Math.PI * 2, a2 = (starts[i] + sg.p / 100) * Math.PI * 2, c = COL[sg.k];
-        g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, RAD, a1, a2); g.closePath(); g.fillStyle = c[i % c.length] || c[0]; g.fill();
-        g.strokeStyle = '#fff'; g.lineWidth = sg.p < 5 ? 2 : 4; g.stroke();
-        if (sg.k === 'miss') { g.save(); g.rotate((a1 + a2) / 2); g.fillStyle = '#b0a68e'; g.font = '900 34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ハズレ', RAD * .62, 0); g.restore(); }
-        else { g.save(); g.rotate((a1 + a2) / 2); g.fillStyle = sg.k === 'veg3' ? '#e63946' : '#ffb400'; g.beginPath(); g.arc(RAD + 22, 0, 16, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke();
-          g.translate(RAD + 22, 0); g.rotate(-(a1 + a2) / 2 - ang); g.fillStyle = '#fff'; g.font = '900 17px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sg.k === 'veg3' ? '野' : '×15', 0, 1); g.restore(); }
-      });
-      g.beginPath(); g.arc(0, 0, RAD, 0, 7); g.lineWidth = 10; g.strokeStyle = '#7a4a1a'; g.stroke();
-      g.beginPath(); g.arc(0, 0, 54, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 6; g.stroke();
-      if (myImg.complete) g.drawImage(myImg, -44, -44, 88, 88);
-      if (phase === 'hit') { g.save(); g.rotate(hitLocal); drawArrow(g, RAD * .82, 0, Math.PI, 1); g.restore(); } // 刺さった矢は円盤といっしょに回る
-      g.restore();
-      // 飛んでいる矢（山なり）
-      if (phase === 'fly') { const u = Math.min(1, (now - t0) / 1000 / T), sx = CX, sy = 740, ex = CX + Math.cos(HIT) * RAD * .82, ey = CY + Math.sin(HIT) * RAD * .82,
-          x = sx + (ex - sx) * u, y = sy + (ey - sy) * u - Math.sin(u * Math.PI) * 260, vx = ex - sx, vy = (ey - sy) - Math.cos(u * Math.PI) * Math.PI * 260;
-        drawArrow(g, x, y, Math.atan2(vy, vx), 1.15 - u * .15); }
-      else if (phase === 'spin') drawArrow(g, CX, 700, -Math.PI / 2, 1.15);
-      if (flash > 0) { flash -= dt; g.fillStyle = `rgba(255,255,255,${Math.max(0, flash) * 1.6})`; g.fillRect(0, 0, 640, 760); }
-      raf = requestAnimationFrame(draw);
-    };
-    function drawArrow(g, x, y, rot, sc) { g.save(); g.translate(x, y); g.rotate(rot); g.scale(sc, sc);
-      g.fillStyle = '#8a5a2b'; g.fillRect(-70, -4, 74, 8); g.fillStyle = '#5a6470'; g.beginPath(); g.moveTo(22, 0); g.lineTo(0, -12); g.lineTo(0, 12); g.closePath(); g.fill();
-      g.fillStyle = '#e63946'; g.beginPath(); g.moveTo(-70, 0); g.lineTo(-86, -14); g.lineTo(-58, -4); g.closePath(); g.fill(); g.beginPath(); g.moveTo(-70, 0); g.lineTo(-86, 14); g.lineTo(-58, 4); g.closePath(); g.fill(); g.restore(); }
-    function hitAt() {
-      flash = .35; se(180, .1, 'square', .1); setTimeout(() => se(120, .15, 'sine', .14), 40);
-      const box = ov.querySelector('.rlRes'), k = rl.prize;
+    const btn = ov.querySelector('.rlBtn'), box = ov.querySelector('.rlRes'), arrowsEl = ov.querySelector('.rlArrows'), cv = ov.querySelector('.rlCv');
+    let i = 0, busy = false, done = false, R = null;
+    const left = () => { arrowsEl.innerHTML = Array.from({ length: RL_MAX }, (_, k) => `<i class="${k < i ? 'used' : ''}"></i>`).join(''); };
+    left();
+    const close = () => { if (done) return; done = true; R && R.stop(); ov.remove(); resolve(); };
+    const onHit = () => {
+      const k = RL_SEG[segs[i]].k; i++; left();
       setTimeout(() => {
+        if (k === 'miss' && i < segs.length) { // まだ矢がある：投げ直し
+          box.innerHTML = `<b>ハズレ…</b><small>あと​${RL_MAX - i}本！​もう一度！</small>`; se(300, .2, 'triangle', .05); zwWrap(box);
+          btn.textContent = 'もう1本​投げる'; zwWrap(btn); btn.disabled = false; busy = false; R.resume(); return;
+        }
         if (k === 'miss') { box.innerHTML = '<b>ざんねん…ハズレ</b><small>また​挑戦してね</small>'; se(300, .2, 'triangle', .05); }
         else { box.innerHTML = k === 'coin15' ? '<b class="win">大当たり！</b><small>今回の​ほくほく収穫かごが​<b>15倍</b>に！</small>' : `<b class="win">超大当たり！</b><small>マイ野菜​<b>${V[save.my].name}</b>を​3個${NET.on ? '​（受取箱に​届きます）' : 'ゲット！'}</small>`;
-          ov.classList.add('won'); [880, 1100, 1320, 1760].forEach((f, i) => setTimeout(() => se(f, .2, 'triangle', .07), i * 110)); }
+          ov.classList.add('won'); R.win(); [880, 1100, 1320, 1760].forEach((f, n) => setTimeout(() => se(f, .2, 'triangle', .07), n * 110)); }
         zwWrap(box); btn.textContent = 'OK'; btn.disabled = false; btn.onclick = close;
-      }, 600);
-    }
-    function close() { if (done) return; done = true; cancelAnimationFrame(raf); ov.remove(); resolve(); }
-    btn.onclick = () => { // 投げる：刺さる時刻に、決まった区切りの中（はしは少し避ける）が真上に来るように回り方を合わせる
-      if (phase !== 'spin') return; btn.disabled = true; btn.textContent = '…'; se(600, .1, 'sine', .06);
-      const sg = RL_SEG[rl.seg], from = starts[rl.seg], w = sg.p / 100, local = (from + w * (.2 + Math.random() * .6)) * Math.PI * 2;
-      a0 = ang; t0 = performance.now(); phase = 'fly';
-      let target = HIT - local; const natural = a0 + spd * T; while (target < natural - Math.PI) target += Math.PI * 2; while (target > natural + Math.PI) target -= Math.PI * 2;
-      aEnd = target; hitLocal = local;
+      }, 650);
     };
-    raf = requestAnimationFrame(draw);
+    btn.onclick = () => { if (busy || !R) return; busy = true; btn.disabled = true; btn.textContent = '…'; box.innerHTML = ''; se(600, .1, 'sine', .06); R.throw(segs[i], onHit); };
+    btn.disabled = true;
+    loadThree().then(ok => { if (done) return; if (ok) { try { R = roulette3D(cv); } catch (e) { R = null; } } if (!R) R = roulette2D(cv); btn.disabled = false; });
   });
+}
+const RL_COL = { miss: ['#fff4d6', '#ffd27a'], coin15: ['#ffc21a'], veg3: ['#e63946'] };
+// 3D：つやのある円盤・金のふち・電球のふち飾り・山なりに飛んで刺さる矢（刺さるとぶるっとふるえる＝フォロースルー）
+function roulette3D(cv) {
+  const T = window.THREE, W = 640, H = 760, L = h => new T.Color(h).convertSRGBToLinear(); // 色は sRGB → リニアに直して渡す（白っぽくならない）
+  const rd = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); rd.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); rd.setSize(W, H, false);
+  rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = 1.0;
+  const sc = new T.Scene(), cam = new T.PerspectiveCamera(34, W / H, .1, 80); cam.position.set(0, .7, 13.6); cam.lookAt(0, 1.0, 0);
+  sc.environment = envMap3D(rd);
+  sc.add(new T.HemisphereLight(0xfff2d8, 0x302018, .55));
+  const key = new T.DirectionalLight(0xffffff, 1.1); key.position.set(3, 5, 6); sc.add(key);
+  const rimL = new T.DirectionalLight(0xbfe0ff, .9); rimL.position.set(-4, 3, -5); sc.add(rimL);
+  const R0 = 3.1, wheel = new T.Group(), tilt = new T.Group(); tilt.add(wheel); tilt.position.set(0, 1.4, 0); tilt.rotation.x = -.12; sc.add(tilt);
+  // 台
+  const gold = new T.MeshPhysicalMaterial({ color: L(0xffc94a), metalness: .95, roughness: .22, clearcoat: .6 });
+  const wood = new T.MeshPhysicalMaterial({ color: L(0x8a4f22), roughness: .45, clearcoat: .8, clearcoatRoughness: .2 });
+  const pole = new T.Mesh(new T.CylinderGeometry(.22, .3, 5, 24), wood); pole.position.set(0, -2.2, -.5); sc.add(pole);
+  const base = new T.Mesh(new T.CylinderGeometry(1.7, 2, .45, 40), wood); base.position.set(0, -4.6, -.5); sc.add(base);
+  const baseRim = new T.Mesh(new T.TorusGeometry(1.75, .08, 12, 60), gold); baseRim.rotation.x = Math.PI / 2; baseRim.position.set(0, -4.38, -.5); sc.add(baseRim);
+  // 円盤：区切りごとに扇形（角度がそのまま使える）
+  RL_SEG.forEach((sg, k) => {
+    const c = RL_COL[sg.k], a1 = RL_STARTS[k] * Math.PI * 2, al = sg.p / 100 * Math.PI * 2;
+    const m = new T.MeshPhysicalMaterial({ color: L(c[(k >> 1) % c.length] || c[0]), roughness: .28, clearcoat: 1, clearcoatRoughness: .08, metalness: sg.k === 'coin15' ? .35 : 0, emissive: sg.k === 'miss' ? 0 : L(c[0]), emissiveIntensity: sg.k === 'miss' ? 0 : .18 });
+    const w = new T.Mesh(new T.CircleGeometry(R0, Math.max(6, Math.round(al * 30)), a1, al), m); wheel.add(w);
+    // 区切りの線（金）
+    const ln = new T.Mesh(new T.BoxGeometry(R0, .05, .06), gold); ln.position.set(Math.cos(a1) * R0 / 2, Math.sin(a1) * R0 / 2, .03); ln.rotation.z = a1; wheel.add(ln);
+    // 文字・しるし
+    const mid = a1 + al / 2, lab = rlLabel(sg.k); if (lab) { const sp = new T.Mesh(new T.PlaneGeometry(lab.w, lab.h), new T.MeshBasicMaterial({ map: lab.tex, transparent: true, depthWrite: false }));
+      const rr = sg.k === 'miss' ? R0 * .62 : R0 + .55; sp.position.set(Math.cos(mid) * rr, Math.sin(mid) * rr, .05); sp.rotation.z = sg.k === 'miss' ? mid - Math.PI / 2 : 0; sp.userData.upright = sg.k !== 'miss'; wheel.add(sp); }
+  });
+  const ring = new T.Mesh(new T.TorusGeometry(R0, .16, 16, 90), gold); wheel.add(ring);
+  const side = new T.Mesh(new T.CylinderGeometry(R0, R0, .35, 90, 1, true), gold); side.rotation.x = Math.PI / 2; side.position.z = -.17; wheel.add(side);
+  const back = new T.Mesh(new T.CircleGeometry(R0, 90), wood); back.position.z = -.34; back.rotation.y = Math.PI; wheel.add(back);
+  // まん中：マイ野菜
+  const hub = new T.Mesh(new T.CylinderGeometry(.85, .85, .3, 48), new T.MeshPhysicalMaterial({ color: L(0xffffff), roughness: .3, clearcoat: 1 })); hub.rotation.x = Math.PI / 2; hub.position.z = .12; wheel.add(hub);
+  const hubRing = new T.Mesh(new T.TorusGeometry(.86, .07, 10, 48), gold); hubRing.position.z = .27; wheel.add(hubRing);
+  const img = new Image(), mt = new T.Texture(img); img.onload = () => { mt.needsUpdate = true; }; img.src = icon(save.my); mt.encoding = T.sRGBEncoding;
+  const face = new T.Mesh(new T.PlaneGeometry(1.4, 1.4), new T.MeshBasicMaterial({ map: mt, transparent: true })); face.position.z = .29; wheel.add(face); face.userData.upright = true;
+  // ふちの電球（交互に点滅、当たると追いかけっこ）
+  const bulbs = []; for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2, b = new T.Mesh(new T.SphereGeometry(.11, 12, 10), new T.MeshStandardMaterial({ color: L(0xfff3c0), emissive: L(0xffd24a), emissiveIntensity: 1, roughness: .2 })); b.position.set(Math.cos(a) * (R0 + .02), Math.sin(a) * (R0 + .02), .16); wheel.add(b); bulbs.push(b); }
+  // 真上の目じるし（三角）
+  const ptr = new T.Mesh(new T.ConeGeometry(.28, .6, 3), gold); ptr.rotation.z = Math.PI; ptr.position.set(0, R0 + .55, .35); tilt.add(ptr);
+  // 光の粒（当たったとき）
+  const gtex = glowTex3D(T), sparks = [];
+  const glow = new T.Sprite(new T.SpriteMaterial({ map: gtex, color: 0xffe08a, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: .35 })); glow.scale.set(9, 9, 1); glow.position.set(0, 1.4, -1); sc.add(glow);
+  const mkArrow = () => { const g = new T.Group(); const sh = new T.Mesh(new T.CylinderGeometry(.045, .045, 2.2, 10), new T.MeshPhysicalMaterial({ color: L(0x9a6530), roughness: .4, clearcoat: .6 })); sh.rotation.x = Math.PI / 2; sh.position.z = 1.1; g.add(sh);
+    const tip = new T.Mesh(new T.ConeGeometry(.12, .4, 16), new T.MeshStandardMaterial({ color: L(0xcfd8e3), metalness: 1, roughness: .2 })); tip.rotation.x = -Math.PI / 2; tip.position.z = -.15; g.add(tip);
+    const fm = new T.MeshPhysicalMaterial({ color: L(0xe63946), roughness: .35, clearcoat: .8, side: T.DoubleSide });
+    for (let k = 0; k < 3; k++) { const fl = new T.Mesh(new T.PlaneGeometry(.5, .26), fm); fl.position.z = 2.05; fl.rotation.z = k * Math.PI * 2 / 3; fl.rotation.y = Math.PI / 2; const p = new T.Group(); p.add(fl); p.rotation.z = k * Math.PI * 2 / 3; g.add(p); }
+    g.scale.setScalar(1.35); return g; };   // 矢は -z の向きに先がある
+  let ang = 0, spd = 2.6, phase = 'spin', t0 = 0, a0 = 0, aEnd = 0, hitL = 0, raf = 0, last = performance.now(), cb = null, fly = null, wobble = [], winT = -1, shake = 0, hitStop = 0, tAll = 0;
+  const FLY = 1.0, HITR = R0 * .78;
+  const ready = mkArrow(); ready.position.set(.9, -3.4, 7.2); ready.lookAt(0, 1.4 + HITR, 0); sc.add(ready);
+  const loop = now => {
+    let dt = Math.min(.05, (now - last) / 1000); last = now; raf = requestAnimationFrame(loop);
+    if (hitStop > 0) { hitStop -= dt; dt = 0; } // 刺さった瞬間にほんの少し止める（ヒットストップ＝誇張）
+    tAll += dt;
+    if (phase === 'spin') { ang -= spd * dt; ready.position.y = -3.4 + Math.sin(tAll * 3) * .08; } // 予備動作：構えた矢が小さく上下
+    else if (phase === 'fly') { const u = Math.min(1, (now - t0) / 1000 / FLY), e = u * u * (3 - 2 * u); ang = a0 - spd * FLY * u + (aEnd - a0 + spd * FLY) * e;
+      const s0 = fly.s, e0 = fly.e, p = s0.clone().lerp(e0, u); p.y += Math.sin(u * Math.PI) * 2.6; // 弧
+      const q = s0.clone().lerp(e0, Math.min(1, u + .02)); q.y += Math.sin(Math.min(1, u + .02) * Math.PI) * 2.6;
+      fly.g.position.copy(p); fly.g.lookAt(q.multiplyScalar(2).sub(p)); fly.g.rotateY(Math.PI); fly.g.rotateZ(u * 6);
+      if (u >= 1) { phase = 'hit'; ang = aEnd; stick(); } }
+    else if (phase === 'hit') { spd *= Math.pow(.3, dt); ang -= spd * dt; }
+    wheel.rotation.z = ang; wheel.children.forEach(o => { if (o.userData.upright) o.rotation.z = -ang; });
+    wobble.forEach(w => { w.t += dt; w.g.rotation.x = w.rx + Math.sin(w.t * 38) * .12 * Math.exp(-w.t * 5); w.g.rotation.y = w.ry + Math.cos(w.t * 31) * .09 * Math.exp(-w.t * 5); }); // 刺さった矢がぶるっと（フォロースルー）
+    bulbs.forEach((b, k) => { const on = winT >= 0 ? (Math.floor(tAll * 14) + k) % 4 === 0 : (Math.floor(tAll * 2.5) + k) % 2 === 0; b.material.emissiveIntensity = on ? 1.6 : .15; });
+    if (winT >= 0) { winT += dt; glow.material.opacity = .45 + .3 * Math.sin(tAll * 10); glow.material.color.setHSL((tAll * .3) % 1, .8, .6); }
+    sparks.forEach(p => { p.v.y -= 6 * dt; p.s.position.addScaledVector(p.v, dt); p.life -= dt; p.s.material.opacity = Math.max(0, p.life); });
+    if (shake > 0) { shake -= dt; cam.position.set(Math.sin(tAll * 80) * shake * .5, .7 + Math.cos(tAll * 70) * shake * .4, 13.6); } else cam.position.set(0, .7, 13.6);
+    rd.render(sc, cam);
+  };
+  function burst(n, col) { for (let k = 0; k < n; k++) { const s = new T.Sprite(new T.SpriteMaterial({ map: gtex, color: col, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); s.scale.setScalar(.35 + Math.random() * .3);
+    s.position.set(0, 1.4 + HITR, .6); sc.add(s); const a = Math.random() * Math.PI * 2; sparks.push({ s, v: new T.Vector3(Math.cos(a) * (2 + Math.random() * 4), 2 + Math.random() * 5, Math.random() * 2), life: 1 + Math.random() * .6 }); } }
+  function stick() {
+    se(180, .1, 'square', .1); setTimeout(() => se(120, .15, 'sine', .14), 40); hitStop = .09; shake = .35; burst(18, 0xfff0b0);
+    const g = fly.g; sc.remove(g); wheel.add(g); // 円盤といっしょに回る
+    g.position.set(Math.cos(hitL) * HITR, Math.sin(hitL) * HITR, .25); g.rotation.set(0, 0, 0); g.lookAt(g.position.clone().add(new T.Vector3(0, 0, -1)).applyMatrix4(wheel.matrixWorld)); // 先を円盤に向ける
+    g.rotation.set(-.35, .2, 0); wobble.push({ g, t: 0, rx: g.rotation.x, ry: g.rotation.y });
+    fly = null; const c = cb; cb = null; c && c();
+  }
+  raf = requestAnimationFrame(loop);
+  return {
+    throw(seg, done) { if (phase === 'fly') return; cb = done; hitL = rlLocal(seg); ready.visible = false;
+      const g = mkArrow(); sc.add(g); const e = new T.Vector3(0, HITR, .4); e.applyAxisAngle(new T.Vector3(1, 0, 0), tilt.rotation.x); e.add(tilt.position);
+      fly = { g, s: new T.Vector3(.9, -3.4, 7.2), e }; a0 = ang; t0 = performance.now(); phase = 'fly';
+      // 刺さる時刻に、決めた場所が真上（π/2）に来る回り方
+      let target = Math.PI / 2 - hitL; const natural = a0 - spd * FLY; while (target < natural - Math.PI) target += Math.PI * 2; while (target > natural + Math.PI) target -= Math.PI * 2; aEnd = target; },
+    resume() { spd = 2.6 + Math.random() * .6; phase = 'spin'; ready.visible = true; },
+    win() { winT = 0; burst(60, 0xffd24a); shake = .5; },
+    stop() { cancelAnimationFrame(raf); rd.dispose(); }
+  };
+}
+function rlLabel(k) {
+  const c = document.createElement('canvas'), T = window.THREE;
+  if (k === 'miss') { c.width = 256; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#a89c80'; g.font = '900 64px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ハズレ', 128, 52); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return { tex: t, w: 1.5, h: .56 }; }
+  c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = k === 'veg3' ? '#e63946' : '#ffb400'; g.beginPath(); g.arc(64, 64, 56, 0, 7); g.fill(); g.lineWidth = 10; g.strokeStyle = '#fff'; g.stroke();
+  g.fillStyle = '#fff'; g.font = '900 48px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k === 'veg3' ? '野' : '×15', 64, 68); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return { tex: t, w: .85, h: .85 };
+}
+// 映りこみ用の景色（上は明るく、地平線に光の帯、下は暗い）：つやのある面に映って立体感が出る
+function envMap3D(rd) {
+  const T = window.THREE, c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, '#9fb6ff'); gr.addColorStop(.42, '#fff4dc'); gr.addColorStop(.5, '#ffffff'); gr.addColorStop(.56, '#c99a6a'); gr.addColorStop(1, '#1a120c'); g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
+  g.fillStyle = 'rgba(255,255,255,.9)'; [[60, 30, 26, 8], [180, 24, 34, 8]].forEach(([x, y, w, h]) => { g.beginPath(); g.ellipse(x, y, w, h, 0, 0, 7); g.fill(); }); // まぶしい窓のような光
+  const tex = new T.CanvasTexture(c); tex.mapping = T.EquirectangularReflectionMapping; tex.encoding = T.sRGBEncoding;
+  const pm = new T.PMREMGenerator(rd); const rt = pm.fromEquirectangular(tex); pm.dispose(); tex.dispose(); return rt.texture;
+}
+function glowTex3D(T) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); }
+// 2D（WebGLが使えない端末）：同じ流れ
+function roulette2D(cv) {
+  const g = cv.getContext('2d'), CX = 320, CY = 300, RAD = 250, myImg = new Image(); myImg.src = icon(save.my);
+  let ang = 0, spd = 3.2, phase = 'spin', t0 = 0, a0 = 0, aEnd = 0, hitL = 0, last = performance.now(), raf = 0, flash = 0, cb = null, win = false; const stuck = [];
+  const HIT = -Math.PI / 2, T = .95;
+  function drawArrow(x, y, rot, sc) { g.save(); g.translate(x, y); g.rotate(rot); g.scale(sc, sc);
+    g.fillStyle = '#8a5a2b'; g.fillRect(-70, -4, 74, 8); g.fillStyle = '#5a6470'; g.beginPath(); g.moveTo(22, 0); g.lineTo(0, -12); g.lineTo(0, 12); g.closePath(); g.fill();
+    g.fillStyle = '#e63946'; g.beginPath(); g.moveTo(-70, 0); g.lineTo(-86, -14); g.lineTo(-58, -4); g.closePath(); g.fill(); g.beginPath(); g.moveTo(-70, 0); g.lineTo(-86, 14); g.lineTo(-58, 4); g.closePath(); g.fill(); g.restore(); }
+  const draw = now => {
+    const dt = Math.min(.05, (now - last) / 1000); last = now; raf = requestAnimationFrame(draw);
+    if (phase === 'spin') ang += spd * dt;
+    else if (phase === 'fly') { const u = Math.min(1, (now - t0) / 1000 / T); ang = a0 + spd * T * u + (aEnd - a0 - spd * T) * (u * u * (3 - 2 * u)); if (u >= 1) { phase = 'hit'; ang = aEnd; stuck.push(hitL); flash = .35; se(180, .1, 'square', .1); const c = cb; cb = null; c && c(); } }
+    else if (phase === 'hit') { spd *= Math.pow(.25, dt); ang += spd * dt; }
+    g.clearRect(0, 0, 640, 760);
+    g.fillStyle = '#7a4a1a'; g.fillRect(CX - 14, CY, 28, 330); g.beginPath(); g.ellipse(CX, CY + 330, 110, 22, 0, 0, 7); g.fill();
+    g.save(); g.translate(CX, CY); g.rotate(ang);
+    RL_SEG.forEach((sg, i) => { const a1 = RL_STARTS[i] * Math.PI * 2, a2 = (RL_STARTS[i] + sg.p / 100) * Math.PI * 2, c = RL_COL[sg.k];
+      g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, RAD, a1, a2); g.closePath(); g.fillStyle = c[(i >> 1) % c.length] || c[0]; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = sg.p < 5 ? 2 : 4; g.stroke();
+      if (sg.k === 'miss') { g.save(); g.rotate((a1 + a2) / 2); g.fillStyle = '#b0a68e'; g.font = '900 34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ハズレ', RAD * .62, 0); g.restore(); }
+      else { g.save(); g.rotate((a1 + a2) / 2); g.fillStyle = sg.k === 'veg3' ? '#e63946' : '#ffb400'; g.beginPath(); g.arc(RAD + 22, 0, 16, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke();
+        g.translate(RAD + 22, 0); g.rotate(-(a1 + a2) / 2 - ang); g.fillStyle = '#fff'; g.font = '900 17px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sg.k === 'veg3' ? '野' : '×15', 0, 1); g.restore(); } });
+    g.beginPath(); g.arc(0, 0, RAD, 0, 7); g.lineWidth = 10; g.strokeStyle = win ? `hsl(${(now / 6) % 360},90%,55%)` : '#c99a2e'; g.stroke();
+    g.beginPath(); g.arc(0, 0, 54, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#c99a2e'; g.stroke();
+    if (myImg.complete) g.drawImage(myImg, -44, -44, 88, 88);
+    stuck.forEach(l => { g.save(); g.rotate(l); drawArrow(RAD * .82, 0, Math.PI, 1); g.restore(); });
+    g.restore();
+    if (phase === 'fly') { const u = Math.min(1, (now - t0) / 1000 / T), sx = CX, sy = 740, ex = CX + Math.cos(HIT) * RAD * .82, ey = CY + Math.sin(HIT) * RAD * .82,
+        x = sx + (ex - sx) * u, y = sy + (ey - sy) * u - Math.sin(u * Math.PI) * 260, vx = ex - sx, vy = (ey - sy) - Math.cos(u * Math.PI) * Math.PI * 260; drawArrow(x, y, Math.atan2(vy, vx), 1.15 - u * .15); }
+    else if (phase === 'spin') drawArrow(CX, 700, -Math.PI / 2, 1.15);
+    if (flash > 0) { flash -= dt; g.fillStyle = `rgba(255,255,255,${Math.max(0, flash) * 1.6})`; g.fillRect(0, 0, 640, 760); }
+  };
+  raf = requestAnimationFrame(draw);
+  return {
+    throw(seg, done) { if (phase === 'fly') return; cb = done; hitL = rlLocal(seg); a0 = ang; t0 = performance.now(); phase = 'fly';
+      let target = HIT - hitL; const natural = a0 + spd * T; while (target < natural - Math.PI) target += Math.PI * 2; while (target > natural + Math.PI) target -= Math.PI * 2; aEnd = target; },
+    resume() { spd = 3.2; phase = 'spin'; }, win() { win = true; }, stop() { cancelAnimationFrame(raf); }
+  };
 }
 /* リザルトの演出：素点を0から数え上げ → ボーナスを1つずつ足していく（カラオケの採点のように）。
    かかる時間は点数に関係なく一定（数え上げ2.4秒＋しめ0.6秒）。自己ベストの演出は数え終わってから */
