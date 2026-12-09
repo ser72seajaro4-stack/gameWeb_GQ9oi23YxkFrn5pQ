@@ -1,5 +1,5 @@
 -- =====================================================================
--- ベジリンク オンライン機能（Supabase / PostgreSQL）  2026-12-03
+-- ベジリンク オンライン機能（Supabase / PostgreSQL）  2026-12-03（2026-12-09 受取箱・ランキング報酬・クイズ報酬を追加）
 -- Supabase の SQL Editor に全部貼り付けて「Run」。何度実行しても大丈夫（作り直し可能）。
 -- ・Veコイン／在庫／SL／ガチャ／直売所／フレンド／ランキング／引き継ぎ をサーバーで処理する
 -- ・テーブルは直接読み書きできない（RLS＋権限なし）。すべて vl_ で始まる関数（RPC）経由
@@ -79,6 +79,25 @@ do $$ declare t text; begin
     execute format('revoke all on public.%I from anon, authenticated', t);
   end loop; end $$;
 
+-- ---------- 受取箱（2026-12-09：直売所の受け取り箱を広げた。件名・種類・受け取り期限90日） ----------
+alter table public.vl_mailbox add column if not exists title text not null default '直売所の売上';
+alter table public.vl_mailbox add column if not exists kind text not null default 'shop';
+alter table public.vl_mailbox add column if not exists expires_at timestamptz;
+update public.vl_mailbox set expires_at = greatest(created_at, now()) + interval '90 days' where expires_at is null;
+alter table public.vl_mailbox alter column expires_at set default now() + interval '90 days';
+alter table public.vl_mailbox alter column expires_at set not null;
+
+-- ランキング報酬を配った記録（1人・1期間に1回だけ）
+create table if not exists public.vl_rank_settled(
+  player uuid not null references public.vl_players(id) on delete cascade,
+  period text not null check (period in ('week','month')),
+  started timestamptz not null,
+  rank int, plays int not null default 0, ve int not null default 0,
+  created_at timestamptz not null default now(),
+  primary key (player, period, started));
+alter table public.vl_rank_settled enable row level security;
+revoke all on public.vl_rank_settled from anon, authenticated;
+
 -- ---------- 共通の部品（外からは呼べない） ----------
 create or replace function public.vl__me() returns uuid language plpgsql stable security definer set search_path='' as $$
 declare pid uuid; begin
@@ -91,8 +110,8 @@ create or replace function public.vl__state(pid uuid) returns jsonb language sql
   select jsonb_build_object(
     'id', p.id, 'name', p.name, 'code', p.friend_code, 've', p.ve, 'level', p.level, 'exp', p.exp, 'my', p.my, 'best', p.best,
     'inv', coalesce((select jsonb_object_agg(i.veg, jsonb_build_object('sl', i.sl, 'stock', i.stock)) from public.vl_inventory i where i.player = p.id), '{}'::jsonb),
-    'mail', (select count(*) from public.vl_mailbox m where m.player = p.id and not m.claimed),
-    'mailVe', (select coalesce(sum(m.ve),0) from public.vl_mailbox m where m.player = p.id and not m.claimed),
+    'mail', (select count(*) from public.vl_mailbox m where m.player = p.id and not m.claimed and m.expires_at > now()),
+    'mailVe', (select coalesce(sum(m.ve),0) from public.vl_mailbox m where m.player = p.id and not m.claimed and m.expires_at > now()),
     'friendReq', (select count(*) from public.vl_friends f where f.b = p.id and f.status = 'pending'),
     'listings', (select count(*) from public.vl_listings l where l.seller = p.id and l.status = 'open'))
   from public.vl_players p where p.id = pid $$;
@@ -120,29 +139,95 @@ declare existed boolean; begin
   if existed then update public.vl_inventory set stock = least(9999, stock + n) where player = pid and veg = v; return false; end if;
   insert into public.vl_inventory(player, veg, stock) values (pid, v, greatest(0, n - 1)); return true; end $$;
 
--- ガチャの出る野菜と重み（レア度の重みを、出る野菜のあるレア度だけで割り振る）
+-- ガチャの決まり（2026-12-05 決定）
+-- ・各ガチャの N/R/SR/SSR/UR の確率。出る野菜がいないレア度は除いて割り直す
+-- ・地域ピックは最新の地域の野菜だけ
+-- ・毎日13:01（日本時間）に、各ガチャでSR以上から3つピックアップ。同じレア度の他の野菜の2倍出やすい
+--   （ゲーム側の script.js と同じ計算：FNV-1a ハッシュ「日付番号:ガチャ:野菜id」の小さい順に3つ）
+create or replace function public.vl__fnv(s text) returns bigint language plpgsql immutable set search_path='' as $$
+declare h bigint := 2166136261; b bytea := convert_to(s, 'UTF8'); i int; begin
+  for i in 0..length(b) - 1 loop h := ((h # get_byte(b, i)) * 16777619) % 4294967296; end loop;
+  return h; end $$;
+
 create or replace function public.vl__pool(gacha text) returns table(id text, w float8) language plpgsql stable security definer set search_path='' as $$
-declare jst timestamp := now() at time zone 'Asia/Tokyo'; m int := extract(month from jst)::int; s text; theme int; latest text; begin
+#variable_conflict use_column
+declare jst timestamp := now() at time zone 'Asia/Tokyo'; m int := extract(month from jst)::int; s text; theme int; latest text; rates float8[];
+  d bigint := floor((extract(epoch from now()) + 32400 - 46860) / 86400)::bigint; begin
   s := case when m between 3 and 5 then 'spring' when m between 6 and 8 then 'summer' when m between 9 and 11 then 'autumn' else 'winter' end;
   theme := (floor((extract(epoch from now()) / 86400 + 3) / 7))::int % 3;
+  rates := case gacha when 'normal' then array[.65,.34,.01,0,0]::float8[] when 'pickup' then array[.5,.4,.09,.01,0]::float8[]
+    when 'premium' then array[0,0,.5,.49,.01]::float8[] when 'season' then array[.4,.3,.15,.1,.05]::float8[] when 'nutri' then array[.45,.4,.1,.047,.003]::float8[] end;
+  if rates is null then return; end if;
   select r.id into latest from public.vl_regions r where r.released order by r.wave desc limit 1;
   return query
-  with rw(r, w) as (values ('N',50.0),('R',30.0),('SR',15.0),('SSR',4.0),('UR',1.0)),
+  with rr as (select t.rar, t.rate from unnest(array['N','R','SR','SSR','UR'], rates) as t(rar, rate)),
   rel as (select v.* from public.vl_veg v join public.vl_regions r on r.id = v.region where r.released),
-  pick as (
-    select x.id, x.rarity, x.grp, x.scale from (
-      select v.id, v.rarity, 1 as grp, 1.0 as scale from rel v where gacha = 'normal'
-      union all select v.id, v.rarity, 1, 0.7 from rel v where gacha = 'pickup' and v.region = latest
-      union all select v.id, v.rarity, 2, 0.3 from rel v where gacha = 'pickup'
-      union all select v.id, v.rarity, 1, 1.0 from rel v where gacha = 'premium' and v.rarity in ('SR','SSR','UR')
-      union all select v.id, v.rarity, 1, 1.0 from rel v where gacha = 'season' and (s = any(v.season) or 'all' = any(v.season))
-      union all select v.id, v.rarity, 1, 1.0 from rel v where gacha = 'nutri' and ((theme = 0 and v.vc >= 30) or (theme = 1 and v.car >= 1500) or (theme = 2 and v.green))
-    ) x),
-  cnt as (select p.grp, p.rarity, count(*)::float8 c from pick p group by p.grp, p.rarity),
-  tw as (select c.grp, sum(rw.w) t from (select distinct grp, rarity from pick) c join rw on rw.r = c.rarity group by c.grp)
-  select p.id, sum(rw.w / tw.t / cnt.c * p.scale)::float8
-  from pick p join rw on rw.r = p.rarity join tw on tw.grp = p.grp join cnt on cnt.grp = p.grp and cnt.rarity = p.rarity
-  group by p.id order by p.id; end $$;
+  lst as (select v.id as vid, v.rarity as rar from rel v where
+      gacha = 'normal' or (gacha = 'pickup' and v.region = latest) or (gacha = 'premium' and v.rarity in ('SR','SSR','UR'))
+      or (gacha = 'season' and (s = any(v.season) or 'all' = any(v.season)))
+      or (gacha = 'nutri' and ((theme = 0 and v.vc >= 30) or (theme = 1 and v.car >= 1500) or (theme = 2 and v.green)))),
+  pu as (select l.vid from lst l join rr on rr.rar = l.rar where rr.rate > 0 and l.rar in ('SR','SSR','UR')
+      order by public.vl__fnv(d::text || ':' || gacha || ':' || l.vid), l.vid collate "C" limit 3),
+  lw as (select l.vid, l.rar, case when l.vid in (select pu.vid from pu) then 2.0::float8 else 1.0::float8 end as mul
+      from lst l join rr on rr.rar = l.rar where rr.rate > 0),
+  tw as (select sum(rr.rate) as t from rr where rr.rate > 0 and exists(select 1 from lw where lw.rar = rr.rar)),
+  sm as (select lw.rar, sum(lw.mul) as su from lw group by lw.rar)
+  select lw.vid, (rr.rate / tw.t * lw.mul / sm.su)::float8
+  from lw join rr on rr.rar = lw.rar join sm on sm.rar = lw.rar cross join tw order by lw.vid; end $$;
+
+
+-- ---------- ランキング報酬（2026-12-09） ----------
+-- 順位ごとの報酬（月間・週間）
+create or replace function public.vl__rank_reward(period text, r int) returns int language sql immutable set search_path='' as $$
+  select case when period = 'month' then
+           case when r = 1 then 100000 when r = 2 then 90000 when r = 3 then 80000 when r <= 10 then 65000 when r <= 30 then 50000 else 30000 end
+         else
+           case when r = 1 then 30000 when r = 2 then 20000 when r = 3 then 10000 when r <= 10 then 5000 when r <= 30 then 3000 else 2000 end
+         end $$;
+
+-- 期間 [st, en) の、その人のオンライン順位（記録がなければ null）。同じ点数は、あとからその点数を出した人が上
+create or replace function public.vl__rank_in(pid uuid, st timestamptz, en timestamptz) returns int language sql stable security definer set search_path='' as $$
+  with b as (select s.player, max(s.score) sc from public.vl_scores s where s.created_at >= st and s.created_at < en group by s.player),
+  t as (select b.player, b.sc, (select max(s.created_at) from public.vl_scores s where s.player = b.player and s.score = b.sc and s.created_at >= st and s.created_at < en) at from b),
+  r as (select t.player, row_number() over (order by t.sc desc, t.at desc) rn from t)
+  select rn::int from r where r.player = pid $$;
+
+create or replace function public.vl__plays_in(pid uuid, st timestamptz, en timestamptz) returns int language sql stable security definer set search_path='' as $$
+  select count(*)::int from public.vl_scores s where s.player = pid and s.created_at >= st and s.created_at < en $$;
+
+-- 終わった期間の報酬を確定して受取箱へ（アプリを開いたとき vl_login から呼ぶ）。
+-- 期間中に5回以上プレイした人だけ。5回未満の人にはお知らせ（Ve 0）を届ける。さかのぼるのは週間8回・月間3回まで
+create or replace function public.vl__settle(pid uuid) returns void language plpgsql security definer set search_path='' as $$
+declare per text; k int; cur timestamptz; st timestamptz; en timestamptz; joined timestamptz; r int; n int; amt int; lbl text; begin
+  select created_at into joined from public.vl_players where id = pid;
+  foreach per in array array['week','month'] loop
+    cur := public.vl__period_start(per);
+    for k in 1 .. case per when 'week' then 8 else 3 end loop
+      en := cur; st := public.vl__period_start(per, en - interval '1 second'); cur := st;
+      exit when en <= joined;
+      continue when exists (select 1 from public.vl_rank_settled x where x.player = pid and x.period = per and x.started = st);
+      n := public.vl__plays_in(pid, st, en); r := public.vl__rank_in(pid, st, en);
+      lbl := case per when 'week' then '週間' else '月間' end;
+      if r is null then
+        insert into public.vl_rank_settled(player, period, started, rank, plays, ve) values (pid, per, st, null, 0, 0) on conflict do nothing;
+      elsif n >= 5 then
+        amt := public.vl__rank_reward(per, r);
+        insert into public.vl_rank_settled(player, period, started, rank, plays, ve) values (pid, per, st, r, n, amt) on conflict do nothing;
+        if found then
+          insert into public.vl_mailbox(player, ve, title, note, kind)
+          values (pid, amt, lbl || 'ランキング ' || r || '位 の報酬',
+                  to_char(st at time zone 'Asia/Tokyo', 'FMMM/FMDD') || '〜' || to_char((en - interval '1 minute') at time zone 'Asia/Tokyo', 'FMMM/FMDD') || ' の' || lbl || 'ランキングで ' || r || '位でした。おめでとう！', 'rank');
+        end if;
+      else
+        insert into public.vl_rank_settled(player, period, started, rank, plays, ve) values (pid, per, st, r, n, 0) on conflict do nothing;
+        if found then
+          insert into public.vl_mailbox(player, ve, title, note, kind)
+          values (pid, 0, lbl || 'ランキングの お知らせ',
+                  to_char(st at time zone 'Asia/Tokyo', 'FMMM/FMDD') || '〜' || to_char((en - interval '1 minute') at time zone 'Asia/Tokyo', 'FMMM/FMDD') || ' の' || lbl || 'ランキングは ' || r || '位でしたが、プレイ回数が ' || n || '回で 足りませんでした（期間中に5回以上 遊ぶと報酬がもらえます）。', 'notice');
+        end if;
+      end if;
+    end loop;
+  end loop; end $$;
 
 -- ---------- ログイン・プロフィール ----------
 create or replace function public.vl_login() returns jsonb language plpgsql security definer set search_path='' as $$
@@ -159,6 +244,7 @@ declare pid uuid; code text; begin
       end;
     end loop;
   end if;
+  perform public.vl__settle(pid);   -- 終わったランキング期間の報酬を受取箱へ（2026-12-09）
   return public.vl__state(pid); end $$;
 
 create or replace function public.vl_pick_starter(p_veg text) returns jsonb language plpgsql security definer set search_path='' as $$
@@ -181,32 +267,46 @@ declare pid uuid := public.vl__me(); nm text := btrim(coalesce(p_name, '')); beg
   return public.vl__state(pid); end $$;
 
 -- ---------- ガチャ・SL ----------
+-- 値段：ノーマル100／地域ピック1,000／プレミアム10,000／旬の季節3,000／栄養素1,500。10連は10回分の1割引き・SR以上1つ確定
 create or replace function public.vl_pull(p_gacha text, p_n int) returns jsonb language plpgsql security definer set search_path='' as $$
-declare pid uuid := public.vl__me(); cost int; bal bigint; ids text[]; ws float8[]; total float8; r float8; i int; k int; got text; isnew boolean; res jsonb := '[]'::jsonb; begin
+declare pid uuid := public.vl__me(); cost int; price int; bal bigint; ids text[]; ws float8[]; hi boolean[]; total float8; htotal float8; r float8; i int; k int; got text; gotHi boolean; anyHi boolean := false; isnew boolean; res jsonb := '[]'::jsonb; begin
   if p_n not in (1, 10) then raise exception 'bad_count'; end if;
-  cost := case p_gacha when 'normal' then 1000 when 'pickup' then 1500 when 'premium' then 5000 when 'season' then 1500 when 'nutri' then 1500 end;
+  cost := case p_gacha when 'normal' then 100 when 'pickup' then 1000 when 'premium' then 10000 when 'season' then 3000 when 'nutri' then 1500 end;
   if cost is null then raise exception 'bad_gacha'; end if;
+  price := case when p_n = 10 then cost * 9 else cost end;
   select ve into bal from public.vl_players where id = pid for update;
-  if bal < cost * p_n then return jsonb_build_object('ok', false, 'reason', 've'); end if;
-  select array_agg(q.id order by q.id), array_agg(q.w order by q.id), sum(q.w) into ids, ws, total from public.vl__pool(p_gacha) q;
+  if bal < price then return jsonb_build_object('ok', false, 'reason', 've'); end if;
+  select array_agg(q.id order by q.id), array_agg(q.w order by q.id), array_agg(v.rarity in ('SR','SSR','UR') order by q.id), sum(q.w),
+         sum(case when v.rarity in ('SR','SSR','UR') then q.w else 0 end)
+    into ids, ws, hi, total, htotal from public.vl__pool(p_gacha) q join public.vl_veg v on v.id = q.id;
   if ids is null then return jsonb_build_object('ok', false, 'reason', 'empty'); end if;
-  update public.vl_players set ve = ve - cost * p_n where id = pid;
+  update public.vl_players set ve = ve - price where id = pid;
   for i in 1..p_n loop
-    r := random() * total; got := ids[array_length(ids, 1)];
-    for k in 1..array_length(ids, 1) loop r := r - ws[k]; if r <= 0 then got := ids[k]; exit; end if; end loop;
+    if i = 10 and not anyHi and htotal > 0 then   -- 10個目：まだSR以上がなければSR以上から
+      r := random() * htotal; got := null;
+      for k in 1..array_length(ids, 1) loop if hi[k] then got := ids[k]; r := r - ws[k]; if r <= 0 then exit; end if; end if; end loop;
+    else
+      r := random() * total; got := ids[array_length(ids, 1)];
+      for k in 1..array_length(ids, 1) loop r := r - ws[k]; if r <= 0 then got := ids[k]; exit; end if; end loop;
+    end if;
+    select v.rarity in ('SR','SSR','UR') into gotHi from public.vl_veg v where v.id = got;
+    anyHi := anyHi or gotHi;
     isnew := public.vl__give(pid, got, 1);
     res := res || jsonb_build_array(jsonb_build_object('id', got, 'new', isnew));
   end loop;
   return jsonb_build_object('ok', true, 'results', res, 'state', public.vl__state(pid)); end $$;
 
-create or replace function public.vl_level_up(p_veg text) returns jsonb language plpgsql security definer set search_path='' as $$
-declare pid uuid := public.vl__me(); s int; st int; begin
+-- SLアップ：在庫を p_n 個まとめて使う（1〜。SL10とその野菜の在庫を超える分は使わない）。p_n を省くと1個（2026-12-05）
+drop function if exists public.vl_level_up(text);
+create or replace function public.vl_level_up(p_veg text, p_n int default 1) returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); s int; st int; k int; begin
   select sl, stock into s, st from public.vl_inventory where player = pid and veg = p_veg for update;
   if s is null then raise exception 'not_owned'; end if;
   if st < 1 then return jsonb_build_object('ok', false, 'reason', 'no_stock'); end if;   -- 手元の1体は使えない
   if s >= 10 then return jsonb_build_object('ok', false, 'reason', 'max'); end if;
-  update public.vl_inventory set sl = sl + 1, stock = stock - 1 where player = pid and veg = p_veg;
-  return jsonb_build_object('ok', true, 'state', public.vl__state(pid)); end $$;
+  k := least(greatest(coalesce(p_n, 1), 1), st, 10 - s);
+  update public.vl_inventory set sl = sl + k, stock = stock - k where player = pid and veg = p_veg;
+  return jsonb_build_object('ok', true, 'used', k, 'state', public.vl__state(pid)); end $$;
 
 -- ---------- プレイ ----------
 create or replace function public.vl_start_play(p_items jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
@@ -242,15 +342,12 @@ declare pid uuid := public.vl__me(); pl record; p record; secs float8; earned in
   insert into public.vl_scores(player, score, my) values (pid, p_score, p.my);
   return jsonb_build_object('ok', true, 'earned', earned, 'gain', gain, 'lvUp', lvup, 'isBest', isbest, 'state', public.vl__state(pid)); end $$;
 
--- ミッション 200／カード完成 1,500／クイズ 正解20・全問100。1日（日本時間）20,000Veまで
+-- ミッション 200／カード完成 1,500／クイズ（5問中の正解数）0・50・100・200・500・1,500（2026-12-09 変更）。1日の上限はなし（2026-12-09 撤去）
 create or replace function public.vl_reward(p_kind text, p_n int) returns jsonb language plpgsql security definer set search_path='' as $$
-declare pid uuid := public.vl__me(); amt int; today date := (now() at time zone 'Asia/Tokyo')::date; p record; begin
-  amt := case p_kind when 'mission' then 200 * least(greatest(p_n,0), 9) when 'card' then 1500 * least(greatest(p_n,0), 1)
-                     when 'quiz' then 20 * least(greatest(p_n,0), 5) + case when p_n >= 5 then 100 else 0 end else 0 end;
-  select * into p from public.vl_players where id = pid for update;
-  if p.reward_day is distinct from today then p.reward_today := 0; end if;
-  amt := least(amt, greatest(0, 20000 - p.reward_today));
-  update public.vl_players set ve = ve + amt, reward_day = today, reward_today = p.reward_today + amt where id = pid;
+declare pid uuid := public.vl__me(); amt int; n int := least(greatest(coalesce(p_n, 0), 0), 9); begin
+  amt := case p_kind when 'mission' then 200 * n when 'card' then 1500 * least(n, 1)
+                     when 'quiz' then (array[0, 50, 100, 200, 500, 1500])[least(n, 5) + 1] else 0 end;
+  update public.vl_players set ve = ve + amt where id = pid;
   return jsonb_build_object('ok', true, 'amount', amt, 'state', public.vl__state(pid)); end $$;
 
 -- ---------- 直売所 ----------
@@ -307,19 +404,24 @@ declare pid uuid := public.vl__me(); l record; bal bigint; rec record; got jsonb
     got := got || jsonb_build_array(jsonb_build_object('id', rec.veg, 'n', rec.n, 'new', isnew));
   end loop;
   update public.vl_listings set status = 'sold', buyer = pid, closed_at = now() where id = p_id;
-  insert into public.vl_mailbox(player, ve, note) values (l.seller, l.price, '「' || buyer_name || '」が直売所で買いました');
+  insert into public.vl_mailbox(player, ve, title, note, kind) values (l.seller, l.price, '直売所の売上', '「' || buyer_name || '」さんが 直売所で 買いました（' || l.price || 'Ve）', 'shop');
   return jsonb_build_object('ok', true, 'got', got, 'state', public.vl__state(pid)); end $$;
 
+-- 受取箱（2026-12-09）：期限内でまだ受け取っていないものの一覧
 create or replace function public.vl_mail_list() returns jsonb language sql security definer set search_path='' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 've', m.ve, 'note', m.note, 'at', m.created_at) order by m.created_at desc), '[]')
-  from public.vl_mailbox m where m.player = public.vl__me() and not m.claimed $$;
+  select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 've', m.ve, 'title', m.title, 'note', m.note, 'kind', m.kind, 'at', m.created_at, 'until', m.expires_at) order by m.created_at desc), '[]')
+  from public.vl_mailbox m where m.player = public.vl__me() and not m.claimed and m.expires_at > now() $$;
 
-create or replace function public.vl_mail_claim() returns jsonb language plpgsql security definer set search_path='' as $$
-declare pid uuid := public.vl__me(); total bigint; begin
+-- 受け取る：p_id を指定すると1件、省くと一括受取（期限内のものだけ）
+drop function if exists public.vl_mail_claim();
+create or replace function public.vl_mail_claim(p_id bigint default null) returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); total bigint; cnt int; begin
   perform 1 from public.vl_players where id = pid for update;
-  with c as (update public.vl_mailbox set claimed = true where player = pid and not claimed returning ve) select coalesce(sum(ve), 0) into total from c;
+  with c as (update public.vl_mailbox set claimed = true
+             where player = pid and not claimed and expires_at > now() and (p_id is null or id = p_id) returning ve)
+  select coalesce(sum(ve), 0), count(*) into total, cnt from c;
   update public.vl_players set ve = ve + total where id = pid;
-  return jsonb_build_object('ok', true, 'amount', total, 'state', public.vl__state(pid)); end $$;
+  return jsonb_build_object('ok', true, 'amount', total, 'count', cnt, 'state', public.vl__state(pid)); end $$;
 
 -- ---------- フレンド（上限30人） ----------
 create or replace function public.vl__friend_count(x uuid) returns int language sql stable security definer set search_path='' as $$
@@ -369,25 +471,31 @@ create or replace function public.vl_friend_list() returns jsonb language sql se
     'outgoing', coalesce((select jsonb_agg(jsonb_build_object('rel', r.rel, 'name', p.name, 'code', p.friend_code)) from rel_rows r join public.vl_players p on p.id = r.other where r.status = 'pending' and r.mine), '[]')) $$;
 
 -- ---------- ランキング ----------
--- p_scope: online / friends、p_period: week / month / best。上位100人＋自分
+-- p_scope: online / friends、p_period: week / month / best。上位100人＋自分。
+-- 同じ点数は、あとからその点数を出した人が上（2026-12-09。順位は1人ずつ）。plays＝今の期間の自分のプレイ回数（報酬の条件の表示用）
 create or replace function public.vl_ranking(p_scope text, p_period text) returns jsonb language plpgsql stable security definer set search_path='' as $$
-declare pid uuid := public.vl__me(); st timestamptz := public.vl__period_start(p_period); nxt timestamptz; v_rows jsonb; mine jsonb; begin
+declare pid uuid := public.vl__me(); st timestamptz := public.vl__period_start(p_period); nxt timestamptz; v_rows jsonb; mine jsonb; pl int := 0; begin
   nxt := case p_period when 'week' then st + interval '7 days'
                        when 'month' then ((st at time zone 'Asia/Tokyo') + interval '1 month') at time zone 'Asia/Tokyo' end;
+  if p_period in ('week','month') then pl := public.vl__plays_in(pid, st, nxt); end if;
   with who as (
     select p.id from public.vl_players p where p_scope = 'online'
     union select pid where p_scope = 'friends'
     union select case when f.a = pid then f.b else f.a end from public.vl_friends f where p_scope = 'friends' and f.status = 'accepted' and (f.a = pid or f.b = pid)),
   sc as (
-    select p.id, p.name, p.my, p.best score from public.vl_players p join who on who.id = p.id where p_period = 'best' and p.best > 0
+    select p.id, p.name, p.my, p.best score,
+           (select max(s.created_at) from public.vl_scores s where s.player = p.id and s.score = p.best) at
+      from public.vl_players p join who on who.id = p.id where p_period = 'best' and p.best > 0
     union all
-    select p.id, p.name, (array_agg(s.my order by s.score desc))[1], max(s.score) from public.vl_scores s join who on who.id = s.player join public.vl_players p on p.id = s.player
+    select p.id, p.name, (array_agg(s.my order by s.score desc, s.created_at desc))[1], max(s.score),
+           (array_agg(s.created_at order by s.score desc, s.created_at desc))[1]
+      from public.vl_scores s join who on who.id = s.player join public.vl_players p on p.id = s.player
       where p_period in ('week','month') and s.created_at >= st group by p.id, p.name),
-  rk as (select sc.*, rank() over (order by sc.score desc) r from sc)
-  select coalesce(jsonb_agg(jsonb_build_object('rank', r, 'name', name, 'my', my, 'score', score, 'me', id = pid) order by r, name) filter (where r <= 100), '[]'),
+  rk as (select sc.*, row_number() over (order by sc.score desc, sc.at desc nulls last) r from sc)
+  select coalesce(jsonb_agg(jsonb_build_object('rank', r, 'name', name, 'my', my, 'score', score, 'me', id = pid) order by r) filter (where r <= 100), '[]'),
          (select jsonb_build_object('rank', r2.r, 'score', r2.score) from rk r2 where r2.id = pid)
     into v_rows, mine from rk;
-  return jsonb_build_object('rows', v_rows, 'mine', mine, 'start', st, 'next', nxt); end $$;
+  return jsonb_build_object('rows', v_rows, 'mine', mine, 'start', st, 'next', nxt, 'plays', pl, 'need', 5); end $$;
 
 -- ---------- 引き継ぎ ----------
 create or replace function public.vl_transfer_issue() returns jsonb language plpgsql security definer set search_path='' as $$
@@ -412,6 +520,22 @@ do $$ declare f record; begin
     if f.proname not like 'vl\_\_%' then execute format('grant execute on function %s to authenticated', f.sig); end if;
   end loop; end $$;
 
+-- ---------- データの初期化（2026-12-04 追加） ----------
+-- 自分のサーバーの記録を最初の状態に戻す（Ve 2000・Lv1・野菜なし・ハイスコア0・ランキングの記録・出品・受け取り箱を消す）
+-- ニックネーム・フレンドコード・フレンドはそのまま
+create or replace function public.vl_reset_me() returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); begin
+  delete from public.vl_listings where seller = pid;
+  delete from public.vl_mailbox where player = pid;
+  delete from public.vl_inventory where player = pid;
+  delete from public.vl_scores where player = pid;
+  delete from public.vl_plays where player = pid;
+  update public.vl_players set ve = 2000, level = 1, exp = 0, my = null, best = 0,
+    transfer_hash = null, transfer_at = null, reward_day = null, reward_today = 0 where id = pid;
+  return public.vl__state(pid); end $$;
+revoke all on function public.vl_reset_me() from public, anon;
+grant execute on function public.vl_reset_me() to authenticated;
+
 -- ---------- 野菜マスター（vegetables.js から自動生成） ----------
 insert into public.vl_regions(id, wave, released) values
   ('jp', 0, true),
@@ -429,147 +553,147 @@ insert into public.vl_regions(id, wave, released) values
 on conflict (id) do update set wave = excluded.wave, released = excluded.released;
 insert into public.vl_veg(id, region, rarity, season, green, vc, car) values
   ('radish', 'jp', 'N', array['spring','autumn']::text[], false, 19, 0),
-  ('toumyou', 'jp', 'N', array['all']::text[], true, 43, 3100),
+  ('toumyou', 'jp', 'N', array['all']::text[], true, 79, 4100),
   ('komatsuna', 'jp', 'N', array['winter']::text[], true, 39, 3100),
   ('spinach', 'jp', 'N', array['winter']::text[], true, 35, 4200),
   ('cucumber', 'jp', 'R', array['summer']::text[], false, 14, 330),
-  ('daikon', 'jp', 'R', array['winter']::text[], false, 12, 0),
-  ('potato', 'jp', 'R', array['spring','autumn']::text[], false, 28, 0),
-  ('pumpkin', 'jp', 'R', array['summer']::text[], true, 43, 4000),
+  ('daikon', 'jp', 'R', array['winter']::text[], false, 11, 0),
+  ('potato', 'jp', 'R', array['spring','autumn']::text[], false, 28, 3),
+  ('pumpkin', 'jp', 'R', array['summer']::text[], true, 43, 2600),
   ('carrot', 'jp', 'SR', array['autumn','winter']::text[], true, 6, 8600),
   ('tomato', 'jp', 'SR', array['summer']::text[], true, 15, 540),
   ('eggplant', 'jp', 'SR', array['summer']::text[], false, 4, 100),
   ('piman', 'jp', 'SR', array['summer']::text[], true, 76, 400),
-  ('cabbage', 'jp', 'SR', array['spring','winter']::text[], false, 41, 50),
+  ('cabbage', 'jp', 'SR', array['spring','winter']::text[], false, 38, 24),
   ('onion', 'jp', 'SSR', array['spring']::text[], false, 7, 1),
-  ('mizuna', 'wa', 'N', array['winter']::text[], true, 0, 0),
-  ('shungiku', 'wa', 'N', array['winter']::text[], true, 0, 0),
-  ('shiso', 'wa', 'R', array['summer']::text[], true, 0, 0),
-  ('edamame', 'wa', 'R', array['summer']::text[], true, 0, 0),
-  ('gobo', 'wa', 'SR', array['autumn','winter']::text[], false, 0, 0),
-  ('satoimo', 'wa', 'SSR', array['autumn']::text[], false, 0, 0),
-  ('renkon', 'wa', 'SSR', array['autumn','winter']::text[], false, 0, 0),
-  ('negi', 'wa', 'SSR', array['winter']::text[], false, 0, 0),
-  ('myoga', 'wa', 'UR', array['summer']::text[], false, 0, 0),
-  ('wasabi', 'wa', 'UR', array['all']::text[], false, 0, 0),
-  ('rucola', 'eu', 'N', array['spring','autumn']::text[], true, 0, 0),
-  ('parsley', 'eu', 'R', array['spring','autumn']::text[], true, 0, 0),
-  ('beet', 'eu', 'R', array['summer','autumn']::text[], false, 0, 0),
-  ('zucchini', 'eu', 'R', array['summer']::text[], false, 0, 0),
-  ('kale', 'eu', 'R', array['winter']::text[], true, 0, 0),
-  ('fennel', 'eu', 'R', array['autumn']::text[], false, 0, 0),
-  ('radicchio', 'eu', 'R', array['winter']::text[], false, 0, 0),
-  ('broccoli', 'eu', 'SR', array['winter']::text[], true, 0, 0),
-  ('cauliflower', 'eu', 'SR', array['winter']::text[], false, 0, 0),
-  ('romanesco', 'eu', 'SR', array['winter']::text[], false, 0, 0),
-  ('mekyabetsu', 'eu', 'SR', array['winter']::text[], true, 0, 0),
-  ('celery', 'eu', 'SSR', array['winter','spring']::text[], false, 0, 0),
-  ('leek', 'eu', 'SSR', array['winter']::text[], false, 0, 0),
-  ('asparagus', 'eu', 'UR', array['spring']::text[], true, 0, 0),
-  ('artichoke', 'eu', 'UR', array['summer']::text[], false, 0, 0),
-  ('chingensai', 'as', 'N', array['autumn']::text[], true, 0, 0),
-  ('kushinsai', 'as', 'N', array['summer']::text[], true, 0, 0),
-  ('hakusai', 'as', 'R', array['winter']::text[], false, 0, 0),
-  ('goya', 'as', 'R', array['summer']::text[], true, 0, 0),
-  ('tougan', 'as', 'SR', array['summer']::text[], false, 0, 0),
-  ('hechima', 'as', 'SR', array['summer']::text[], false, 0, 0),
-  ('ginger', 'as', 'SSR', array['autumn']::text[], false, 0, 0),
-  ('garlic', 'as', 'SSR', array['summer']::text[], false, 0, 0),
-  ('drumstick', 'as', 'SSR', array['summer']::text[], false, 0, 0),
-  ('nira', 'as', 'UR', array['spring']::text[], true, 0, 0),
-  ('ingen', 'am', 'R', array['summer']::text[], true, 0, 0),
-  ('corn', 'am', 'R', array['summer']::text[], false, 0, 0),
-  ('paprika', 'am', 'SR', array['summer']::text[], true, 0, 0),
-  ('jalapeno', 'am', 'SR', array['summer']::text[], true, 0, 0),
-  ('tomatillo', 'am', 'SR', array['summer']::text[], false, 0, 0),
-  ('sweetpotato', 'am', 'SR', array['autumn']::text[], false, 0, 0),
-  ('hayatouri', 'am', 'SR', array['autumn']::text[], false, 0, 0),
-  ('yacon', 'am', 'SSR', array['autumn','winter']::text[], false, 0, 0),
-  ('cassava', 'am', 'SSR', array['autumn']::text[], false, 0, 0),
-  ('moroheiya', 'af', 'R', array['summer']::text[], true, 0, 0),
-  ('okra', 'af', 'R', array['summer']::text[], true, 0, 0),
-  ('sasage', 'af', 'R', array['summer']::text[], false, 0, 0),
-  ('soramame', 'af', 'SSR', array['spring','summer']::text[], false, 0, 0),
-  ('endou', 'af', 'SSR', array['spring']::text[], false, 0, 0),
-  ('yam', 'af', 'SSR', array['autumn','winter']::text[], false, 0, 0),
-  ('tsuruna', 'nor', 'R', array['summer']::text[], true, 0, 0),
-  ('kohlrabi', 'nor', 'R', array['spring','autumn']::text[], false, 0, 0),
-  ('rutabaga', 'nor', 'R', array['winter']::text[], false, 0, 0),
-  ('kumara', 'nor', 'SR', array['autumn']::text[], false, 0, 0),
-  ('parsnip', 'nor', 'SR', array['winter']::text[], false, 0, 0),
-  ('rhubarb', 'nor', 'UR', array['summer']::text[], false, 0, 0),
-  ('kabu', 'wa', 'N', array['autumn','winter']::text[], false, 0, 0),
-  ('mitsuba', 'wa', 'N', array['spring']::text[], true, 0, 0),
-  ('yamaimo', 'wa', 'SSR', array['autumn','winter']::text[], false, 0, 0),
-  ('jinenjo', 'wa', 'UR', array['autumn','winter']::text[], false, 0, 0),
-  ('rakkyo', 'wa', 'SSR', array['summer']::text[], false, 0, 0),
-  ('wakegi', 'wa', 'R', array['spring']::text[], true, 0, 0),
-  ('asatsuki', 'wa', 'SSR', array['spring']::text[], true, 0, 0),
-  ('nanohana', 'wa', 'SR', array['spring']::text[], true, 0, 0),
-  ('kuwai', 'wa', 'SSR', array['winter']::text[], false, 0, 0),
-  ('yurine', 'wa', 'UR', array['winter']::text[], false, 0, 0),
-  ('nozawana', 'wa', 'N', array['winter']::text[], true, 0, 0),
-  ('shokuyogiku', 'wa', 'SR', array['autumn']::text[], false, 0, 0),
-  ('kintoki', 'wa', 'R', array['summer']::text[], true, 0, 0),
-  ('okahijiki', 'wa', 'N', array['spring']::text[], true, 0, 0),
-  ('kaiware', 'wa', 'N', array['all']::text[], true, 0, 0),
-  ('tonburi', 'wa', 'SSR', array['autumn']::text[], false, 0, 0),
-  ('mukago', 'wa', 'SSR', array['autumn']::text[], false, 0, 0),
-  ('metade', 'wa', 'N', array['all']::text[], false, 0, 0),
+  ('mizuna', 'wa', 'N', array['winter']::text[], true, 55, 1300),
+  ('shungiku', 'wa', 'N', array['winter']::text[], true, 19, 4500),
+  ('shiso', 'wa', 'R', array['summer']::text[], true, 26, 11000),
+  ('edamame', 'wa', 'R', array['summer']::text[], false, 27, 260),
+  ('gobo', 'wa', 'SR', array['autumn','winter']::text[], false, 3, 1),
+  ('satoimo', 'wa', 'SSR', array['autumn']::text[], false, 6, 5),
+  ('renkon', 'wa', 'SSR', array['autumn','winter']::text[], false, 48, 3),
+  ('negi', 'wa', 'SSR', array['winter']::text[], false, 14, 83),
+  ('myoga', 'wa', 'UR', array['summer']::text[], false, 2, 31),
+  ('wasabi', 'wa', 'UR', array['all']::text[], false, 75, 7),
+  ('rucola', 'eu', 'N', array['spring','autumn']::text[], true, 66, 3600),
+  ('parsley', 'eu', 'R', array['spring','autumn']::text[], true, 120, 7400),
+  ('beet', 'eu', 'R', array['summer','autumn']::text[], false, 5, 0),
+  ('zucchini', 'eu', 'R', array['summer']::text[], false, 20, 320),
+  ('kale', 'eu', 'R', array['winter']::text[], true, 81, 2900),
+  ('fennel', 'eu', 'R', array['autumn']::text[], false, 12, 578),
+  ('radicchio', 'eu', 'R', array['winter']::text[], false, 6, 14),
+  ('broccoli', 'eu', 'SR', array['winter']::text[], true, 140, 900),
+  ('cauliflower', 'eu', 'SR', array['winter']::text[], false, 81, 18),
+  ('romanesco', 'eu', 'SR', array['winter']::text[], false, 88, 93),
+  ('mekyabetsu', 'eu', 'SR', array['winter']::text[], true, 160, 710),
+  ('celery', 'eu', 'SSR', array['winter','spring']::text[], false, 7, 44),
+  ('leek', 'eu', 'SSR', array['winter']::text[], false, 11, 45),
+  ('asparagus', 'eu', 'UR', array['spring']::text[], true, 15, 380),
+  ('artichoke', 'eu', 'UR', array['summer']::text[], false, 15, 6),
+  ('chingensai', 'as', 'N', array['autumn']::text[], true, 24, 2000),
+  ('kushinsai', 'as', 'N', array['summer']::text[], true, 19, 4300),
+  ('hakusai', 'as', 'R', array['winter']::text[], false, 19, 99),
+  ('goya', 'as', 'R', array['summer']::text[], false, 76, 210),
+  ('tougan', 'as', 'SR', array['summer']::text[], false, 39, 0),
+  ('hechima', 'as', 'SR', array['summer']::text[], false, 5, 44),
+  ('ginger', 'as', 'SSR', array['autumn']::text[], false, 2, 5),
+  ('garlic', 'as', 'SSR', array['summer']::text[], false, 12, 2),
+  ('drumstick', 'as', 'SSR', array['summer']::text[], false, 141, 48),
+  ('nira', 'as', 'UR', array['spring']::text[], true, 19, 3500),
+  ('ingen', 'am', 'R', array['summer']::text[], true, 8, 590),
+  ('corn', 'am', 'R', array['summer']::text[], false, 8, 53),
+  ('paprika', 'am', 'SR', array['summer']::text[], true, 170, 1100),
+  ('jalapeno', 'am', 'SR', array['summer']::text[], true, 119, 647),
+  ('tomatillo', 'am', 'SR', array['summer']::text[], false, 12, 68),
+  ('sweetpotato', 'am', 'SR', array['autumn']::text[], false, 29, 28),
+  ('hayatouri', 'am', 'SR', array['autumn']::text[], false, 11, 0),
+  ('yacon', 'am', 'SSR', array['autumn','winter']::text[], false, 3, 22),
+  ('cassava', 'am', 'SSR', array['autumn']::text[], false, 21, 8),
+  ('moroheiya', 'af', 'R', array['summer']::text[], true, 65, 10000),
+  ('okra', 'af', 'R', array['summer']::text[], true, 11, 520),
+  ('sasage', 'af', 'R', array['summer']::text[], true, 25, 1200),
+  ('soramame', 'af', 'SSR', array['spring','summer']::text[], false, 23, 240),
+  ('endou', 'af', 'SSR', array['spring']::text[], true, 60, 560),
+  ('yam', 'af', 'SSR', array['autumn','winter']::text[], false, 17, 3),
+  ('tsuruna', 'nor', 'R', array['summer']::text[], true, 22, 2700),
+  ('kohlrabi', 'nor', 'R', array['spring','autumn']::text[], false, 45, 12),
+  ('rutabaga', 'nor', 'R', array['winter']::text[], false, 25, 2),
+  ('kumara', 'nor', 'SR', array['autumn']::text[], false, 25, 40),
+  ('parsnip', 'nor', 'SR', array['winter']::text[], false, 17, 0),
+  ('rhubarb', 'nor', 'UR', array['summer']::text[], false, 5, 40),
+  ('kabu', 'wa', 'N', array['autumn','winter']::text[], false, 19, 0),
+  ('mitsuba', 'wa', 'N', array['spring']::text[], true, 8, 730),
+  ('yamaimo', 'wa', 'SSR', array['autumn','winter']::text[], false, 6, 0),
+  ('jinenjo', 'wa', 'UR', array['autumn','winter']::text[], false, 15, 5),
+  ('rakkyo', 'wa', 'SSR', array['summer']::text[], false, 23, 0),
+  ('wakegi', 'wa', 'R', array['spring']::text[], true, 37, 2700),
+  ('asatsuki', 'wa', 'SSR', array['spring']::text[], true, 26, 750),
+  ('nanohana', 'wa', 'SR', array['spring']::text[], true, 130, 2200),
+  ('kuwai', 'wa', 'SSR', array['winter']::text[], false, 2, 0),
+  ('yurine', 'wa', 'UR', array['winter']::text[], false, 9, 0),
+  ('nozawana', 'wa', 'N', array['winter']::text[], true, 41, 1200),
+  ('shokuyogiku', 'wa', 'SR', array['autumn']::text[], false, 11, 67),
+  ('kintoki', 'wa', 'R', array['summer']::text[], true, 17, 4300),
+  ('okahijiki', 'wa', 'N', array['spring']::text[], true, 21, 3300),
+  ('kaiware', 'wa', 'N', array['all']::text[], true, 47, 1900),
+  ('tonburi', 'wa', 'SSR', array['autumn']::text[], true, 1, 800),
+  ('mukago', 'wa', 'SSR', array['autumn']::text[], false, 9, 24),
+  ('metade', 'wa', 'N', array['all']::text[], true, 67, 4900),
   ('yamagobo', 'wa', 'SR', array['autumn']::text[], false, 0, 0),
-  ('lettuce', 'eu', 'R', array['spring','summer']::text[], false, 0, 0),
-  ('cresson', 'eu', 'N', array['spring']::text[], true, 0, 0),
-  ('chicory', 'eu', 'SSR', array['winter']::text[], false, 0, 0),
-  ('endive', 'eu', 'R', array['winter']::text[], true, 0, 0),
-  ('chard', 'eu', 'R', array['summer']::text[], true, 0, 0),
-  ('mache', 'eu', 'R', array['winter']::text[], true, 0, 0),
-  ('sorrel', 'eu', 'R', array['spring']::text[], false, 0, 0),
-  ('celeriac', 'eu', 'SSR', array['winter']::text[], false, 0, 0),
-  ('salsify', 'eu', 'SR', array['winter']::text[], false, 0, 0),
-  ('cardoon', 'eu', 'SR', array['winter']::text[], false, 0, 0),
-  ('shallot', 'eu', 'SSR', array['summer']::text[], false, 0, 0),
-  ('tatsoi', 'as', 'N', array['winter']::text[], true, 0, 0),
-  ('moyashi', 'as', 'N', array['all']::text[], false, 0, 0),
-  ('takana', 'as', 'SR', array['spring']::text[], true, 0, 0),
-  ('karashina', 'as', 'N', array['spring']::text[], true, 0, 0),
-  ('zasai', 'as', 'SR', array['spring']::text[], false, 0, 0),
-  ('shikakumame', 'as', 'R', array['summer']::text[], false, 0, 0),
+  ('lettuce', 'eu', 'R', array['spring','summer']::text[], false, 5, 240),
+  ('cresson', 'eu', 'N', array['spring']::text[], true, 26, 2700),
+  ('chicory', 'eu', 'SSR', array['winter']::text[], false, 2, 11),
+  ('endive', 'eu', 'R', array['winter']::text[], true, 7, 1700),
+  ('chard', 'eu', 'R', array['summer']::text[], true, 19, 3700),
+  ('mache', 'eu', 'R', array['winter']::text[], false, 0, 0),
+  ('sorrel', 'eu', 'R', array['spring']::text[], true, 48, 2400),
+  ('celeriac', 'eu', 'SSR', array['winter']::text[], false, 8, 0),
+  ('salsify', 'eu', 'SR', array['winter']::text[], false, 8, 0),
+  ('cardoon', 'eu', 'SR', array['winter']::text[], false, 2, 0),
+  ('shallot', 'eu', 'SSR', array['summer']::text[], false, 8, 3),
+  ('tatsoi', 'as', 'N', array['winter']::text[], true, 31, 2200),
+  ('moyashi', 'as', 'N', array['all']::text[], false, 7, 3),
+  ('takana', 'as', 'SR', array['spring']::text[], true, 69, 2300),
+  ('karashina', 'as', 'N', array['spring']::text[], true, 64, 2800),
+  ('zasai', 'as', 'SR', array['spring']::text[], false, 0, 11),
+  ('shikakumame', 'as', 'R', array['summer']::text[], false, 16, 440),
   ('kinshinsai', 'as', 'UR', array['summer']::text[], false, 0, 0),
   ('yugao', 'as', 'R', array['summer']::text[], false, 0, 0),
-  ('tsurumurasaki', 'as', 'R', array['summer']::text[], true, 0, 0),
-  ('kinsai', 'as', 'R', array['autumn']::text[], true, 0, 0),
-  ('makomotake', 'as', 'SR', array['autumn']::text[], false, 0, 0),
-  ('shishito', 'am', 'SR', array['summer']::text[], true, 0, 0),
-  ('togarashi', 'am', 'SR', array['summer']::text[], true, 0, 0),
-  ('nopal', 'am', 'UR', array['spring']::text[], false, 0, 0),
-  ('jicama', 'am', 'SR', array['winter']::text[], false, 0, 0),
+  ('tsurumurasaki', 'as', 'R', array['summer']::text[], true, 41, 3000),
+  ('kinsai', 'as', 'R', array['autumn']::text[], true, 15, 1800),
+  ('makomotake', 'as', 'SR', array['autumn']::text[], false, 6, 15),
+  ('shishito', 'am', 'SR', array['summer']::text[], true, 57, 530),
+  ('togarashi', 'am', 'SR', array['summer']::text[], true, 120, 7700),
+  ('nopal', 'am', 'UR', array['spring']::text[], false, 9, 274),
+  ('jicama', 'am', 'SR', array['winter']::text[], false, 20, 13),
   ('oca', 'am', 'SSR', array['winter']::text[], false, 0, 0),
   ('horseradish', 'nor', 'SSR', array['winter']::text[], false, 0, 0),
-  ('strawberry', 'fruit', 'SSR', array['spring']::text[], false, 0, 0),
-  ('melon', 'fruit', 'SR', array['summer']::text[], false, 0, 0),
-  ('watermelon', 'fruit', 'SR', array['summer']::text[], false, 0, 0),
-  ('makuwa', 'fruit', 'R', array['summer']::text[], false, 0, 0),
-  ('shirouri', 'fruit', 'R', array['summer']::text[], false, 0, 0),
+  ('strawberry', 'fruit', 'SSR', array['spring']::text[], false, 62, 18),
+  ('melon', 'fruit', 'SR', array['summer']::text[], false, 25, 140),
+  ('watermelon', 'fruit', 'SR', array['summer']::text[], false, 10, 830),
+  ('makuwa', 'fruit', 'R', array['summer']::text[], false, 30, 180),
+  ('shirouri', 'fruit', 'R', array['summer']::text[], false, 8, 70),
   ('hozuki', 'fruit', 'SR', array['summer']::text[], false, 0, 0),
-  ('takenoko', 'sansai', 'UR', array['spring']::text[], false, 0, 0),
-  ('warabi', 'sansai', 'UR', array['spring']::text[], false, 0, 0),
-  ('zenmai', 'sansai', 'UR', array['spring']::text[], false, 0, 0),
-  ('kogomi', 'sansai', 'UR', array['spring']::text[], true, 0, 0),
-  ('taranome', 'sansai', 'UR', array['spring']::text[], false, 0, 0),
-  ('fukinotou', 'sansai', 'UR', array['spring']::text[], false, 0, 0),
-  ('udo', 'sansai', 'UR', array['spring']::text[], false, 0, 0),
-  ('tsukushi', 'sansai', 'UR', array['spring']::text[], false, 0, 0),
-  ('yomogi', 'sansai', 'UR', array['spring']::text[], true, 0, 0),
-  ('seri', 'sansai', 'R', array['winter']::text[], true, 0, 0),
-  ('gyoja', 'sansai', 'UR', array['spring']::text[], true, 0, 0),
-  ('ashitaba', 'sansai', 'R', array['spring']::text[], true, 0, 0),
+  ('takenoko', 'sansai', 'UR', array['spring']::text[], false, 10, 11),
+  ('warabi', 'sansai', 'UR', array['spring']::text[], false, 11, 220),
+  ('zenmai', 'sansai', 'UR', array['spring']::text[], false, 24, 530),
+  ('kogomi', 'sansai', 'UR', array['spring']::text[], true, 27, 1200),
+  ('taranome', 'sansai', 'UR', array['spring']::text[], true, 7, 570),
+  ('fukinotou', 'sansai', 'UR', array['spring']::text[], false, 14, 390),
+  ('udo', 'sansai', 'UR', array['spring']::text[], false, 4, 0),
+  ('tsukushi', 'sansai', 'UR', array['spring']::text[], true, 33, 1100),
+  ('yomogi', 'sansai', 'UR', array['spring']::text[], true, 35, 5300),
+  ('seri', 'sansai', 'R', array['winter']::text[], true, 20, 1900),
+  ('gyoja', 'sansai', 'UR', array['spring']::text[], true, 59, 2000),
+  ('ashitaba', 'sansai', 'R', array['spring']::text[], true, 41, 5300),
   ('koshiabura', 'sansai', 'UR', array['spring']::text[], false, 0, 0),
-  ('nobiru', 'sansai', 'UR', array['spring']::text[], false, 0, 0),
+  ('nobiru', 'sansai', 'UR', array['spring']::text[], true, 60, 810),
   ('mizuna_sansai', 'sansai', 'UR', array['spring']::text[], false, 0, 0),
-  ('junsai', 'sansai', 'UR', array['summer']::text[], false, 0, 0),
-  ('nazuna', 'sansai', 'R', array['spring']::text[], true, 0, 0),
-  ('tsuwabuki', 'sansai', 'UR', array['spring']::text[], false, 0, 0),
-  ('yomena', 'sansai', 'UR', array['spring']::text[], false, 0, 0),
+  ('junsai', 'sansai', 'UR', array['summer']::text[], false, 0, 29),
+  ('nazuna', 'sansai', 'R', array['spring']::text[], true, 110, 5200),
+  ('tsuwabuki', 'sansai', 'UR', array['spring']::text[], false, 4, 60),
+  ('yomena', 'sansai', 'UR', array['spring']::text[], true, 42, 6700),
   ('shiitake', 'kinoko', 'SR', array['spring','autumn']::text[], false, 0, 0),
   ('enoki', 'kinoko', 'R', array['winter']::text[], false, 0, 0),
   ('shimeji', 'kinoko', 'R', array['autumn']::text[], false, 0, 0),
@@ -583,26 +707,26 @@ insert into public.vl_veg(id, region, rarity, season, green, vc, car) values
   ('truffle', 'kinoko', 'UR', array['winter']::text[], false, 0, 0),
   ('porcini', 'kinoko', 'UR', array['autumn']::text[], false, 0, 0),
   ('girolle', 'kinoko', 'UR', array['summer','autumn']::text[], false, 0, 0),
-  ('basil', 'herb', 'R', array['summer']::text[], true, 0, 0),
-  ('mint', 'herb', 'N', array['summer']::text[], false, 0, 0),
-  ('pakuchi', 'herb', 'N', array['spring']::text[], true, 0, 0),
-  ('rosemary', 'herb', 'UR', array['all']::text[], false, 0, 0),
-  ('thyme', 'herb', 'R', array['spring','summer']::text[], false, 0, 0),
-  ('dill', 'herb', 'R', array['summer']::text[], false, 0, 0),
+  ('basil', 'herb', 'R', array['summer']::text[], true, 16, 6300),
+  ('mint', 'herb', 'N', array['summer']::text[], true, 13, 2436),
+  ('pakuchi', 'herb', 'N', array['spring']::text[], true, 40, 1700),
+  ('rosemary', 'herb', 'UR', array['all']::text[], true, 22, 1752),
+  ('thyme', 'herb', 'R', array['spring','summer']::text[], true, 160, 2851),
+  ('dill', 'herb', 'R', array['summer']::text[], true, 85, 4632),
   ('oregano', 'herb', 'R', array['summer']::text[], false, 0, 0),
   ('sage', 'herb', 'R', array['summer']::text[], false, 0, 0),
   ('lemongrass', 'herb', 'SR', array['summer']::text[], false, 0, 0),
-  ('chive', 'herb', 'R', array['spring']::text[], false, 0, 0),
+  ('chive', 'herb', 'R', array['spring']::text[], true, 58, 2612),
   ('chervil', 'herb', 'N', array['spring']::text[], false, 0, 0),
   ('tarragon', 'herb', 'R', array['summer']::text[], false, 0, 0),
   ('laurel', 'herb', 'UR', array['all']::text[], false, 0, 0),
-  ('daizu', 'mame', 'SR', array['autumn']::text[], false, 0, 0),
-  ('azuki', 'mame', 'SR', array['autumn']::text[], false, 0, 0),
-  ('hiyokomame', 'mame', 'SR', array['summer']::text[], false, 0, 0),
-  ('lentil', 'mame', 'SR', array['summer']::text[], false, 0, 0),
-  ('peanut', 'mame', 'SR', array['autumn']::text[], false, 0, 0),
-  ('ryokuto', 'mame', 'R', array['summer']::text[], false, 0, 0),
-  ('hanamame', 'mame', 'SR', array['autumn']::text[], false, 0, 0)
+  ('daizu', 'mame', 'SR', array['autumn']::text[], false, 0, 3),
+  ('azuki', 'mame', 'SR', array['autumn']::text[], false, 0, 4),
+  ('hiyokomame', 'mame', 'SR', array['summer']::text[], false, 0, 17),
+  ('lentil', 'mame', 'SR', array['summer']::text[], false, 0, 15),
+  ('peanut', 'mame', 'SR', array['autumn']::text[], false, 0, 6),
+  ('ryokuto', 'mame', 'R', array['summer']::text[], false, 0, 85),
+  ('hanamame', 'mame', 'SR', array['autumn']::text[], false, 0, 1)
 on conflict (id) do update set region = excluded.region, rarity = excluded.rarity, season = excluded.season, green = excluded.green, vc = excluded.vc, car = excluded.car;
 
 -- アップデートで地域を公開するとき（例：和の野菜）：
