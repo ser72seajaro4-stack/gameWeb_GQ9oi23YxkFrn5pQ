@@ -1071,3 +1071,147 @@ do $$ declare f record; begin
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.proname not like 'vl\_\_%' then execute format('grant execute on function %s to authenticated', f.sig); end if;
   end loop; end $$;
+
+
+-- ===== 2026-12-10：ランキングのプロフ・ひとこと20文字（vege_link_ランキングのプロフ.sql と同じ） =====
+-- ベジリンク：ランキングで人を選ぶとプロフ／名前の下は「ひとこと」／ひとことは20文字まで（2026-12-10）
+-- Supabase の SQL Editor に全部貼って Run。何回実行しても大丈夫。いちばん下の表が全部「OK」ならOK
+
+-- ---------- ひとこと：30文字 → 20文字まで。すでに21文字以上のひとことは20文字に切りつめる ----------
+update public.vl_players set comment = left(comment, 20) where char_length(comment) > 20;
+
+create or replace function public.vl_set_bio(p_comment text default null, p_title text default null, p_clear_title boolean default false) returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); c text := btrim(coalesce(p_comment, '')); begin
+  if p_comment is not null then
+    if char_length(c) > 20 then raise exception 'bad_comment'; end if;
+    update public.vl_players set comment = c where id = pid; end if;
+  if p_clear_title then update public.vl_players set title = null where id = pid;
+  elsif p_title is not null then
+    if not exists(select 1 from public.vl_player_titles where player = pid and title = p_title) then raise exception 'not_owned'; end if;
+    update public.vl_players set title = p_title where id = pid; end if;
+  return public.vl__state(pid); end $$;
+
+-- ---------- ランキング：行に「ひとこと」を足す（プレイヤーコードはプロフを開くために残す） ----------
+create or replace function public.vl_ranking(p_scope text, p_period text) returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); st timestamptz := public.vl__period_start(p_period); nxt timestamptz; v_rows jsonb; mine jsonb; pl int := 0; begin
+  nxt := case p_period when 'week' then st + interval '7 days'
+                       when 'month' then ((st at time zone 'Asia/Tokyo') + interval '1 month') at time zone 'Asia/Tokyo' end;
+  if p_period in ('week','month') then pl := public.vl__plays_in(pid, st, nxt); end if;
+  with who as (
+    select p.id from public.vl_players p where p_scope = 'online'
+    union select pid where p_scope = 'friends'
+    union select case when f.a = pid then f.b else f.a end from public.vl_friends f where p_scope = 'friends' and f.status = 'accepted' and (f.a = pid or f.b = pid)),
+  sc as (
+    select p.id, p.my, p.best score,
+           (select max(s.created_at) from public.vl_scores s where s.player = p.id and s.score = p.best) at
+      from public.vl_players p join who on who.id = p.id where p_period = 'best' and p.best > 0
+    union all
+    select s.player, (array_agg(s.my order by s.score desc, s.created_at desc))[1], max(s.score),
+           (array_agg(s.created_at order by s.score desc, s.created_at desc))[1]
+      from public.vl_scores s join who on who.id = s.player
+      where p_period in ('week','month') and s.created_at >= st group by s.player),
+  rk as (select sc.*, p.name, p.pcode, p.comment, t.name tname, row_number() over (order by sc.score desc, sc.at desc nulls last) r
+           from sc join public.vl_players p on p.id = sc.id left join public.vl_titles t on t.id = p.title)
+  select coalesce(jsonb_agg(jsonb_build_object('rank', r, 'name', name, 'pcode', pcode, 'comment', comment, 'title', tname, 'my', my, 'score', score, 'me', id = pid) order by r) filter (where r <= 100), '[]'),
+         (select jsonb_build_object('rank', r2.r, 'score', r2.score) from rk r2 where r2.id = pid)
+    into v_rows, mine from rk;
+  return jsonb_build_object('rows', v_rows, 'mine', mine, 'start', st, 'next', nxt, 'plays', pl, 'need', 5); end $$;
+
+-- ---------- ほかの人のプロフ（プレイヤーコードで探す）：名前・称号・ひとこと・マイ野菜・レベル・ハイスコア・図鑑の数 ----------
+create or replace function public.vl_profile(p_pcode text) returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); r jsonb; begin
+  select jsonb_build_object('name', p.name, 'pcode', p.pcode, 'title', t.name, 'comment', p.comment, 'my', p.my, 'level', p.level, 'best', p.best,
+           'zukan', (select count(*) from public.vl_inventory i where i.player = p.id), 'me', p.id = pid)
+    into r from public.vl_players p left join public.vl_titles t on t.id = p.title where p.pcode = upper(btrim(coalesce(p_pcode, '')));
+  return r; end $$;
+
+-- ---------- 権限：vl_ で始まる公開関数だけをログイン済みの人に許可 ----------
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure sig, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'vl\_%' loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.sig);
+    if f.proname not like 'vl\_\_%' then execute format('grant execute on function %s to authenticated', f.sig); end if;
+  end loop; end $$;
+
+
+
+-- ===== 2026-12-10：ルーレットをタイミングで当てる（vege_link_ルーレットのタイミング.sql と同じ） =====
+-- ベジリンク：ボーナスルーレットを「タイミングで当てる」方式に（2026-12-10）
+-- ・回る速さは一定。速さと最初の向きはプレイごとにサーバーがランダムに決める（1回のルーレットの3投のあいだは同じ）
+-- ・アプリは「矢を投げた時刻（ルーレットが回り始めてからの秒）」だけを送り、どこに刺さったかはサーバーが計算する
+-- Supabase の SQL Editor に全部貼って Run。何回実行しても大丈夫。いちばん下の表が全部「OK」ならOK
+
+alter table public.vl_plays add column if not exists rl_p0 float8;          -- 回り始めの位置（度）
+alter table public.vl_plays add column if not exists rl_spd float8;         -- 回る速さ（度／秒）
+alter table public.vl_plays add column if not exists rl_at timestamptz;     -- 回り始めた時刻
+
+-- 区切り（順番どおり）：ハズレ32％／かご15倍 2％／ハズレ31％／かご15倍 2％／ハズレ32％／マイ野菜3個 1％（1％＝3.6度）
+create or replace function public.vl__rl_seg(pos float8) returns int language plpgsql immutable set search_path='' as $$
+declare x float8 := (pos - 360 * floor(pos / 360)) / 3.6; edges float8[] := array[32, 34, 65, 67, 99, 100]; k int; begin
+  for k in 1..6 loop if x < edges[k] then return k - 1; end if; end loop; return 5; end $$;
+
+-- ルーレットを始める：速さ（110〜250度／秒）と最初の向きを決めて返す。2回呼んでも同じ値（選び直しはできない）
+create or replace function public.vl_roulette_begin(p_play uuid) returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); pl record; begin
+  select * into pl from public.vl_plays where id = p_play and player = pid for update;
+  if pl is null or pl.finished then return jsonb_build_object('ok', false, 'reason', 'bad_play'); end if;
+  if (select count(*) from jsonb_object_keys(pl.items) k where coalesce((pl.items->>k)::boolean, false)) <> 5 then return jsonb_build_object('ok', false, 'reason', 'not_five'); end if;
+  if pl.rl_spd is null then
+    update public.vl_plays set rl_p0 = random() * 360, rl_spd = 110 + random() * 140, rl_at = now() where id = p_play;
+    select * into pl from public.vl_plays where id = p_play;
+  end if;
+  return jsonb_build_object('ok', true, 'p0', pl.rl_p0, 'spd', pl.rl_spd); end $$;
+
+-- プレイ終了：p_throws（投げた時刻の配列）を足した。前の形（引数3つ）は消して置きかえる
+drop function if exists public.vl_finish_play(uuid, int, int);
+create or replace function public.vl_finish_play(p_play uuid, p_score int, p_ve int, p_throws float8[] default null) returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); pl record; p record; secs float8; earned bigint; gain int; lv int; ex int; lvup int := 0; isbest boolean;
+  allFive boolean; seg int := null; prize text := null; mul float8 := 1; segs int[] := '{}'; tr int; th float8; prev float8 := -1; spun float8; begin
+  select * into pl from public.vl_plays where id = p_play and player = pid for update;
+  if pl is null or pl.finished then return jsonb_build_object('ok', false, 'reason', 'bad_play'); end if;
+  secs := extract(epoch from now() - pl.started_at);
+  update public.vl_plays set finished = true where id = p_play;
+  if secs < 50 or secs > 1800 or p_score < 0 or p_score > 3000000 then return jsonb_build_object('ok', false, 'reason', 'rejected'); end if;
+  select * into p from public.vl_players where id = pid for update;
+  allFive := (select count(*) from jsonb_object_keys(pl.items) k where coalesce((pl.items->>k)::boolean, false)) = 5;
+  if allFive then
+    if pl.rl_spd is not null then
+      -- 2026-12-10：タイミング方式。矢は1秒で刺さる。投げた時刻＋1秒の位置が、真上の目じるしに来た区切り
+      spun := extract(epoch from now() - pl.rl_at);
+      for tr in 1..least(3, coalesce(array_length(p_throws, 1), 0)) loop
+        th := p_throws[tr];
+        if th is null or th < 0 or th < prev + 1.0 or th > spun + 2 then exit; end if;   -- ありえない時刻はそこで終わり
+        prev := th;
+        seg := public.vl__rl_seg(pl.rl_p0 + pl.rl_spd * (th + 1.0)); segs := segs || seg;
+        prize := case seg when 1 then 'coin15' when 3 then 'coin15' when 5 then 'veg3' else 'miss' end;
+        exit when prize <> 'miss';
+      end loop;
+      if seg is null then seg := 0; prize := 'miss'; segs := array[0]; end if;
+    else
+      -- ルーレットを始めていない（古いアプリなど）：前のとおりサーバーで抽選。矢は3回まで
+      for tr in 1..3 loop
+        seg := public.vl__roulette(); segs := segs || seg; prize := case seg when 1 then 'coin15' when 3 then 'coin15' when 5 then 'veg3' else 'miss' end;
+        exit when prize <> 'miss';
+      end loop;
+    end if;
+  end if;
+  if coalesce((pl.items->>'coin')::boolean, false) then mul := case when prize = 'coin15' then 15 else 1.5 end; end if;
+  earned := round((greatest(coalesce(p_ve, 0), 0) + p_score / 10000) * mul);   -- プレイ中のVe（上限なし）＋スコア÷10,000
+  isbest := p_score > p.best; if isbest then earned := earned + 300; end if;
+  if prize = 'veg3' and p.my is not null then
+    insert into public.vl_mailbox(player, ve, vegs, title, note, kind)
+      values (pid, 0, jsonb_build_object(p.my, 3), 'ルーレットの当たり', 'マイ野菜が3個とどきました', 'event');
+  end if;
+  gain := 10 + p_score / 3000; lv := p.level; ex := p.exp + gain;
+  while ex >= 40 + lv * 20 loop ex := ex - (40 + lv * 20); lv := lv + 1; lvup := lvup + 1; end loop;
+  update public.vl_players set ve = ve + earned, level = lv, exp = ex, best = greatest(best, p_score) where id = pid;
+  insert into public.vl_scores(player, score, my) values (pid, p_score, p.my);
+  return jsonb_build_object('ok', true, 'earned', earned, 'gain', gain, 'lvUp', lvup, 'isBest', isbest,
+    'roulette', case when seg is null then null else jsonb_build_object('seg', seg, 'prize', prize, 'segs', to_jsonb(segs)) end, 'state', public.vl__state(pid)); end $$;
+
+-- ---------- 権限：vl_ で始まる公開関数だけをログイン済みの人に許可 ----------
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure sig, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'vl\_%' loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.sig);
+    if f.proname not like 'vl\_\_%' then execute format('grant execute on function %s to authenticated', f.sig); end if;
+  end loop; end $$;
+
