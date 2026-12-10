@@ -47,6 +47,7 @@ a{color:inherit}
 .card-body h3{margin:0 0 4px;font-size:18px;font-weight:700;line-height:1.25}
 .card-body h3{min-height:2.5em;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center}
 .nw{display:inline-block;white-space:nowrap}
+.dw{white-space:nowrap}
 body{word-break:auto-phrase;line-break:strict}
 .hero h1,.lead,.sub,.cover-title{text-wrap:pretty}
 .desc{margin:0 0 18px;text-align:left;width:100%;align-self:stretch}
@@ -55,7 +56,7 @@ body{word-break:auto-phrase;line-break:strict}
 .desc summary::after{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .25s}
 .desc[open] summary::after{transform:translateY(2px) rotate(-135deg)}
 .desc summary:hover{color:var(--ink)}
-.desc p{margin:8px 0 0;width:100%;color:var(--muted);font-size:14px;line-height:1.7;text-align:justify;text-wrap:wrap;line-break:strict;animation:descin .3s ease}
+.desc p{margin:8px 0 0;width:100%;color:var(--muted);font-size:14px;line-height:1.7;text-align:left;text-wrap:wrap;line-break:strict;animation:descin .3s ease}
 @keyframes descin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .play-long{font-weight:inherit}
 .actions{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
@@ -149,3 +150,7 @@ body{word-break:auto-phrase;line-break:strict}
 .fb-summary{background:rgba(255,105,97,.1);border:1px solid rgba(255,105,97,.5);border-radius:14px;padding:12px 16px;font-size:13px;color:#ffb3ae;line-height:1.7;word-break:auto-phrase}
 .fb-summary b{color:#ff6961}
 .fb-summary ul{margin:4px 0 0;padding-left:1.2em}
+/* 管理者モード（2026-12-10） */
+#admin-bar{position:sticky;top:0;z-index:50;padding:8px 14px;background:#7a1f1f;color:#fff;font-size:13px;font-weight:700;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+#admin-bar a{color:#ffd9a8;margin-left:.6em}
+.admin-badge{position:absolute;right:10px;top:10px;z-index:3;padding:3px 9px;border-radius:999px;background:#7a1f1f;color:#fff;font-size:11px;font-weight:800;letter-spacing:.08em}

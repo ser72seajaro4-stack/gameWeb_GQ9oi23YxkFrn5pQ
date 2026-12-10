@@ -32,7 +32,7 @@
   })();
   function released() {
     const list = (window.PLAYROOM_GAMES || { games: [] }).games;
-    return list.filter(g => !g.releaseAt || Date.now() + timeOffset >= Date.parse(g.releaseAt));
+    return list.filter(g => !g.soon && (!g.releaseAt || Date.now() + timeOffset >= Date.parse(g.releaseAt))); // soon＝近日公開（2026-12-10）は意見箱に出さない
   }
   let builtKey = null;
   function buildGames() {
