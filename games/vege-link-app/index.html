@@ -31,12 +31,30 @@
   #retry{display:none;font:inherit;font-size:14px;font-weight:800;color:#fff;background:#3E8E41;border:0;border-radius:999px;padding:10px 20px}
   #back{position:fixed;left:10px;top:10px;z-index:5;font-size:12px;font-weight:800;color:#2c6b2f;background:#fff;border-radius:999px;padding:6px 12px;text-decoration:none;box-shadow:0 2px 0 rgba(0,0,0,.15)}
   .mobile #back{display:none}
+
+  /* ホーム画面に追加しないと遊べない（2026-12-10）：ブラウザで開いたときの案内 */
+  #gate{display:none;position:fixed;inset:0;z-index:4;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + 56px) 18px calc(env(safe-area-inset-bottom) + 28px);background:linear-gradient(180deg,#c9f0ff,#eaf6d0 60%,#9fd27a);color:#24461f;text-align:center;word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
+  #gate .in{max-width:420px;margin:0 auto}
+  #gate .logo{width:96px;height:96px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  #gate h1{margin:14px 0 4px;font-size:28px;letter-spacing:.06em;color:#2c6b2f;text-shadow:0 3px 0 #fff}
+  #gate .lead{margin:0 0 18px;font-size:16px;font-weight:800;line-height:1.5}
+  #gate .cards{display:grid;gap:12px}
+  #gate .card{display:flex;align-items:center;gap:14px;background:#fffdf5;border-radius:18px;padding:12px 14px;box-shadow:0 3px 0 rgba(44,107,47,.18);text-align:left}
+  #gate .card svg,#gate .card img{flex:none;width:72px;height:72px}
+  #gate .card b{display:block;font-size:17px;line-height:1.35;color:#2c6b2f}
+  #gate .card span{display:block;font-size:14px;line-height:1.45;color:#5b6b52;margin-top:2px}
+  #gate .num{flex:none;width:28px;height:28px;border-radius:50%;background:#3E8E41;color:#fff;font-weight:900;font-size:15px;line-height:28px;text-align:center}
+  #gate .btn{display:inline-block;margin:18px auto 0;min-height:52px;padding:0 26px;border:0;border-radius:999px;background:#3E8E41;color:#fff;font:inherit;font-size:18px;font-weight:900;box-shadow:0 4px 0 #2a6a2d}
+  #gate .btn.sub{background:#fff;color:#2c6b2f;box-shadow:0 3px 0 rgba(0,0,0,.15);font-size:15px;min-height:44px}
+  #gate .note{margin:16px 0 0;font-size:13px;color:#5b6b52;line-height:1.5}
+  #gate .nb{white-space:nowrap}
 </style>
 </head>
 <body>
 <a id="back" href="../../index.html">← PLAYROOM</a>
 <div id="wrap"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
 <div id="load"><h1>ベジリンク</h1><div id="bar"><div id="fill"></div></div><p id="msg">畑をたがやしています…</p><p id="err"></p><button id="retry" type="button">データを消して読み込み直す</button></div>
+<div id="gate"><div class="in"><img class="logo" src="icons/icon-180.png" alt=""><h1>ベジリンク</h1><p class="lead" id="gLead"></p><div class="cards" id="gCards"></div><div id="gBtns"></div><p class="note" id="gNote"></p></div></div>
 <script>
   // 読み込み中のエラーを、どこで起きたかも含めて全文表示する
   var errs = [];
@@ -76,6 +94,7 @@
   if (window.visualViewport) visualViewport.addEventListener("resize", refit);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) refit(); });
   refit();
+  function startUnity() {
   var buildUrl = "Build";
   var config = {
     dataUrl: buildUrl + "/vege-link-app.data.unityweb",
@@ -96,6 +115,79 @@
       .catch(function (m) { document.querySelector("#msg").textContent = "読み込めませんでした"; showErr(m && m.stack ? (m.name + ": " + m.message + "\n" + m.stack) : m); });
   };
   document.body.appendChild(script);
+  }
+
+  // ===== ホーム画面に追加しないと遊べない（2026-12-10）=====
+  // アプリとして開いたとき（ホーム画面・インストールしたアプリ）だけ Unity を読み込む。ブラウザで開いたら案内を出す
+  // ※完全には防げない（遊び方の案内のための制限）。localhost（手元の確認）では制限しない
+  function isApp() {
+    try {
+      if (window.navigator.standalone === true) return true;
+      var ms = ["standalone", "fullscreen", "minimal-ui", "window-controls-overlay"];
+      for (var i = 0; i < ms.length; i++) if (window.matchMedia && matchMedia("(display-mode: " + ms[i] + ")").matches) return true;
+    } catch (e) {}
+    return false;
+  }
+  var isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === "file:";
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua));
+  var android = /Android/.test(ua);
+  var inApp = /Line\/|Instagram|FBAN|FBAV|FB_IAB|Twitter|TikTok|musical_ly|Snapchat|; wv\)/i.test(ua);
+  var firefox = /Firefox|FxiOS/.test(ua);
+  var macSafari = !ios && /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg\//.test(ua);
+  var deferred = null;
+  function $g(id) { return document.getElementById(id); }
+  // 絵のカード（SVG）
+  var ICON = {
+    share: '<svg viewBox="0 0 72 72"><rect x="4" y="4" width="64" height="64" rx="16" fill="#e7f3ff"/><path d="M24 32v22h24V32" fill="none" stroke="#1d7bf2" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M36 14v28M28 22l8-8 8 8" fill="none" stroke="#1d7bf2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    add: '<svg viewBox="0 0 72 72"><rect x="4" y="4" width="64" height="64" rx="16" fill="#eef7e6"/><rect x="18" y="18" width="36" height="36" rx="9" fill="none" stroke="#2c6b2f" stroke-width="4"/><path d="M36 27v18M27 36h18" stroke="#2c6b2f" stroke-width="4" stroke-linecap="round"/></svg>',
+    home: '<img src="icons/icon-180.png" alt="" style="border-radius:16px">',
+    install: '<svg viewBox="0 0 72 72"><rect x="4" y="4" width="64" height="64" rx="16" fill="#eef7e6"/><rect x="14" y="18" width="44" height="32" rx="5" fill="none" stroke="#2c6b2f" stroke-width="4"/><path d="M36 24v16M29 34l7 7 7-7" fill="none" stroke="#2c6b2f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 58h20" stroke="#2c6b2f" stroke-width="4" stroke-linecap="round"/></svg>',
+    dock: '<svg viewBox="0 0 72 72"><rect x="4" y="4" width="64" height="64" rx="16" fill="#eef1f7"/><rect x="10" y="44" width="52" height="14" rx="7" fill="#c9d2e3"/><rect x="29" y="34" width="14" height="14" rx="4" fill="#3E8E41"/><path d="M36 14v14M30 22l6 6 6-6" fill="none" stroke="#2c6b2f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    safari: '<svg viewBox="0 0 72 72"><rect x="4" y="4" width="64" height="64" rx="16" fill="#e7f3ff"/><circle cx="36" cy="36" r="20" fill="#fff" stroke="#1d7bf2" stroke-width="4"/><path d="M44 28l-5 11-11 5 5-11z" fill="#e8452c"/></svg>',
+    copy: '<svg viewBox="0 0 72 72"><rect x="4" y="4" width="64" height="64" rx="16" fill="#fff4e0"/><rect x="24" y="16" width="28" height="34" rx="5" fill="none" stroke="#c77a12" stroke-width="4"/><rect x="18" y="24" width="28" height="34" rx="5" fill="#fff4e0" stroke="#c77a12" stroke-width="4"/></svg>'
+  };
+  function card(n, ic, head, sub) {
+    return '<div class="card">' + (n ? '<div class="num">' + n + '</div>' : '') + ICON[ic] + '<div><b>' + head + '</b><span>' + sub + '</span></div></div>';
+  }
+  function showGate() {
+    document.querySelector("#load").style.display = "none";
+    $g("gate").style.display = "block";
+    var lead = $g("gLead"), cards = $g("gCards"), btns = $g("gBtns"), note = $g("gNote");
+    lead.innerHTML = '<span class="nb">ベジリンクは</span><span class="nb">アプリとして</span><span class="nb">遊ぶゲームです。</span><br><span class="nb">' + (ios || android ? 'ホーム画面に追加して' : 'インストールして') + '</span><span class="nb">開いてね。</span>';
+    if (inApp) {
+      cards.innerHTML = card(1, "copy", 'URLをコピー', '下のボタンでコピー') + card(2, "safari", (ios ? 'Safari' : 'Chrome') + 'で開く', 'コピーしたURLを<span class="nb">はりつけて開く</span>') + card(3, ios ? "share" : "add", 'ホーム画面に追加', 'そこから<span class="nb">追加できます</span>');
+      btns.innerHTML = '<button class="btn" id="gCopy" type="button">URLをコピー</button>';
+      $g("gCopy").onclick = function () {
+        var u = location.href.split("#")[0];
+        var ok = function () { $g("gCopy").textContent = "コピーしました"; };
+        try { navigator.clipboard.writeText(u).then(ok, function () { prompt("このURLをコピーしてね", u); }); } catch (e) { prompt("このURLをコピーしてね", u); }
+      };
+      note.textContent = "このアプリの中のブラウザからは、ホーム画面に追加できません。";
+    } else if (ios) {
+      cards.innerHTML = card(1, "share", '共有ボタンを押す', '画面の下（または上）の<span class="nb">□に↑のボタン</span>') + card(2, "add", '「ホーム画面に追加」', 'メニューを下へ<span class="nb">さがしてね</span>') + card(3, "home", 'アイコンから開く', 'ホーム画面の<span class="nb">ベジリンクを押す</span>');
+      note.textContent = "見つからないときは、Safariで開き直してね。";
+    } else if (firefox) {
+      cards.innerHTML = card(0, "safari", 'ChromeかEdgeで開く', 'このブラウザは<span class="nb">アプリにできません</span>');
+      note.textContent = "Chrome・Edgeならインストールできます。";
+    } else if (macSafari) {
+      cards.innerHTML = card(1, "dock", '「ファイル」→「Dockに追加」', 'メニューバーから<span class="nb">追加できます</span>') + card(2, "home", 'Dockから開く', 'Dockの<span class="nb">ベジリンクを押す</span>');
+    } else {
+      cards.innerHTML = card(1, android ? "add" : "install", android ? 'ホーム画面に追加' : 'アプリをインストール', '下のボタンを<span class="nb">押してね</span>') + card(2, "home", 'アイコンから開く', android ? 'ホーム画面の<span class="nb">ベジリンクを押す</span>' : 'インストールした<span class="nb">ベジリンクを開く</span>');
+      btns.innerHTML = '<button class="btn" id="gInstall" type="button">' + (android ? 'ホーム画面に追加' : 'インストール') + '</button>';
+      $g("gInstall").onclick = function () {
+        if (deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; }); }
+        else note.innerHTML = android ? 'ボタンが使えないときは、右上の<span class="nb">「︙」→「ホーム画面に追加」</span>' : 'ボタンが使えないときは、アドレスバー右の<span class="nb">インストールのマーク</span>か、<span class="nb">メニュー →「アプリをインストール」</span>';
+      };
+    }
+  }
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; });
+  window.addEventListener("appinstalled", function () {
+    deferred = null; var g = $g("gate"); if (!g || g.style.display !== "block") return;
+    $g("gCards").innerHTML = card(0, "home", '追加できました！', (ios || android ? 'ホーム画面' : 'インストールした') + 'の<span class="nb">ベジリンクから開いてね</span>');
+    $g("gBtns").innerHTML = ""; $g("gNote").textContent = "";
+  });
+  if (isApp() || isLocal) startUnity(); else showGate();
 </script>
 </body>
 </html>
