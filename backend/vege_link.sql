@@ -1215,3 +1215,519 @@ do $$ declare f record; begin
     if f.proname not like 'vl\_\_%' then execute format('grant execute on function %s to authenticated', f.sig); end if;
   end loop; end $$;
 
+
+
+-- ===== 2026-12-11：点数の上限の撤去・デイリーミッション・称号（vege_link_2026-12-11_更新.sql と同じ） =====
+-- =====================================================================
+-- ベジリンク：2026-12-11 の更新（アプリ版の改修に合わせたサーバーの更新）
+--   1. 点数の上限をなくす（300万点をこえた記録もランキングに載る。点数は bigint）
+--   2. デイリーミッション（毎日同じ5つ＋全達成ボーナス。13:01 入れかえ。報酬は1日1回ずつ）
+--   3. 称号 27個（判定・受取箱で届くランキングの称号・つける関数・ランキング／プロフ／フレンドで見える）
+--   ※ 1回のプレイでもらえるVeの上限は 2026-12-09 にすでに撤廃ずみ（このSQLでも上限は入れていない）
+-- Supabase の SQL Editor に全部貼って「Run」。何回実行しても大丈夫。いちばん下の表が全部「OK」ならOK
+-- © 2026 ibuki_Sunsea
+-- =====================================================================
+
+-- ---------- 1. 点数を bigint に（約21億点でもあふれない） ----------
+alter table public.vl_scores alter column score type bigint;
+alter table public.vl_players alter column best type bigint;
+
+-- ---------- 称号・デイリーで使う記録の列 ----------
+alter table public.vl_players add column if not exists title_per text not null default '';      -- つけている称号の期間（ランキングの称号のとき）
+alter table public.vl_players add column if not exists max_combo int not null default 0;         -- 1プレイの最大コンボ（いちばん大きい値）
+alter table public.vl_players add column if not exists bombs_total bigint not null default 0;    -- ボムの累計
+alter table public.vl_players add column if not exists fevers_total bigint not null default 0;   -- フィーバーの累計
+alter table public.vl_players add column if not exists quiz_perfect int not null default 0;      -- 栄養クイズ全問正解の回数
+
+-- 称号の表（2026-12-09 に表だけ作ってあった）：グループと条件の文を足す
+alter table public.vl_titles add column if not exists grp text not null default 'A';
+alter table public.vl_titles add column if not exists cond text not null default '';
+-- 持っている称号：ランキングの称号は期間ごとに1枚ずつ持てるように、期間（per）を足して主キーを（人・称号・期間）に
+alter table public.vl_player_titles add column if not exists per text not null default '';
+do $$ begin
+  if exists (select 1 from pg_constraint where conname = 'vl_player_titles_pkey' and array_length(conkey, 1) = 2) then
+    alter table public.vl_player_titles drop constraint vl_player_titles_pkey;
+    alter table public.vl_player_titles add constraint vl_player_titles_pkey primary key (player, title, per);
+  end if; end $$;
+-- 受取箱で称号も届けられるように（[{"id":"C1","per":"2026/12/13〜12/20"}]）
+alter table public.vl_mailbox add column if not exists titles jsonb not null default '[]'::jsonb;
+
+-- 27個（2026-12-10 確定）。あとから行を足せば増やせる
+insert into public.vl_titles(id, name, sort, grp, cond) values
+  ('A1','はじめの一粒',101,'A','はじめて1回プレイ'), ('A2','見習い農家',102,'A','10回プレイ'), ('A3','畑の常連',103,'A','100回プレイ'),
+  ('A4','伝説の農王',104,'A','1,000回プレイ'), ('A5','鍬さばき百連',105,'A','1プレイで100コンボ'), ('A6','ミリオン収穫',106,'A','1プレイで100万点'),
+  ('A7','ボム職人',107,'A','ボムを累計100回'), ('A8','フィーバー祭りの主役',108,'A','フィーバーを累計100回'), ('A9','栄養博士',109,'A','栄養クイズ全問正解を10回'),
+  ('A10','皆勤の朝露',110,'A','30日プレイ（連続でなくてよい）'), ('A11','フレンドの輪',111,'A','フレンド10人'),
+  ('B1','種まきビギナー',201,'B','図鑑10種'), ('B2','八百屋の看板',202,'B','図鑑50種'), ('B3','歩く野菜図鑑',203,'B','図鑑100種'),
+  ('B4','世界の畑を制す者',204,'B','図鑑175種（全部）'), ('B5','金色の大輪',205,'B','SSRをはじめて入手'), ('B6','宇宙に届いた豆の木',206,'B','URをはじめて入手'),
+  ('B7','鍛えぬかれた一株',207,'B','どれか1体をSL10'), ('B8','直売所の目利き',208,'B','直売所で10回買う'), ('B9','直売所の人気店',209,'B','直売所で10回売れる'),
+  ('C1','週間王者',301,'C','オンライン週間1位'), ('C2','週間表彰台',302,'C','オンライン週間2〜3位'), ('C3','週間トップ10',303,'C','オンライン週間4〜10位'),
+  ('C4','月間王者',304,'C','オンライン月間1位'), ('C5','月間表彰台',305,'C','オンライン月間2〜3位'), ('C6','月間トップ10',306,'C','オンライン月間4〜10位'),
+  ('D1','開拓者の鍬',401,'D','オンライン開始記念の配布')
+on conflict (id) do update set name = excluded.name, sort = excluded.sort, grp = excluded.grp, cond = excluded.cond;
+
+-- ---------- 2. デイリーミッションの記録（1人・1日1行。日は13:01区切り） ----------
+create table if not exists public.vl_daily(
+  player uuid not null references public.vl_players(id) on delete cascade,
+  day date not null,
+  opened boolean not null default false, plays int not null default 0, quiz int not null default 0,
+  pulls int not null default 0, cleared int not null default 0,
+  claimed int not null default 0,          -- 受け取ったもの（ビット：1〜5＝ミッション、6＝全達成ボーナス）
+  primary key (player, day));
+alter table public.vl_daily enable row level security;
+revoke all on public.vl_daily from anon, authenticated;
+
+-- 13:01（日本時間）区切りの「今日」
+create or replace function public.vl__dday() returns date language sql stable set search_path='' as $$
+  select ((now() at time zone 'Asia/Tokyo') - interval '13 hours 1 minute')::date $$;
+
+create or replace function public.vl__daily_bump(pid uuid, a_open boolean, a_plays int, a_quiz int, a_pulls int, a_cleared int) returns void language plpgsql security definer set search_path='' as $$
+begin
+  insert into public.vl_daily(player, day, opened, plays, quiz, pulls, cleared)
+  values (pid, public.vl__dday(), coalesce(a_open, false), greatest(coalesce(a_plays, 0), 0), greatest(coalesce(a_quiz, 0), 0), greatest(coalesce(a_pulls, 0), 0), least(greatest(coalesce(a_cleared, 0), 0), 100000))
+  on conflict (player, day) do update set
+    opened = public.vl_daily.opened or excluded.opened,
+    plays = least(public.vl_daily.plays + excluded.plays, 100000), quiz = least(public.vl_daily.quiz + excluded.quiz, 100000),
+    pulls = least(public.vl_daily.pulls + excluded.pulls, 100000), cleared = least(public.vl_daily.cleared + excluded.cleared, 100000000); end $$;
+
+create or replace function public.vl__daily_json(pid uuid) returns jsonb language sql stable security definer set search_path='' as $$
+  select jsonb_build_object('day', public.vl__dday(),
+    'opened', coalesce(d.opened, false), 'plays', coalesce(d.plays, 0), 'quiz', coalesce(d.quiz, 0), 'pulls', coalesce(d.pulls, 0), 'cleared', coalesce(d.cleared, 0), 'claimed', coalesce(d.claimed, 0),
+    'need', jsonb_build_array(1, 1, 1, 1, 100), 'pay', jsonb_build_array(100, 200, 200, 300, 200), 'bonus', 1000,
+    'now', now(), 'next', ((public.vl__dday() + 1)::timestamp + interval '13 hours 1 minute') at time zone 'Asia/Tokyo')
+  from (select 1) one left join public.vl_daily d on d.player = pid and d.day = public.vl__dday() $$;
+
+-- デイリーの進み具合（アプリを開いたとき・ミッション画面）。呼ぶと「アプリを開く」が達成になる
+create or replace function public.vl_daily() returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); begin
+  perform public.vl__daily_bump(pid, true, 0, 0, 0, 0);
+  return jsonb_build_object('ok', true, 'daily', public.vl__daily_json(pid)); end $$;
+
+-- クイズを最後まで解いたとき（正解数は問わない）
+create or replace function public.vl_daily_mark(p_what text) returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); begin
+  if p_what = 'quiz' then perform public.vl__daily_bump(pid, true, 0, 1, 0, 0); end if;
+  return jsonb_build_object('ok', true, 'daily', public.vl__daily_json(pid)); end $$;
+
+-- ---------- 3. 称号 ----------
+-- 1枚あげる（もう持っていれば何もしない）。戻り値：新しく手に入れたら 1
+create or replace function public.vl__title_give(pid uuid, tid text, tper text) returns int language plpgsql security definer set search_path='' as $$
+declare n int; begin
+  if not exists(select 1 from public.vl_titles where id = tid) then return 0; end if;
+  insert into public.vl_player_titles(player, title, per) values (pid, tid, coalesce(tper, '')) on conflict do nothing;
+  get diagnostics n = row_count; return n; end $$;
+
+-- 遊びの記録・図鑑の称号をまとめて判定（ランキングと配布の称号は受取箱で届く）。戻り値：新しく手に入れた数
+create or replace function public.vl__titles_check(pid uuid) returns int language plpgsql security definer set search_path='' as $$
+declare p record; c int := 0; np int; days int; fr int; zk int; bought int; sold int; begin
+  select * into p from public.vl_players where id = pid; if p is null then return 0; end if;
+  select count(*) into np from public.vl_scores where player = pid;
+  if np >= 1 then c := c + public.vl__title_give(pid, 'A1', ''); end if;
+  if np >= 10 then c := c + public.vl__title_give(pid, 'A2', ''); end if;
+  if np >= 100 then c := c + public.vl__title_give(pid, 'A3', ''); end if;
+  if np >= 1000 then c := c + public.vl__title_give(pid, 'A4', ''); end if;
+  if p.max_combo >= 100 then c := c + public.vl__title_give(pid, 'A5', ''); end if;
+  if p.best >= 1000000 then c := c + public.vl__title_give(pid, 'A6', ''); end if;
+  if p.bombs_total >= 100 then c := c + public.vl__title_give(pid, 'A7', ''); end if;
+  if p.fevers_total >= 100 then c := c + public.vl__title_give(pid, 'A8', ''); end if;
+  if p.quiz_perfect >= 10 then c := c + public.vl__title_give(pid, 'A9', ''); end if;
+  select count(distinct (s.created_at at time zone 'Asia/Tokyo')::date) into days from public.vl_scores s where s.player = pid;
+  if days >= 30 then c := c + public.vl__title_give(pid, 'A10', ''); end if;
+  select count(*) into fr from public.vl_friends f where (f.a = pid or f.b = pid) and f.status = 'accepted';
+  if fr >= 10 then c := c + public.vl__title_give(pid, 'A11', ''); end if;
+  select count(*) into zk from public.vl_inventory i where i.player = pid;
+  if zk >= 10 then c := c + public.vl__title_give(pid, 'B1', ''); end if;
+  if zk >= 50 then c := c + public.vl__title_give(pid, 'B2', ''); end if;
+  if zk >= 100 then c := c + public.vl__title_give(pid, 'B3', ''); end if;
+  if zk >= 175 then c := c + public.vl__title_give(pid, 'B4', ''); end if;
+  if exists(select 1 from public.vl_inventory i join public.vl_veg v on v.id = i.veg where i.player = pid and v.rarity = 'SSR') then c := c + public.vl__title_give(pid, 'B5', ''); end if;
+  if exists(select 1 from public.vl_inventory i join public.vl_veg v on v.id = i.veg where i.player = pid and v.rarity = 'UR') then c := c + public.vl__title_give(pid, 'B6', ''); end if;
+  if exists(select 1 from public.vl_inventory i where i.player = pid and i.sl >= 10) then c := c + public.vl__title_give(pid, 'B7', ''); end if;
+  select count(*) into bought from public.vl_listings l where l.buyer = pid and l.status = 'sold';
+  if bought >= 10 then c := c + public.vl__title_give(pid, 'B8', ''); end if;
+  select count(*) into sold from public.vl_listings l where l.seller = pid and l.status = 'sold';
+  if sold >= 10 then c := c + public.vl__title_give(pid, 'B9', ''); end if;
+  return c; end $$;
+
+-- ---------- 状態：称号に期間を足す（titles：id・名前・期間。title・titlePer：つけている称号） ----------
+create or replace function public.vl__state(pid uuid) returns jsonb language sql stable security definer set search_path='' as $$
+  select jsonb_build_object(
+    'id', p.id, 'name', p.name, 'code', p.friend_code, 'pcode', p.pcode, 'comment', p.comment, 'title', p.title, 'titlePer', p.title_per,
+    'titles', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'per', pt.per) order by t.sort, t.id, pt.per) from public.vl_player_titles pt join public.vl_titles t on t.id = pt.title where pt.player = p.id), '[]'::jsonb),
+    've', p.ve, 'level', p.level, 'exp', p.exp, 'my', p.my, 'best', p.best,
+    'inv', coalesce((select jsonb_object_agg(i.veg, jsonb_build_object('sl', i.sl, 'stock', i.stock)) from public.vl_inventory i where i.player = p.id), '{}'::jsonb),
+    'items', coalesce((select jsonb_object_agg(it.item, it.n) from public.vl_items it where it.player = p.id and it.n > 0), '{}'::jsonb),
+    'mail', (select count(*) from public.vl_mailbox m where m.player = p.id and not m.claimed and m.expires_at > now()),
+    'mailVe', (select coalesce(sum(m.ve),0) from public.vl_mailbox m where m.player = p.id and not m.claimed and m.expires_at > now()),
+    'friendReq', (select count(*) from public.vl_friends f where f.b = p.id and f.status = 'pending'),
+    'listings', (select count(*) from public.vl_listings l where l.seller = p.id and l.status = 'open'))
+  from public.vl_players p where p.id = pid $$;
+
+-- ---------- ランキング報酬の確定：ランキングの称号も受取箱へ（期間中に5回以上プレイした人だけ。1つの期間で一番よい1枚だけ） ----------
+create or replace function public.vl__settle(pid uuid) returns void language plpgsql security definer set search_path='' as $$
+declare per text; k int; cur timestamptz; st timestamptz; en timestamptz; joined timestamptz; r int; n int; amt int; lbl text; tid text; tper text; begin
+  select created_at into joined from public.vl_players where id = pid;
+  foreach per in array array['week','month'] loop
+    cur := public.vl__period_start(per);
+    for k in 1 .. case per when 'week' then 8 else 3 end loop
+      en := cur; st := public.vl__period_start(per, en - interval '1 second'); cur := st;
+      exit when en <= joined;
+      continue when exists (select 1 from public.vl_rank_settled x where x.player = pid and x.period = per and x.started = st);
+      n := public.vl__plays_in(pid, st, en); r := public.vl__rank_in(pid, st, en);
+      lbl := case per when 'week' then '週間' else '月間' end;
+      if r is null then
+        insert into public.vl_rank_settled(player, period, started, rank, plays, ve) values (pid, per, st, null, 0, 0) on conflict do nothing;
+      elsif n >= 5 then
+        amt := public.vl__rank_reward(per, r);
+        tid := case when r = 1 then (case per when 'week' then 'C1' else 'C4' end)
+                    when r <= 3 then (case per when 'week' then 'C2' else 'C5' end)
+                    when r <= 10 then (case per when 'week' then 'C3' else 'C6' end) end;
+        tper := to_char(st at time zone 'Asia/Tokyo', 'YYYY/FMMM/FMDD') || '〜' || to_char((en - interval '1 minute') at time zone 'Asia/Tokyo', 'FMMM/FMDD');
+        insert into public.vl_rank_settled(player, period, started, rank, plays, ve) values (pid, per, st, r, n, amt) on conflict do nothing;
+        if found then
+          insert into public.vl_mailbox(player, ve, title, note, kind, titles)
+          values (pid, amt, lbl || 'ランキング ' || r || '位 の報酬',
+                  to_char(st at time zone 'Asia/Tokyo', 'FMMM/FMDD') || '〜' || to_char((en - interval '1 minute') at time zone 'Asia/Tokyo', 'FMMM/FMDD') || ' の' || lbl || 'ランキングで ' || r || '位でした。おめでとう！'
+                    || case when tid is not null then '（称号「' || (select t.name from public.vl_titles t where t.id = tid) || '」つき）' else '' end, 'rank',
+                  case when tid is not null then jsonb_build_array(jsonb_build_object('id', tid, 'per', tper)) else '[]'::jsonb end);
+        end if;
+      else
+        insert into public.vl_rank_settled(player, period, started, rank, plays, ve) values (pid, per, st, r, n, 0) on conflict do nothing;
+        if found then
+          insert into public.vl_mailbox(player, ve, title, note, kind)
+          values (pid, 0, lbl || 'ランキングの お知らせ',
+                  to_char(st at time zone 'Asia/Tokyo', 'FMMM/FMDD') || '〜' || to_char((en - interval '1 minute') at time zone 'Asia/Tokyo', 'FMMM/FMDD') || ' の' || lbl || 'ランキングは ' || r || '位でしたが、プレイ回数が ' || n || '回で 足りませんでした（期間中に5回以上 遊ぶと報酬がもらえます）。', 'notice');
+        end if;
+      end if;
+    end loop;
+  end loop; end $$;
+
+-- ---------- ログイン：称号の判定と、オンライン開始記念の称号（D1）を受取箱へ ----------
+create or replace function public.vl_login() returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid; code text; begin
+  if auth.uid() is null then raise exception 'not_logged_in'; end if;
+  select id into pid from public.vl_players where auth_uid = auth.uid();
+  if pid is null then
+    loop
+      code := lpad((floor(random() * 100000000))::bigint::text, 8, '0');
+      begin
+        insert into public.vl_players(auth_uid, friend_code, pcode) values (auth.uid(), code, public.vl__new_pcode()) returning id into pid; exit;
+      exception when unique_violation then
+        select id into pid from public.vl_players where auth_uid = auth.uid(); if pid is not null then exit; end if;
+      end;
+    end loop;
+  end if;
+  update public.vl_players set pcode = public.vl__new_pcode() where id = pid and pcode is null;
+  perform public.vl__settle(pid);   -- 終わったランキング期間の報酬（と称号）を受取箱へ
+  if not exists(select 1 from public.vl_mailbox where player = pid and kind = 'title_d1')
+     and not exists(select 1 from public.vl_player_titles where player = pid and title = 'D1') then
+    insert into public.vl_mailbox(player, ve, title, note, kind, titles)
+    values (pid, 0, 'オンライン開始記念', '記念の称号「開拓者の鍬」を おくります。受け取って プロフで つけてみてね', 'title_d1', '[{"id":"D1","per":""}]'::jsonb);
+  end if;
+  perform public.vl__titles_check(pid);
+  return public.vl__state(pid); end $$;
+
+-- ---------- プロフ：称号をつける（ランキングの称号は期間も選ぶ。p_title_per を省くと一番新しい期間） ----------
+drop function if exists public.vl_set_bio(text, text, boolean);
+create or replace function public.vl_set_bio(p_comment text default null, p_title text default null, p_clear_title boolean default false, p_title_per text default null) returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); c text := btrim(coalesce(p_comment, '')); tp text; begin
+  if p_comment is not null then
+    if char_length(c) > 20 then raise exception 'bad_comment'; end if;
+    update public.vl_players set comment = c where id = pid; end if;
+  if p_clear_title then update public.vl_players set title = null, title_per = '' where id = pid;
+  elsif p_title is not null then
+    if p_title_per is null then select max(per) into tp from public.vl_player_titles where player = pid and title = p_title;
+    else tp := p_title_per; end if;
+    if not exists(select 1 from public.vl_player_titles where player = pid and title = p_title and per = coalesce(tp, '')) then raise exception 'not_owned'; end if;
+    update public.vl_players set title = p_title, title_per = coalesce(tp, '') where id = pid; end if;
+  return public.vl__state(pid); end $$;
+
+-- ---------- 受取箱：称号も届く ----------
+create or replace function public.vl_mail_list() returns jsonb language sql security definer set search_path='' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 've', m.ve, 'vegs', m.vegs, 'items', m.items, 'titles', m.titles, 'title', m.title, 'note', m.note, 'kind', m.kind, 'at', m.created_at, 'until', m.expires_at) order by m.created_at desc), '[]')
+  from public.vl_mailbox m where m.player = public.vl__me() and not m.claimed and m.expires_at > now() $$;
+
+create or replace function public.vl_mail_claim(p_id bigint default null) returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); total bigint := 0; cnt int := 0; m record; e record; t jsonb; gotV jsonb := '{}'::jsonb; gotI jsonb := '{}'::jsonb; gotT jsonb := '[]'::jsonb; begin
+  perform 1 from public.vl_players where id = pid for update;
+  for m in update public.vl_mailbox set claimed = true
+           where player = pid and not claimed and expires_at > now() and (p_id is null or id = p_id) returning ve, vegs, items, titles loop
+    total := total + m.ve; cnt := cnt + 1;
+    for e in select key, value::int n from jsonb_each_text(m.vegs) loop
+      if exists(select 1 from public.vl_veg where id = e.key) and e.n > 0 then
+        perform public.vl__give(pid, e.key, e.n); gotV := jsonb_set(gotV, array[e.key], to_jsonb(coalesce((gotV->>e.key)::int, 0) + e.n)); end if; end loop;
+    for e in select key, value::int n from jsonb_each_text(m.items) loop
+      perform public.vl__give_item(pid, e.key, e.n); gotI := jsonb_set(gotI, array[e.key], to_jsonb(coalesce((gotI->>e.key)::int, 0) + e.n)); end loop;
+    for t in select value from jsonb_array_elements(coalesce(m.titles, '[]'::jsonb)) loop
+      perform public.vl__title_give(pid, t->>'id', coalesce(t->>'per', '')); gotT := gotT || jsonb_build_array(t); end loop;
+  end loop;
+  update public.vl_players set ve = ve + total where id = pid;
+  perform public.vl__titles_check(pid);
+  return jsonb_build_object('ok', true, 'amount', total, 'count', cnt, 'vegs', gotV, 'items', gotI, 'titles', gotT, 'state', public.vl__state(pid)); end $$;
+
+-- ---------- ガチャ：デイリー（ガチャを1回まく）と称号（図鑑・SSR・UR） ----------
+create or replace function public.vl_pull(p_gacha text, p_n int) returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); cost int; price int; bal bigint; ids text[]; ws float8[]; hi boolean[]; total float8; htotal float8; r float8; i int; k int;
+  got text; gotHi boolean; anyHi boolean := false; isnew boolean; res jsonb := '[]'::jsonb; begin
+  if p_n not in (1, 10) then raise exception 'bad_count'; end if;
+  cost := case p_gacha when 'normal' then 100 when 'pickup' then 1000 when 'premium' then 10000 when 'season' then 3000 when 'nutri' then 1500 end;
+  if cost is null then raise exception 'bad_gacha'; end if;
+  price := case when p_n = 10 then cost * 9 else cost end;
+  select ve into bal from public.vl_players where id = pid for update;
+  if bal < price then return jsonb_build_object('ok', false, 'reason', 've'); end if;
+  select array_agg(q.id order by q.id), array_agg(q.w order by q.id), array_agg(x.rar in ('SR','SSR','UR') order by q.id), sum(q.w),
+         sum(case when x.rar in ('SR','SSR','UR') then q.w else 0 end)
+    into ids, ws, hi, total, htotal
+    from public.vl__pool(p_gacha) q
+    cross join lateral (select case when q.id like 'item:%' then public.vl__item_rar(substr(q.id, 6)) else (select v.rarity from public.vl_veg v where v.id = q.id) end as rar) x;
+  if ids is null then return jsonb_build_object('ok', false, 'reason', 'empty'); end if;
+  update public.vl_players set ve = ve - price where id = pid;
+  for i in 1..p_n loop
+    if i = 10 and not anyHi and htotal > 0 then   -- 10個目：まだSR以上がなければSR以上から（SRの間引きばさみも入る。ピックアップには入らない）
+      r := random() * htotal; got := null;
+      for k in 1..array_length(ids, 1) loop if hi[k] then got := ids[k]; r := r - ws[k]; if r <= 0 then exit; end if; end if; end loop;
+    else
+      r := random() * total; got := ids[array_length(ids, 1)];
+      for k in 1..array_length(ids, 1) loop r := r - ws[k]; if r <= 0 then got := ids[k]; exit; end if; end loop;
+    end if;
+    gotHi := hi[array_position(ids, got)]; anyHi := anyHi or gotHi;
+    if got like 'item:%' then
+      perform public.vl__give_item(pid, substr(got, 6), 1);
+      res := res || jsonb_build_array(jsonb_build_object('item', substr(got, 6)));
+    else
+      isnew := public.vl__give(pid, got, 1);
+      res := res || jsonb_build_array(jsonb_build_object('id', got, 'new', isnew));
+    end if;
+  end loop;
+  perform public.vl__daily_bump(pid, true, 0, 0, 1, 0);
+  perform public.vl__titles_check(pid);
+  return jsonb_build_object('ok', true, 'results', res, 'state', public.vl__state(pid)); end $$;
+
+-- ---------- SLアップ：称号（SL10） ----------
+create or replace function public.vl_level_up(p_veg text, p_n int default 1) returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); s int; st int; k int; begin
+  select sl, stock into s, st from public.vl_inventory where player = pid and veg = p_veg for update;
+  if s is null then raise exception 'not_owned'; end if;
+  if st < 1 then return jsonb_build_object('ok', false, 'reason', 'no_stock'); end if;   -- 手元の1体は使えない
+  if s >= 10 then return jsonb_build_object('ok', false, 'reason', 'max'); end if;
+  k := least(greatest(coalesce(p_n, 1), 1), st, 10 - s);
+  update public.vl_inventory set sl = sl + k, stock = stock - k where player = pid and veg = p_veg;
+  perform public.vl__titles_check(pid);
+  return jsonb_build_object('ok', true, 'used', k, 'state', public.vl__state(pid)); end $$;
+
+-- ---------- 直売所で買う：称号（買った人・売れた人） ----------
+create or replace function public.vl_buy(p_id bigint) returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); l record; bal bigint; rec record; got jsonb := '[]'; isnew boolean; buyer_name text; begin
+  select * into l from public.vl_listings where id = p_id for update;
+  if l is null or l.status <> 'open' then return jsonb_build_object('ok', false, 'reason', 'sold'); end if;
+  if l.seller = pid then return jsonb_build_object('ok', false, 'reason', 'self'); end if;
+  if not public.vl__is_friend(pid, l.seller) then return jsonb_build_object('ok', false, 'reason', 'not_friend'); end if;
+  select ve, name into bal, buyer_name from public.vl_players where id = pid for update;
+  if bal < l.price then return jsonb_build_object('ok', false, 'reason', 've'); end if;
+  update public.vl_players set ve = ve - l.price where id = pid;
+  for rec in select e->>'veg' veg, (e->>'n')::int n from jsonb_array_elements(l.items) e loop
+    isnew := public.vl__give(pid, rec.veg, rec.n);
+    got := got || jsonb_build_array(jsonb_build_object('id', rec.veg, 'n', rec.n, 'new', isnew));
+  end loop;
+  update public.vl_listings set status = 'sold', buyer = pid, closed_at = now() where id = p_id;
+  insert into public.vl_mailbox(player, ve, title, note, kind) values (l.seller, l.price, '直売所の売上', '「' || buyer_name || '」さんが 直売所で 買いました（' || l.price || 'Ve）', 'shop');
+  perform public.vl__titles_check(pid); perform public.vl__titles_check(l.seller);
+  return jsonb_build_object('ok', true, 'got', got, 'state', public.vl__state(pid)); end $$;
+
+-- ---------- フレンド：称号（フレンド10人）。成立したら2人とも判定 ----------
+create or replace function public.vl_friend_request(p_code text) returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); t uuid; f record; begin
+  select id into t from public.vl_players where friend_code = regexp_replace(coalesce(p_code,''), '[^0-9]', '', 'g');
+  if t is null then return jsonb_build_object('ok', false, 'reason', 'not_found'); end if;
+  if t = pid then return jsonb_build_object('ok', false, 'reason', 'self'); end if;
+  perform 1 from public.vl_players where id in (pid, t) order by id for update;    -- 2人分を同じ順でロック
+  select * into f from public.vl_friends where least(a,b) = least(pid,t) and greatest(a,b) = greatest(pid,t);
+  if f.id is not null then
+    if f.status = 'accepted' then return jsonb_build_object('ok', false, 'reason', 'already'); end if;
+    if f.b = pid then   -- 相手からも申請が来ていたら成立
+      if public.vl__friend_count(pid) >= 30 then return jsonb_build_object('ok', false, 'reason', 'full'); end if;
+      update public.vl_friends set status = 'accepted' where id = f.id;
+      perform public.vl__titles_check(pid); perform public.vl__titles_check(t);
+      return jsonb_build_object('ok', true, 'accepted', true); end if;
+    return jsonb_build_object('ok', false, 'reason', 'pending'); end if;
+  if public.vl__friend_count(pid) >= 30 then return jsonb_build_object('ok', false, 'reason', 'full'); end if;
+  if (select count(*) from public.vl_friends where (a = t or b = t) and status = 'accepted') >= 30 then return jsonb_build_object('ok', false, 'reason', 'their_full'); end if;
+  insert into public.vl_friends(a, b) values (pid, t);
+  return jsonb_build_object('ok', true, 'accepted', false); end $$;
+
+create or replace function public.vl_friend_respond(p_id bigint, p_accept boolean) returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); f record; begin
+  select * into f from public.vl_friends where id = p_id and b = pid and status = 'pending';
+  if f.id is null then return jsonb_build_object('ok', false, 'reason', 'not_found'); end if;
+  if not p_accept then delete from public.vl_friends where id = p_id; return jsonb_build_object('ok', true); end if;
+  perform 1 from public.vl_players where id in (f.a, f.b) order by id for update;
+  if (select count(*) from public.vl_friends where (a = pid or b = pid) and status = 'accepted') >= 30
+     or (select count(*) from public.vl_friends where (a = f.a or b = f.a) and status = 'accepted') >= 30 then return jsonb_build_object('ok', false, 'reason', 'full'); end if;
+  update public.vl_friends set status = 'accepted' where id = p_id;
+  perform public.vl__titles_check(f.a); perform public.vl__titles_check(f.b);
+  return jsonb_build_object('ok', true); end $$;
+
+-- フレンド一覧：つけている称号（tid・tper）も返す
+create or replace function public.vl_friend_list() returns jsonb language sql security definer set search_path='' as $$
+  with me as (select public.vl__me() id),
+  rel_rows as (select f.id rel, f.status, (f.a = me.id) mine, case when f.a = me.id then f.b else f.a end other from public.vl_friends f, me where f.a = me.id or f.b = me.id)
+  select jsonb_build_object(
+    'friends', coalesce((select jsonb_agg(jsonb_build_object('rel', r.rel, 'id', p.id, 'name', p.name, 'code', p.friend_code, 'best', p.best, 'my', p.my, 'tid', p.title, 'tper', p.title_per,
+        'open', (select count(*) from public.vl_listings l where l.seller = p.id and l.status = 'open')) order by p.name) from rel_rows r join public.vl_players p on p.id = r.other where r.status = 'accepted'), '[]'),
+    'incoming', coalesce((select jsonb_agg(jsonb_build_object('rel', r.rel, 'name', p.name, 'code', p.friend_code)) from rel_rows r join public.vl_players p on p.id = r.other where r.status = 'pending' and not r.mine), '[]'),
+    'outgoing', coalesce((select jsonb_agg(jsonb_build_object('rel', r.rel, 'name', p.name, 'code', p.friend_code)) from rel_rows r join public.vl_players p on p.id = r.other where r.status = 'pending' and r.mine), '[]')) $$;
+
+-- ---------- ランキング：つけている称号（tid・tper）も返す ----------
+create or replace function public.vl_ranking(p_scope text, p_period text) returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); st timestamptz := public.vl__period_start(p_period); nxt timestamptz; v_rows jsonb; mine jsonb; pl int := 0; begin
+  nxt := case p_period when 'week' then st + interval '7 days'
+                       when 'month' then ((st at time zone 'Asia/Tokyo') + interval '1 month') at time zone 'Asia/Tokyo' end;
+  if p_period in ('week','month') then pl := public.vl__plays_in(pid, st, nxt); end if;
+  with who as (
+    select p.id from public.vl_players p where p_scope = 'online'
+    union select pid where p_scope = 'friends'
+    union select case when f.a = pid then f.b else f.a end from public.vl_friends f where p_scope = 'friends' and f.status = 'accepted' and (f.a = pid or f.b = pid)),
+  sc as (
+    select p.id, p.my, p.best score,
+           (select max(s.created_at) from public.vl_scores s where s.player = p.id and s.score = p.best) at
+      from public.vl_players p join who on who.id = p.id where p_period = 'best' and p.best > 0
+    union all
+    select s.player, (array_agg(s.my order by s.score desc, s.created_at desc))[1], max(s.score),
+           (array_agg(s.created_at order by s.score desc, s.created_at desc))[1]
+      from public.vl_scores s join who on who.id = s.player
+      where p_period in ('week','month') and s.created_at >= st group by s.player),
+  rk as (select sc.*, p.name, p.pcode, p.comment, p.title tid, p.title_per tper, t.name tname, row_number() over (order by sc.score desc, sc.at desc nulls last) r
+           from sc join public.vl_players p on p.id = sc.id left join public.vl_titles t on t.id = p.title)
+  select coalesce(jsonb_agg(jsonb_build_object('rank', r, 'name', name, 'pcode', pcode, 'comment', comment, 'title', tname, 'tid', tid, 'tper', tper, 'my', my, 'score', score, 'me', id = pid) order by r) filter (where r <= 100), '[]'),
+         (select jsonb_build_object('rank', r2.r, 'score', r2.score) from rk r2 where r2.id = pid)
+    into v_rows, mine from rk;
+  return jsonb_build_object('rows', v_rows, 'mine', mine, 'start', st, 'next', nxt, 'plays', pl, 'need', 5); end $$;
+
+create or replace function public.vl_profile(p_pcode text) returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); r jsonb; begin
+  select jsonb_build_object('name', p.name, 'pcode', p.pcode, 'title', t.name, 'tid', p.title, 'tper', p.title_per, 'comment', p.comment, 'my', p.my, 'level', p.level, 'best', p.best,
+           'zukan', (select count(*) from public.vl_inventory i where i.player = p.id), 'me', p.id = pid)
+    into r from public.vl_players p left join public.vl_titles t on t.id = p.title where p.pcode = upper(btrim(coalesce(p_pcode, '')));
+  return r; end $$;
+
+-- ---------- 報酬：デイリーミッション（p_kind='daily'、p_n＝1〜5・6＝全達成ボーナス・0＝まとめて）と、クイズ全問正解の回数 ----------
+-- ミッション 200／カード完成 1,500／クイズ（5問中の正解数）0・50・100・200・500・1,500／デイリー 100・200・200・300・200＋全達成 1,000
+create or replace function public.vl_reward(p_kind text, p_n int) returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); amt int := 0; n int := least(greatest(coalesce(p_n, 0), 0), 9); d record; prog int[]; mask int; k int;
+  pay int[] := array[100, 200, 200, 300, 200]; need int[] := array[1, 1, 1, 1, 100]; begin
+  if p_kind = 'daily' then
+    if coalesce(p_n, -1) not between 0 and 6 then return jsonb_build_object('ok', false, 'reason', 'bad_daily'); end if;
+    perform 1 from public.vl_players where id = pid for update;
+    insert into public.vl_daily(player, day) values (pid, public.vl__dday()) on conflict do nothing;
+    select * into d from public.vl_daily where player = pid and day = public.vl__dday() for update;
+    prog := array[case when d.opened then 1 else 0 end, d.plays, d.quiz, d.pulls, d.cleared]; mask := d.claimed;
+    for k in 1..6 loop
+      if p_n = 0 or p_n = k then
+        if k <= 5 then
+          if prog[k] >= need[k] and (mask & (1 << k)) = 0 then mask := mask | (1 << k); amt := amt + pay[k]; end if;
+        elsif (mask & 62) = 62 and (mask & 64) = 0 then mask := mask | 64; amt := amt + 1000; end if;   -- 5つ全部を受け取ったら全達成ボーナス
+      end if;
+    end loop;
+    update public.vl_daily set claimed = mask where player = pid and day = d.day;
+    update public.vl_players set ve = ve + amt where id = pid;
+    return jsonb_build_object('ok', true, 'amount', amt, 'daily', public.vl__daily_json(pid), 'state', public.vl__state(pid));
+  end if;
+  amt := case p_kind when 'mission' then 200 * n when 'card' then 1500 * least(n, 1)
+                     when 'quiz' then (array[0, 50, 100, 200, 500, 1500])[least(n, 5) + 1] else 0 end;
+  if p_kind = 'quiz' and n >= 5 then update public.vl_players set quiz_perfect = quiz_perfect + 1 where id = pid; end if;
+  update public.vl_players set ve = ve + amt where id = pid;
+  if p_kind = 'quiz' then perform public.vl__titles_check(pid); end if;
+  return jsonb_build_object('ok', true, 'amount', amt, 'state', public.vl__state(pid)); end $$;
+
+-- ---------- プレイ終了：点数の上限なし（0未満だけ弾く）・点数は bigint・p_stats（コンボ・ボム・フィーバー・消した数） ----------
+-- 時間のチェック（開始から50秒未満・30分超は弾く）はそのまま（ポーズや時間停止があると、実際の時刻はゲーム時間より長くなるため）
+drop function if exists public.vl_finish_play(uuid, int, int, float8[]);
+drop function if exists public.vl_finish_play(uuid, int, int);
+create or replace function public.vl_finish_play(p_play uuid, p_score bigint, p_ve bigint, p_throws float8[] default null, p_stats jsonb default null) returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); pl record; p record; secs float8; earned bigint; gain int; lv int; ex int; lvup int := 0; isbest boolean;
+  allFive boolean; seg int := null; prize text := null; mul float8 := 1; segs int[] := '{}'; tr int; th float8; prev float8 := -1; spun float8;
+  st_combo int := 0; st_bombs int := 0; st_fevers int := 0; st_cleared int := 0; begin
+  select * into pl from public.vl_plays where id = p_play and player = pid for update;
+  if pl is null or pl.finished then return jsonb_build_object('ok', false, 'reason', 'bad_play'); end if;
+  secs := extract(epoch from now() - pl.started_at);
+  update public.vl_plays set finished = true where id = p_play;
+  if secs < 50 or secs > 1800 or p_score is null or p_score < 0 then return jsonb_build_object('ok', false, 'reason', 'rejected'); end if;
+  begin
+    st_combo := least(greatest(coalesce((p_stats->>'combo')::int, 0), 0), 100000); st_bombs := least(greatest(coalesce((p_stats->>'bombs')::int, 0), 0), 100000);
+    st_fevers := least(greatest(coalesce((p_stats->>'fevers')::int, 0), 0), 100000); st_cleared := least(greatest(coalesce((p_stats->>'cleared')::int, 0), 0), 1000000);
+  exception when others then st_combo := 0; st_bombs := 0; st_fevers := 0; st_cleared := 0; end;
+  select * into p from public.vl_players where id = pid for update;
+  allFive := (select count(*) from jsonb_object_keys(pl.items) k where coalesce((pl.items->>k)::boolean, false)) = 5;
+  if allFive then
+    if pl.rl_spd is not null then
+      -- タイミング方式（2026-12-10）。矢は1秒で刺さる。投げた時刻＋1秒の位置が、真上の目じるしに来た区切り
+      spun := extract(epoch from now() - pl.rl_at);
+      for tr in 1..least(3, coalesce(array_length(p_throws, 1), 0)) loop
+        th := p_throws[tr];
+        if th is null or th < 0 or th < prev + 1.0 or th > spun + 2 then exit; end if;
+        prev := th;
+        seg := public.vl__rl_seg(pl.rl_p0 + pl.rl_spd * (th + 1.0)); segs := segs || seg;
+        prize := case seg when 1 then 'coin15' when 3 then 'coin15' when 5 then 'veg3' else 'miss' end;
+        exit when prize <> 'miss';
+      end loop;
+      if seg is null then seg := 0; prize := 'miss'; segs := array[0]; end if;
+    else
+      for tr in 1..3 loop
+        seg := public.vl__roulette(); segs := segs || seg; prize := case seg when 1 then 'coin15' when 3 then 'coin15' when 5 then 'veg3' else 'miss' end;
+        exit when prize <> 'miss';
+      end loop;
+    end if;
+  end if;
+  if coalesce((pl.items->>'coin')::boolean, false) then mul := case when prize = 'coin15' then 15 else 1.5 end; end if;
+  earned := round((greatest(coalesce(p_ve, 0), 0) + p_score / 10000) * mul);   -- プレイ中のVe（上限なし）＋スコア÷10,000
+  isbest := p_score > p.best; if isbest then earned := earned + 300; end if;
+  if prize = 'veg3' and p.my is not null then
+    insert into public.vl_mailbox(player, ve, vegs, title, note, kind)
+      values (pid, 0, jsonb_build_object(p.my, 3), 'ルーレットの当たり', 'マイ野菜が3個とどきました', 'event');
+  end if;
+  gain := least(10 + p_score / 3000, 1000000000)::int; lv := p.level; ex := least(p.exp::bigint + gain, 2000000000)::int;
+  while ex >= 40 + lv * 20 loop ex := ex - (40 + lv * 20); lv := lv + 1; lvup := lvup + 1; end loop;
+  update public.vl_players set ve = ve + earned, level = lv, exp = ex, best = greatest(best, p_score),
+    max_combo = greatest(max_combo, st_combo), bombs_total = bombs_total + st_bombs, fevers_total = fevers_total + st_fevers where id = pid;
+  insert into public.vl_scores(player, score, my) values (pid, p_score, p.my);
+  perform public.vl__daily_bump(pid, true, 1, 0, 0, st_cleared);   -- デイリー：1回プレイ・消した野菜の数
+  perform public.vl__titles_check(pid);
+  return jsonb_build_object('ok', true, 'earned', earned, 'gain', gain, 'lvUp', lvup, 'isBest', isbest,
+    'roulette', case when seg is null then null else jsonb_build_object('seg', seg, 'prize', prize, 'segs', to_jsonb(segs)) end, 'state', public.vl__state(pid)); end $$;
+
+-- ---------- データの初期化：称号の記録・遊びの累計も最初に戻す（デイリーの受け取り記録は残す＝同じ日に2回受け取れないように） ----------
+create or replace function public.vl_reset_me() returns jsonb language plpgsql security definer set search_path='' as $$
+declare pid uuid := public.vl__me(); begin
+  delete from public.vl_listings where seller = pid;
+  delete from public.vl_mailbox where player = pid;
+  delete from public.vl_inventory where player = pid;
+  delete from public.vl_items where player = pid;
+  delete from public.vl_player_titles where player = pid;
+  delete from public.vl_scores where player = pid;
+  delete from public.vl_plays where player = pid;
+  update public.vl_players set ve = 2000, level = 1, exp = 0, my = null, best = 0, comment = '', title = null, title_per = '',
+    max_combo = 0, bombs_total = 0, fevers_total = 0, quiz_perfect = 0,
+    transfer_hash = null, transfer_at = null, reward_day = null, reward_today = 0 where id = pid;
+  return public.vl__state(pid); end $$;
+
+-- ---------- いまの人の称号をまとめて判定（これまでの記録で条件を満たしている人に配る） ----------
+do $$ declare r record; begin
+  for r in select id from public.vl_players loop perform public.vl__titles_check(r.id); end loop; end $$;
+
+-- ---------- 権限：vl_ で始まる公開関数だけをログイン済みの人に許可 ----------
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure sig, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'vl\_%' loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.sig);
+    if f.proname not like 'vl\_\_%' then execute format('grant execute on function %s to authenticated', f.sig); end if;
+  end loop; end $$;
+
+-- ---------- 確認（全部「OK」ならOK） ----------
+select '点数が bigint' as 確認, case when (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'vl_scores' and column_name = 'score') = 'bigint' then 'OK' else 'NG' end as 結果
+union all select 'ハイスコアが bigint', case when (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'vl_players' and column_name = 'best') = 'bigint' then 'OK' else 'NG' end
+union all select 'プレイ終了の関数（点数の上限なし）', case when exists(select 1 from pg_proc where proname = 'vl_finish_play' and pg_get_function_identity_arguments(oid) like '%p_score bigint%p_stats jsonb%') and not exists(select 1 from pg_proc where proname = 'vl_finish_play' and prosrc like '%3000000%') then 'OK' else 'NG' end
+union all select 'デイリーの表', case when to_regclass('public.vl_daily') is not null then 'OK' else 'NG' end
+union all select 'デイリーの関数', case when exists(select 1 from pg_proc where proname = 'vl_daily') and exists(select 1 from pg_proc where proname = 'vl_daily_mark') then 'OK' else 'NG' end
+union all select '称号 27個', case when (select count(*) from public.vl_titles where id ~ '^[ABCD][0-9]+$') = 27 then 'OK' else 'NG' end
+union all select '持っている称号に期間', case when exists(select 1 from information_schema.columns where table_schema = 'public' and table_name = 'vl_player_titles' and column_name = 'per') then 'OK' else 'NG' end
+union all select '受取箱で称号', case when exists(select 1 from information_schema.columns where table_schema = 'public' and table_name = 'vl_mailbox' and column_name = 'titles') then 'OK' else 'NG' end
+union all select '称号をつける関数', case when exists(select 1 from pg_proc where proname = 'vl_set_bio' and pg_get_function_identity_arguments(oid) like '%p_title_per%') then 'OK' else 'NG' end;

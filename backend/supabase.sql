@@ -11,3 +11,10 @@ revoke all on function public.get_game_like_counts(text[]) from public;
 revoke all on function public.add_game_like(text,uuid) from public;
 grant execute on function public.get_game_like_counts(text[]) to anon,authenticated;
 grant execute on function public.add_game_like(text,uuid) to anon,authenticated;
+
+-- 2026-12-10：いいねの取り消し（backend/likes_cancel.sql と同じ）
+create or replace function public.remove_game_like(p_game_id text,p_session_id uuid)
+returns jsonb language plpgsql security definer set search_path=''
+as $$ declare total bigint; begin delete from public.game_likes where game_id=p_game_id and session_id=p_session_id; select count(*) into total from public.game_likes where game_id=p_game_id; return jsonb_build_object('game_id',p_game_id,'like_count',total); end; $$;
+revoke all on function public.remove_game_like(text,uuid) from public;
+grant execute on function public.remove_game_like(text,uuid) to anon,authenticated;
